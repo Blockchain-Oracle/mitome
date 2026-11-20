@@ -135,6 +135,27 @@ export class MidnightWalletProvider implements Ledger9WalletProvider {
     return unwrapped.right;
   }
 
+  /**
+   * SPONSOR SIDE of fee sponsorship (from midnight-examples/examples/private-party,
+   * Apache-2.0). Takes a transaction someone else already proved and bound, and
+   * attaches ONLY a DUST fee offer paid by this wallet. The person's proof and
+   * private inputs are never touched: this wallet has no way to read them, and
+   * because the transaction is bound it can't change what the transaction does.
+   */
+  async addDustFeesAndFinalize(tx: FinalizedTransaction, ttl: Date = ttlOneHour()): Promise<FinalizedTransaction> {
+    const active = await this.activeProtocolVersion();
+    const recipe = await this.wallet.balanceFinalizedTransaction(WalletTransaction.adopt('Finalized', tx, active), {
+      ttl,
+      tokenKindsToBalance: ['dust'],
+    });
+    const signed = await this.wallet.signRecipe(recipe, (payload) => this.unshieldedKeystore.signDataAsync(payload));
+    const finalized = await this.wallet.finalizeRecipe(signed);
+    const accepted = ProtocolVersion.epochOf(active, DefaultForkSchedule.v9);
+    const unwrapped = WalletTransaction.unwrapWithin<FinalizedTransaction>(finalized, accepted);
+    if (unwrapped._tag === 'Left') throw unwrapped.left;
+    return unwrapped.right;
+  }
+
   async submitTx(tx: LedgerTransaction<'Finalized', 'v9'> | FinalizedTransaction): Promise<string> {
     const finalized: FinalizedTransaction = LedgerTransaction.isLedgerTransaction(tx)
       ? Transaction.deserialize('signature', 'proof', 'binding', tx.serialize())
