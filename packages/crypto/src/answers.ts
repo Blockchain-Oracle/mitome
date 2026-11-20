@@ -1,0 +1,114 @@
+// This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
+//
+// What happens to an answer between the person's browser and the owner's:
+//
+// 1. The browser makes a one-time Ed25519 "answer key". Its public half is the
+//    `answerKey` argument of submitChecked/submitOpen, so the chain records
+//    nullifier -> answer key.
+// 2. The answers are padded and sealed to the form's answer keys (read from the
+//    chain), bound to the form's address and to this answer key, so the box
+//    can't be moved to another form or another receipt.
+// 3. The answer key signs the box. Anyone can then check that a stored box is
+//    the one the person sent: the signature verifies against the key the chain
+//    recorded. Mitome stores the box but can't read, alter or forge it.
+// 4. The person keeps the answer key's secret half; signing a deletion request
+//    with it proves the answer is theirs without saying who they are.
+import { ed25519 } from '@noble/curves/ed25519.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { concat, fromUtf8, utf8 } from './bytes.js';
+import { open, seal } from './sealed-box.js';
+
+const ANSWER_INFO = 'mitome:answer:v1';
+const SIGNATURE_DOMAIN = utf8.encode('mitome:answer-signature:v1');
+const DELETION_DOMAIN = utf8.encode('mitome:answer-deletion:v1');
+/** Plaintexts are padded to a multiple of this, so stored size hides answer length. */
+export const PAD_TO = 256;
+/** How long a signed deletion request stays valid. */
+export const DELETION_WINDOW_SECONDS = 300;
+
+export type AnswerKeyPair = { secretKey: Uint8Array; publicKey: Uint8Array };
+
+export const newAnswerKeyPair = (): AnswerKeyPair => ed25519.keygen();
+
+function bytes32(name: string, b: Uint8Array): Uint8Array {
+  if (b.length !== 32) throw new Error(`${name} must be 32 bytes`);
+  return b;
+}
+
+/** JSON → length-prefixed, zero-padded bytes. */
+export function encodeAnswerPayload(payload: unknown): Uint8Array {
+  const json = utf8.encode(JSON.stringify(payload));
+  const size = Math.max(PAD_TO, Math.ceil((4 + json.length) / PAD_TO) * PAD_TO);
+  const out = new Uint8Array(size);
+  new DataView(out.buffer).setUint32(0, json.length);
+  out.set(json, 4);
+  return out;
+}
+
+export function decodeAnswerPayload(bytes: Uint8Array): unknown {
+  if (bytes.length < 4) throw new Error('Answer payload is too short');
+  const length = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
+  if (4 + length > bytes.length) throw new Error('Answer payload length is wrong');
+  return JSON.parse(fromUtf8.decode(bytes.subarray(4, 4 + length)));
+}
+
+const answerContext = (formAddress: Uint8Array, answerPublicKey: Uint8Array) =>
+  concat(bytes32('formAddress', formAddress), bytes32('answerPublicKey', answerPublicKey));
+
+export interface SealedAnswer {
+  /** The sealed box (store this). */
+  box: Uint8Array;
+  /** Ed25519 signature by the answer key over the box. */
+  signature: Uint8Array;
+}
+
+/** Seals and signs a person's answers. Runs in their browser. */
+export function sealAnswer(
+  payload: unknown,
+  opts: { formAddress: Uint8Array; answerKey: AnswerKeyPair; recipients: readonly Uint8Array[] },
+): SealedAnswer {
+  const box = seal(encodeAnswerPayload(payload), opts.recipients, {
+    info: ANSWER_INFO,
+    context: answerContext(opts.formAddress, opts.answerKey.publicKey),
+  });
+  return { box, signature: ed25519.sign(signedAnswerMessage(opts.formAddress, box), opts.answerKey.secretKey) };
+}
+
+/** Opens an answer with one of the form's answer secret keys. Runs in the owner's browser. */
+export function openAnswer(box: Uint8Array, opts: { formAddress: Uint8Array; answerPublicKey: Uint8Array; secretKey: Uint8Array }): unknown {
+  const plain = open(box, opts.secretKey, { info: ANSWER_INFO, context: answerContext(opts.formAddress, opts.answerPublicKey) });
+  return decodeAnswerPayload(plain);
+}
+
+const signedAnswerMessage = (formAddress: Uint8Array, box: Uint8Array) => concat(SIGNATURE_DOMAIN, bytes32('formAddress', formAddress), sha256(box));
+
+/** Whether `box` is exactly what the holder of `answerPublicKey` sent. Runs on the server and in the owner's browser. */
+export function verifyAnswer(opts: { formAddress: Uint8Array; answerPublicKey: Uint8Array; box: Uint8Array; signature: Uint8Array }): boolean {
+  try {
+    return ed25519.verify(opts.signature, signedAnswerMessage(opts.formAddress, opts.box), opts.answerPublicKey);
+  } catch {
+    return false;
+  }
+}
+
+const deletionMessage = (formAddress: Uint8Array, answerPublicKey: Uint8Array, at: number) => {
+  const time = new Uint8Array(8);
+  new DataView(time.buffer).setBigUint64(0, BigInt(at));
+  return concat(DELETION_DOMAIN, bytes32('formAddress', formAddress), bytes32('answerPublicKey', answerPublicKey), time);
+};
+
+/** A request to delete one's own answer, signed with the answer key. `at` is Unix seconds. */
+export function signDeletion(opts: { formAddress: Uint8Array; answerKey: AnswerKeyPair; at: number }): Uint8Array {
+  return ed25519.sign(deletionMessage(opts.formAddress, opts.answerKey.publicKey, opts.at), opts.answerKey.secretKey);
+}
+
+/** Checks a deletion request against the answer key the chain recorded, and that it is recent. */
+export function verifyDeletion(opts: { formAddress: Uint8Array; answerPublicKey: Uint8Array; at: number; signature: Uint8Array; now?: number }): boolean {
+  const now = opts.now ?? Math.floor(Date.now() / 1000);
+  if (Math.abs(now - opts.at) > DELETION_WINDOW_SECONDS) return false;
+  try {
+    return ed25519.verify(opts.signature, deletionMessage(opts.formAddress, opts.answerPublicKey, opts.at), opts.answerPublicKey);
+  } catch {
+    return false;
+  }
+}

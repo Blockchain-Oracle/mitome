@@ -56,6 +56,9 @@ jobs:
       - name: Contract tests (simulator)
         run: npm run test:sim -w @mitome/contract
 
+      - name: Answer encryption and form schema tests
+        run: npm test -w @mitome/crypto -w @mitome/form-schema
+
       - name: Typecheck
         run: npm run typecheck
 
