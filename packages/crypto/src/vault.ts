@@ -11,6 +11,7 @@
 //   key with the sealed box, so the server never sees it.
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
+import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { concat, fromBase64Url, fromUtf8, toBase64Url, utf8 } from './bytes.js';
@@ -125,3 +126,12 @@ export const sealWorkspaceSecret = (secret: Uint8Array, memberKeys: readonly Uin
 
 export const openWorkspaceSecret = (box: Uint8Array, boxSecretKey: Uint8Array, workspaceId: string): Uint8Array =>
   open(box, boxSecretKey, { info: WORKSPACE_INFO, context: utf8.encode(workspaceId) });
+
+// --- Owner lists -------------------------------------------------------------
+
+/** A new list's salt; stored with the list, sent to the owner's browser for hashing. */
+export const newListSalt = (): Uint8Array => randomBytes(32);
+
+/** HMAC-SHA256(salt, normalised entry): what a list stores instead of the entry. */
+export const listEntryHash = (salt: Uint8Array, normalizedEntry: string): Uint8Array =>
+  hmac(sha256, salt, utf8.encode(`mitome:list:${normalizedEntry}`));

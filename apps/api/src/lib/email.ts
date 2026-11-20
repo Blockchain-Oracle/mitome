@@ -4,6 +4,7 @@
 // message is written to the log instead (so sign-in links work locally).
 import { env, isProduction } from '../env.js';
 import { log } from './log.js';
+import { writeDevMail } from '@mitome/db/dev-mail';
 
 export interface Email {
   to: string;
@@ -16,6 +17,7 @@ export async function sendEmail(email: Email): Promise<void> {
   if (!env.RESEND_API_KEY) {
     if (isProduction) throw new Error('RESEND_API_KEY is not set');
     log.info({ to: email.to, subject: email.subject }, `email (not sent in development):\n${email.text}`);
+    await writeDevMail(email.to, email.subject, email.text);
     return;
   }
   const res = await fetch('https://api.resend.com/emails', {

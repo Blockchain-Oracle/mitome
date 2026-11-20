@@ -28,11 +28,13 @@ import { CompiledFormContract, ledger, pureCircuits, zkConfigPath } from '@mitom
 import { createFormPrivateState, withPass } from '@mitome/contract/witnesses';
 import { proveAndSeal, throwawayWalletProvider } from '@mitome/contract/walletless';
 import { NO_NULLIFIER_SEED, OwnerAction, Phase, newSigningKey, ownerActionValue, signOwnerAction, signPass, verifyingKeyOf } from '@mitome/contract/signing';
+import { passFromWire } from '@mitome/contract/wire';
 import { getConfig } from '@mitome/contract/config';
 import { ledgerState } from '@mitome/contract/providers';
 import {
   fromBase64Url,
   fromHex,
+  listEntryHash,
   newAnswerKeyPair,
   newBoxKeyPair,
   newRecoveryKey,
@@ -46,7 +48,7 @@ import {
   toBase64Url,
   toHex,
 } from '@mitome/crypto';
-import { FormDocumentSchema, rulesHash, type FormDocument } from '@mitome/form-schema';
+import { FormDocumentSchema, normalizeListEntry, rulesHash, type FormDocument } from '@mitome/form-schema';
 
 globalThis.WebSocket ??= WebSocket as never;
 for (const file of ['../../../.env.local', '../.env']) {
@@ -158,17 +160,31 @@ const publicDataProvider = indexerPublicDataProvider(config.indexer, config.inde
 const chainLedger = async () => ledger(ledgerState(await publicDataProvider.queryContractState(contractAddress)));
 
 const publicForm = (await api('GET', `/api/public/forms/${slug}`, undefined, asPerson)).json.form;
+const defaultSlug = slug;
+const defaultContract = contractAddress;
 check(publicForm.needsPass && publicForm.contractAddress === contractAddress, 'public form served with its contract address');
 
-async function answerAs(secret: Uint8Array, answers: Record<string, unknown>, file?: { name: string; type: string; bytes: Uint8Array }) {
+type Target = { slug: string; contractAddress: string; document: FormDocument };
+type Pass = ReturnType<typeof signPass>;
+
+async function answerAs(
+  secret: Uint8Array,
+  answers: Record<string, unknown>,
+  opts: { file?: { name: string; type: string; bytes: Uint8Array }; target?: Target; pass?: Pass } = {},
+) {
+  const { slug, contractAddress } = opts.target ?? { slug: defaultSlug, contractAddress: defaultContract };
+  const file = opts.file;
   const instance = fromHex(contractAddress);
-  const pass = signPass(BigInt(process.env['MITOME_CHECKER_SIGNING_KEY']!), {
-    instance,
-    rules: rulesHash(publicForm.document),
-    subject: pureCircuits.subjectKey(secret),
-    nullifierSeed: NO_NULLIFIER_SEED,
-    checkerIndex: 0,
-  });
+  // Without the checker service, sign a pass here with the development checker key.
+  const pass =
+    opts.pass ??
+    signPass(BigInt(process.env['MITOME_CHECKER_SIGNING_KEY']!), {
+      instance,
+      rules: rulesHash((opts.target ?? publicForm).document),
+      subject: pureCircuits.subjectKey(secret),
+      nullifierSeed: NO_NULLIFIER_SEED,
+      checkerIndex: 0,
+    });
   const providers = {
     publicDataProvider,
     zkConfigProvider: zk,
@@ -187,7 +203,7 @@ async function answerAs(secret: Uint8Array, answers: Record<string, unknown>, fi
     privateStateId: 'person',
   } as never);
   // The keys answers are sealed to come from the chain, not from Mitome's server.
-  const recipients = [...(await chainLedger()).answerKeys];
+  const recipients = [...ledger(ledgerState(await publicDataProvider.queryContractState(contractAddress))).answerKeys];
   // A file answer is sealed and uploaded first; the answers refer to it by id.
   let fileIds: string[] | undefined;
   if (file) {
@@ -206,7 +222,8 @@ async function answerAs(secret: Uint8Array, answers: Record<string, unknown>, fi
     `/api/public/forms/${slug}/answers`,
     {
       tx: toBase64Url(fromHexUtil(sealedTx.txHex)),
-      nullifier: pureCircuits.nullifier(secret, instance).toString(),
+      // The circuit uses the checker's seed when the pass has one, else the person's secret.
+      nullifier: pureCircuits.nullifier(pass.nullifierSeed.some((b) => b !== 0) ? pass.nullifierSeed : secret, instance).toString(),
       answerKey: toBase64Url(answerKey.publicKey),
       box: toBase64Url(sealedAnswer.box),
       signature: toBase64Url(sealedAnswer.signature),
@@ -245,7 +262,7 @@ check(hook.status === 201 && hook.json.webhook.secret.startsWith('whsec_'), 'web
 const secret = crypto.getRandomValues(new Uint8Array(32));
 const answers = { q_name: 'Ada', q_why: 'The passport check on my phone' };
 const cv = { name: 'cv.pdf', type: 'application/pdf', bytes: randomBytes(200_000) };
-const sent = await answerAs(secret, answers, cv);
+const sent = await answerAs(secret, answers, { file: cv });
 check(sent.res.status === 202 && sent.res.json.status === 'sponsoring', `answer accepted at once; "Sent" (receipt ${sent.res.json.receiptId})`);
 const receiptId: string = sent.res.json.receiptId;
 check((await untilReceipt(receiptId, 'recorded')) === 'recorded', 'answer recorded on Midnight and matched to the chain receipt');
@@ -313,6 +330,156 @@ const del = await api('DELETE', `/api/public/receipts/${receiptId}`, { at, signa
 check(del.status === 200, 'the person deletes their own answer with their answer key');
 const afterDelete = (await api('GET', `/api/forms/${formId}/submissions`)).json.submissions[0];
 check(afterDelete.deleted && afterDelete.box === null && (await chainLedger()).count === 1n, 'the sealed answer is gone; the receipt stays on chain');
+
+// --- The checker (apps/verify): a form only work emails can answer -----------------
+const CHECKER = process.env['CHECKER_URL'] ?? 'http://localhost:8788';
+const MAIL_DIR = fileURLToPath(new URL('../../../.mail/', import.meta.url));
+
+async function publishAndWait(id: string): Promise<string> {
+  const job = (await api('POST', `/api/forms/${id}/publish`)).json;
+  const stream = await fetch(`${API}/api/forms/${id}/publish/${job.jobId}/events`, { headers: { cookie: cookies, origin: APP } });
+  const text = await stream.text(); // the stream ends at live or failed
+  const last = text.trim().split('\n\n').at(-1)!.split('\n').find((l) => l.startsWith('data:'))!;
+  return (JSON.parse(last.slice(5)) as { contractAddress: string }).contractAddress;
+}
+
+const checker = async (method: string, path: string, body?: unknown) => {
+  const res = await fetch(`${CHECKER}${path}`, { method, headers: { 'content-type': 'application/json', origin: APP }, body: body ? JSON.stringify(body) : undefined });
+  return { status: res.status, json: (await res.json()) as any };
+};
+
+async function latestCode(to: string): Promise<string> {
+  const { readdir, readFile } = await import('node:fs/promises');
+  for (let i = 0; i < 20; i++) {
+    const files = (await readdir(MAIL_DIR).catch(() => [] as string[])).filter((f) => f.endsWith(`${to}.txt`)).sort();
+    const body = files.length ? await readFile(`${MAIL_DIR}${files.at(-1)}`, 'utf8') : '';
+    const code = body.match(/is (\d{6})\./)?.[1];
+    if (code) return code;
+    await wait(250);
+  }
+  throw new Error(`no code mailed to ${to}`);
+}
+
+/** The person's page: open a check session, prove an email, get the signed pass. */
+async function passViaEmail(target: Target, secret: Uint8Array, email: string) {
+  const session = await checker('POST', '/v1/sessions', { slug: target.slug, subject: pureCircuits.subjectKey(secret).toString() });
+  const sent = await checker('POST', `/v1/sessions/${session.json.sessionId}/email`, { email });
+  if (sent.status !== 200) return { status: sent.status, error: sent.json.error as string };
+  const confirmed = await checker('POST', `/v1/sessions/${session.json.sessionId}/email/confirm`, { code: await latestCode(email.toLowerCase()) });
+  if (confirmed.status !== 200) return { status: confirmed.status, error: confirmed.json.error as string };
+  const issued = await checker('POST', `/v1/sessions/${session.json.sessionId}/pass`);
+  return { status: issued.status, pass: passFromWire(issued.json.pass) };
+}
+
+const teamDoc = FormDocumentSchema.parse({
+  version: 1,
+  title: 'Anonymous team feedback',
+  blocks: [
+    { id: 'q_idea', type: 'long_text', title: 'One thing we should change?' },
+    { id: 'v_work', type: 'verification', title: 'Your work email', check: { kind: 'email', mode: 'domain', domains: ['example.com'] } },
+  ],
+  endings: [{ id: 'end', type: 'thank_you', title: 'Thanks, nobody will know it was you.' }],
+  settings: {},
+  theme: {},
+});
+const teamForm = (await api('POST', '/api/forms', { document: teamDoc })).json.form;
+const team: Target = { slug: teamForm.slug, contractAddress: await publishAndWait(teamForm.id), document: teamDoc };
+check(team.contractAddress, `second form (email check) published at ${team.contractAddress.slice(0, 16)}…`);
+
+const outsider = await passViaEmail(team, crypto.getRandomValues(new Uint8Array(32)), 'mallory@gmail.com');
+check(outsider.status === 422, `an address at another domain is turned away before any code is sent ("${outsider.error}")`);
+
+const ada = crypto.getRandomValues(new Uint8Array(32));
+const adaPass = await passViaEmail(team, ada, 'Ada@Example.com');
+check(adaPass.status === 200 && adaPass.pass?.nullifierSeed.some((b) => b !== 0), 'checker emailed a code, confirmed it and signed a pass with an identity-derived seed');
+const adaAnswer = await answerAs(ada, { q_idea: 'Fewer meetings' }, { target: team, pass: adaPass.pass });
+check(adaAnswer.res.status === 202 && (await untilReceipt(adaAnswer.res.json.receiptId, 'recorded')) === 'recorded', 'answer with the checker’s pass recorded on Midnight');
+
+const adaElsewhere = await passViaEmail(team, crypto.getRandomValues(new Uint8Array(32)), 'ada@example.com');
+check(adaElsewhere.status === 200, 'the same person can get a new pass in another browser…');
+const twice = await answerAs(crypto.getRandomValues(new Uint8Array(32)), { q_idea: 'again' }, { target: team, pass: adaElsewhere.pass }).then(
+  () => '',
+  (e: Error) => String(e.message),
+);
+check(twice.includes('not valid') || twice.includes('already answered'), `…but can't answer twice: the pass is bound to its browser and the seed to the person ("${twice}")`);
+const adaSecondBrowser = crypto.getRandomValues(new Uint8Array(32));
+const adaSecondPass = await passViaEmail(team, adaSecondBrowser, 'ada@example.com');
+const sameSeed = await answerAs(adaSecondBrowser, { q_idea: 'again' }, { target: team, pass: adaSecondPass.pass }).then(
+  () => '',
+  (e: Error) => String(e.message),
+);
+check(sameSeed.includes('already answered'), `a fresh browser with its own valid pass is still refused: same email, same nullifier ("${sameSeed}")`);
+
+const bob = crypto.getRandomValues(new Uint8Array(32));
+const bobPass = await passViaEmail(team, bob, 'bob@example.com');
+const bobAnswer = await answerAs(bob, { q_idea: 'Better coffee' }, { target: team, pass: bobPass.pass });
+check(bobAnswer.res.status === 202 && (await untilReceipt(bobAnswer.res.json.receiptId, 'recorded')) === 'recorded', 'a colleague answers too');
+check((await api('GET', `/api/forms/${teamForm.id}/submissions`)).json.submissions.length === 2, 'the owner sees two answers and no email addresses');
+
+// --- The checker: wallets (an owner list, and a real token balance) -------------------
+const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts');
+const alice = privateKeyToAccount(generatePrivateKey());
+const carol = privateKeyToAccount(generatePrivateKey());
+
+// The owner's browser normalises and hashes every address with the list's salt; only hashes are sent.
+const walletList = (await api('POST', '/api/lists', { kind: 'wallet', name: 'Early supporters' })).json.list;
+const hashes = [alice.address, '0x000000000000000000000000000000000000dEaD'].map((a) => toBase64Url(listEntryHash(fromBase64Url(walletList.salt), normalizeListEntry('wallet', a)!)));
+const added = await api('POST', `/api/lists/${walletList.id}/entries`, { hashes });
+check(added.json.entries === 2, 'owner uploaded a wallet list as salted hashes only');
+
+async function passViaWallet(target: Target, secret: Uint8Array, account: typeof alice) {
+  const session = await checker('POST', '/v1/sessions', { slug: target.slug, subject: pureCircuits.subjectKey(secret).toString() });
+  const challenge = await checker('POST', `/v1/sessions/${session.json.sessionId}/wallet/challenge`, { address: account.address });
+  const signature = await account.signMessage({ message: challenge.json.message });
+  const verified = await checker('POST', `/v1/sessions/${session.json.sessionId}/wallet`, { message: challenge.json.message, signature });
+  if (verified.status !== 200) return { status: verified.status, error: verified.json.error as string };
+  const issued = await checker('POST', `/v1/sessions/${session.json.sessionId}/pass`);
+  return { status: issued.status, pass: passFromWire(issued.json.pass), message: challenge.json.message as string };
+}
+
+const listDoc = FormDocumentSchema.parse({
+  version: 1,
+  title: 'Supporter allowlist',
+  blocks: [
+    { id: 'q_x', type: 'short_text', title: 'Your X handle (optional)' },
+    { id: 'v_wallet', type: 'verification', title: 'Connect a wallet on our list', check: { kind: 'wallet', list: { listId: walletList.id, name: walletList.name } } },
+  ],
+  endings: [{ id: 'end', type: 'thank_you', title: "You're in." }],
+  settings: {},
+  theme: {},
+});
+const listForm = (await api('POST', '/api/forms', { document: listDoc })).json.form;
+const allow: Target = { slug: listForm.slug, contractAddress: await publishAndWait(listForm.id), document: listDoc };
+check(allow.contractAddress, 'third form (wallet list) published');
+
+const aliceSecret = crypto.getRandomValues(new Uint8Array(32));
+const alicePass = await passViaWallet(allow, aliceSecret, alice);
+check(alicePass.status === 200 && alicePass.message?.includes('localhost:5174 wants you to sign in'), 'a listed wallet signs a free sign-in message (no funds move) and gets a pass');
+const aliceAnswer = await answerAs(aliceSecret, { q_x: '@alice' }, { target: allow, pass: alicePass.pass });
+check(aliceAnswer.res.status === 202 && (await untilReceipt(aliceAnswer.res.json.receiptId, 'recorded')) === 'recorded', 'wallet-checked answer recorded on Midnight');
+const carolTry = await passViaWallet(allow, crypto.getRandomValues(new Uint8Array(32)), carol);
+check(carolTry.status === 403, `a wallet that isn't on the list is refused ("${carolTry.error}")`);
+
+const tokenDoc = FormDocumentSchema.parse({
+  version: 1,
+  title: 'USDC holders survey',
+  blocks: [
+    { id: 'q_rate', type: 'rating', title: 'How was your week?' },
+    {
+      id: 'v_usdc',
+      type: 'verification',
+      title: 'Hold at least 1 USDC',
+      check: { kind: 'token', chain: 'ethereum', standard: 'erc20', contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', minBalance: '1000000', label: 'USDC' },
+    },
+  ],
+  endings: [{ id: 'end', type: 'thank_you', title: 'Thanks!' }],
+  settings: {},
+  theme: {},
+});
+const tokenForm = (await api('POST', '/api/forms', { document: tokenDoc })).json.form;
+const holders: Target = { slug: tokenForm.slug, contractAddress: await publishAndWait(tokenForm.id), document: tokenDoc };
+const emptyWallet = await passViaWallet(holders, crypto.getRandomValues(new Uint8Array(32)), carol);
+check(emptyWallet.status === 403 && Boolean(emptyWallet.error?.includes('USDC')), `a real USDC balance is read from Ethereum, and an empty wallet is refused ("${emptyWallet.error}")`);
 
 hookServer.close();
 await db.end();

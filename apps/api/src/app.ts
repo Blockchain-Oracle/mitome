@@ -13,6 +13,7 @@ import { formRoutes } from './routes/forms.js';
 import { MAX_SEALED_FILE_BYTES, publicRoutes } from './routes/public.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { meRoutes } from './routes/me.js';
+import { listRoutes } from './routes/lists.js';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -37,6 +38,7 @@ const routes = app
   .route('/', keyRoutes)
   .route('/', formRoutes)
   .route('/', webhookRoutes)
+  .route('/', listRoutes)
   .route('/', publicRoutes);
 
 app.get('/health', (c) => c.json({ ok: true }));

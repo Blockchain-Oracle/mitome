@@ -11,5 +11,5 @@ function randomText(length: number): string {
   return out;
 }
 
-export const newId = (prefix: 'frm' | 'ver' | 'job' | 'act' | 'sub' | 'whk' | 'dlv' | 'fil') => `${prefix}_${randomText(16)}`;
+export const newId = (prefix: 'frm' | 'ver' | 'job' | 'act' | 'sub' | 'whk' | 'dlv' | 'fil' | 'lst') => `${prefix}_${randomText(16)}`;
 export const newSlug = () => randomText(8);

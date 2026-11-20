@@ -12,8 +12,7 @@
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit -p .",
-    "db:generate": "drizzle-kit generate",
-    "auth:schema": "auth generate --adapter drizzle --dialect postgresql --config src/auth.cli.ts --output src/db/auth-schema.ts -y",
+    "auth:schema": "auth generate --adapter drizzle --dialect postgresql --config src/auth.cli.ts --output ../../packages/db/src/auth-schema.ts -y",
     "setup:dev": "tsx scripts/dev-setup.ts",
     "e2e": "tsx scripts/e2e.ts"
   },
@@ -26,6 +25,7 @@
     "@midnight-ntwrk/midnight-js-types": "5.0.1",
     "@mitome/contract": "0.1.0",
     "@mitome/crypto": "0.1.0",
+    "@mitome/db": "0.1.0",
     "@mitome/form-schema": "0.1.0",
     "@noble/hashes": "2.4.0",
     "better-auth": "1.7.23",
@@ -47,8 +47,8 @@
     "@types/pg": "8.23.1",
     "@types/ws": "^8.5.9",
     "auth": "1.7.23",
-    "drizzle-kit": "0.31.11",
     "tsx": "4.23.15",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "viem": "2.57.19"
   }
 }
