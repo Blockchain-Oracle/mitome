@@ -17,10 +17,11 @@ import { Kbd, KbdGroup } from '@mitome/ui/components/kbd';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
 import { NAV_ITEMS } from '@/lib/constants';
 import { openCommandMenu } from './command-menu';
-import { ThemeMenu } from './theme-menu';
+import { AccountMenu } from './account-menu';
+import type { Me } from '@/lib/api';
 import { modKey } from './platform';
 
-export function AppSidebar() {
+export function AppSidebar({ me }: { me: Me }) {
   const pathname = useLocation({ select: (l) => l.pathname });
   // On phones the sidebar is a sheet over the page; picking a place closes it.
   const { isMobile, setOpenMobile } = useSidebar();
@@ -81,7 +82,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <ThemeMenu />
+            <AccountMenu me={me} />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

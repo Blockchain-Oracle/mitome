@@ -34,9 +34,10 @@ interface Props {
   /** Saves pending edits; publishing uses what the server has. */
   flush: () => Promise<void>;
   onLive: () => void;
+  onShare: () => void;
 }
 
-export function PublishDialog({ formId, open, onOpenChange, problems, flush, onLive }: Props) {
+export function PublishDialog({ formId, open, onOpenChange, problems, flush, onLive, onShare }: Props) {
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const source = useRef<EventSource | null>(null);
@@ -142,7 +143,7 @@ export function PublishDialog({ formId, open, onOpenChange, problems, flush, onL
 
         <DialogFooter>
           {phase.kind === 'live' ? (
-            <Button onClick={() => onOpenChange(false)}>Share it</Button>
+            <Button onClick={() => (onOpenChange(false), onShare())}>Share it</Button>
           ) : (
             <Button onClick={publish} disabled={busy || problems.length > 0}>
               {busy ? <Spinner /> : <RocketIcon />}

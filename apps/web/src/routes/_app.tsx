@@ -43,7 +43,7 @@ function AppLayout() {
   return (
     <TooltipProvider delayDuration={300}>
       <SidebarProvider defaultOpen={sidebarOpen()} className="h-svh">
-        <AppSidebar />
+        <AppSidebar me={me} />
         <SidebarInset className="min-w-0 overflow-hidden md:peer-data-[variant=inset]:shadow-window">
           <AppHeader />
           <div data-scroll-restoration-id="app-main" className="flex-1 overflow-y-auto">

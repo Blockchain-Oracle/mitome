@@ -13,6 +13,16 @@ import { BlockList, type Selection } from '@/features/editor/block-list';
 import { Canvas } from '@/features/editor/canvas';
 import { Inspector } from '@/features/editor/inspector';
 import { PublishDialog } from '@/features/editor/publish-dialog';
+import { SettingsPanel } from '@/features/editor/settings-panel';
+import { SharePanel } from '@/features/editor/share-panel';
+import { cn } from '@mitome/ui/lib/utils';
+
+const TABS = [
+  { id: 'content', label: 'Content' },
+  { id: 'settings', label: 'Settings' },
+  { id: 'share', label: 'Share' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
 
 export const Route = createFileRoute('/_app/forms/$formId')({
   staticData: { title: 'Form' },
@@ -27,6 +37,7 @@ function Editor() {
   const { doc, update, state, reload, flush } = useDraft(form);
   const [selection, setSelection] = useState<Selection>(() => (doc.welcome?.enabled ? { kind: 'welcome' } : doc.blocks[0] ? { kind: 'block', id: doc.blocks[0].id } : { kind: 'ending', id: doc.endings[0]!.id }));
   const [publishing, setPublishing] = useState(false);
+  const [tab, setTab] = useState<Tab>(form.contractAddress ? 'share' : 'content');
 
   // Live validation: what would stop this form from publishing, by block.
   const problems = useMemo(() => {
@@ -50,14 +61,28 @@ function Editor() {
           onChange={(e) => update((d) => ({ ...d, title: e.target.value, welcome: d.welcome ? { ...d.welcome, title: d.welcome.title === d.title ? e.target.value : d.welcome.title } : d.welcome }))}
           className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
         />
-        <FormStatusLabel status={form.status} className="hidden sm:inline-flex" />
+        <nav className="flex shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5" aria-label="Editor sections">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              aria-current={tab === t.id}
+              className={cn('rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', tab === t.id && 'bg-background font-medium text-foreground shadow-sm')}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <FormStatusLabel status={form.status} className="hidden lg:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
         <Button onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
           <RocketIcon />
           {form.contractAddress ? 'Publish changes' : 'Publish'}
         </Button>
       </div>
-      <div className="flex min-h-0 flex-1">
+      {tab === 'settings' && <SettingsPanel form={form} doc={doc} update={update} />}
+      {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} />}
+      <div className={cn('flex min-h-0 flex-1', tab !== 'content' && 'hidden')}>
         <aside className="hidden w-64 shrink-0 border-r bg-sidebar/40 md:block">
           <BlockList doc={doc} selection={selection} onSelect={setSelection} update={update} problems={problemIds} />
         </aside>
@@ -74,6 +99,7 @@ function Editor() {
         onOpenChange={setPublishing}
         flush={flush}
         onLive={() => undefined}
+        onShare={() => setTab('share')}
         problems={[
           ...(noQuestions ? [{ id: 'empty', message: 'Add at least one question', onShow: () => undefined }] : []),
           ...problems.map((p) => ({ ...p, onShow: () => doc.blocks.some((b) => b.id === p.id) && setSelection({ kind: 'block', id: p.id }) })),
