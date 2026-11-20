@@ -54,7 +54,7 @@ export sealed ledger rulesHash: Bytes<32>;    // all zeros: an open form with no
 export sealed ledger closesAt: Uint<64>;      // 0: no closing time
 
 export ledger phase: Phase;
-export ledger receipts: Map<Bytes<32>, Bytes<32>>;   // nullifier -> answer key
+export ledger receipts: Map<Field, Bytes<32>>;       // nullifier -> answer key
 export ledger count: Counter;
 export ledger answerKeys: Set<Bytes<32>>;             // X25519 keys answers are sealed to
 export ledger ownerNonce: Counter;                    // replay guard for owner signatures
@@ -86,26 +86,33 @@ constructor(
 // the circuits compute (`pureCircuits.*` in TypeScript).
 // ---------------------------------------------------------------------------
 
-export pure circuit subjectKey(sk: Bytes<32>): Bytes<32> {
-  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "mitome:subject"), sk]);
+// Identity and nullifier use Poseidon (`transientHash`), not SHA-256
+// (`persistentHash`). Measured in S00 with compiler 0.36.1: one SHA-256 inside a
+// circuit costs a 10.8 MB proving key, one Poseidon 0.2 MB; the answer circuit
+// went from 23.5 MB to about 2 MB, which is what makes proving in a browser fast.
+// Trade-off: transientHash is not guaranteed stable across compiler upgrades, so
+// a form contract is tied to the toolchain it was deployed with (versions are
+// pinned per deployment). The inputs are 32 random bytes, so the hash hides them.
+export pure circuit subjectKey(sk: Bytes<32>): Field {
+  return transientHash<Vector<2, Bytes<32>>>([pad(32, "mitome:subject"), sk]);
 }
 
-export pure circuit nullifier(seed: Bytes<32>, instance: Bytes<32>): Bytes<32> {
-  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "mitome:nullifier"), seed, instance]);
+export pure circuit nullifier(seed: Bytes<32>, instance: Bytes<32>): Field {
+  return transientHash<Vector<3, Bytes<32>>>([pad(32, "mitome:nullifier"), seed, instance]);
 }
 
 // The message a checker signs: [form instance, rules, subject, expiry, nullifier seed].
 export pure circuit passMessage(
   instance: Bytes<32>,
   rules: Bytes<32>,
-  subject: Bytes<32>,
+  subject: Field,
   expiry: Uint<64>,
   seed: Bytes<32>
 ): Vector<5, Field> {
   return [
     transientHash<Bytes<32>>(instance),
     transientHash<Bytes<32>>(rules),
-    transientHash<Bytes<32>>(subject),
+    subject,
     expiry as Field,
     transientHash<Bytes<32>>(seed)
   ];
@@ -164,7 +171,7 @@ circuit requireAcceptingAnswers(): [] {
   }
 }
 
-circuit record(n: Bytes<32>, answerKey: Bytes<32>): [] {
+circuit record(n: Field, answerKey: Bytes<32>): [] {
   assert(!receipts.member(n), "You have already answered this form");
   receipts.insert(n, disclose(answerKey));
   count.increment(1);

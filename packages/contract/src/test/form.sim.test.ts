@@ -25,6 +25,24 @@ const random32 = (): Uint8Array => crypto.getRandomValues(new Uint8Array(32));
 const answerEncryptionKey = (): Uint8Array => x25519.getPublicKey(x25519.utils.randomSecretKey());
 const bytesOfAddress = (address: string): Uint8Array => Uint8Array.from(Buffer.from(address, 'hex'));
 
+/** Every field element (bigint) in a decoded ledger, including Map keys and Set members. */
+function publicFields(l: unknown): bigint[] {
+  const out: bigint[] = [];
+  const seen = new Set<object>();
+  const walk = (v: unknown): void => {
+    if (typeof v === 'bigint') return void out.push(v);
+    if (v === null || typeof v !== 'object' || v instanceof Uint8Array || seen.has(v)) return;
+    seen.add(v);
+    if (typeof (v as { [Symbol.iterator]?: unknown })[Symbol.iterator] === 'function') {
+      for (const e of v as Iterable<unknown>) walk(e);
+      return;
+    }
+    for (const k of Object.keys(v)) walk((v as Record<string, unknown>)[k]);
+  };
+  walk(l);
+  return out;
+}
+
 interface Setup {
   sim: Sim<Contract<FormPrivateState>, FormPrivateState, Ledger>;
   instance: Uint8Array;
@@ -245,9 +263,9 @@ describe('privacy invariants (SPEC.md "never on chain")', () => {
     await s.sim.call('submitChecked', random32());
     assertNotInPublicState(s.sim.ledger(), {
       'person secret': p.secret,
-      'subject key': p.subject,
       'passport nullifier seed': seed,
     });
+    expect(publicFields(s.sim.ledger())).not.toContain(p.subject); // the subject key (a field) is never public
   });
 
   it("makes the same person's answers to two forms unlinkable", async () => {
@@ -268,6 +286,6 @@ describe('privacy invariants (SPEC.md "never on chain")', () => {
     }
     const [na] = [...a.sim.ledger().receipts].map(([n]) => n);
     const [nb] = [...b.sim.ledger().receipts].map(([n]) => n);
-    expect(Buffer.from(na!).equals(Buffer.from(nb!))).toBe(false);
+    expect(na).not.toBe(nb);
   });
 });

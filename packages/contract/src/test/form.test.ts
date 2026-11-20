@@ -9,7 +9,7 @@
 // attaches the DUST fee and submits, using Midnight's own sponsorship pattern.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { WebSocket } from 'ws';
-import { deployContract, type DeployedContract } from '@midnight-ntwrk/midnight-js-contracts';
+import { deployContract } from '@midnight-ntwrk/midnight-js-contracts';
 import type { ContractAddress } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { Transaction, type Binding, type Proof, type SignatureEnabled } from '@midnight-ntwrk/midnight-js-protocol/v9';
 import { fromHex } from '@midnight-ntwrk/midnight-js-utils';
@@ -20,12 +20,12 @@ import pino from 'pino';
 import { MidnightWalletProvider, resolveWallet, syncWallet } from '../wallet.js';
 import { getConfig } from '../config.js';
 import { buildProviders, ledgerState, type VotingProviders as Providers } from '../providers.js';
-import { CompiledFormContract, Contract, ledger, pureCircuits, zkConfigPath } from '../../contract/index.js';
+import { CompiledFormContract, ledger, pureCircuits, zkConfigPath } from '../../contract/index.js';
 import { createFormPrivateState, withPass } from '../../contract/witnesses.js';
 import { NO_NULLIFIER_SEED, newSigningKey, signPass, verifyingKeyOf } from '../signing.js';
 import { proveAndSeal, throwawayWalletProvider } from '../walletless.js';
 
-globalThis.WebSocket = WebSocket;
+globalThis.WebSocket = WebSocket as never;
 
 const logger = pino({ level: process.env['LOG_LEVEL'] ?? 'info', transport: { target: 'pino-pretty' } });
 const network = process.env['MIDNIGHT_NETWORK'] ?? 'local';
@@ -112,7 +112,7 @@ describe(`Mitome form (${network}): answering with no wallet`, () => {
 
   it('deploys a form (server-side; the constructor arguments are public)', async () => {
     const t = performance.now();
-    const deployed: DeployedContract<Contract> = await deployContract(providers, {
+    const deployed = await deployContract(providers, {
       compiledContract: CompiledFormContract,
       privateStateId: 'FormDeployer',
       initialPrivateState: createFormPrivateState(random32()),

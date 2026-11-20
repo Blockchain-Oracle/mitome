@@ -16,7 +16,7 @@ import {
   jubjubSchnorrVerifyingKey,
   sampleJubjubSchnorrSk,
   type JubjubPoint,
-} from '@midnight-ntwrk/compact-runtime';
+} from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { OwnerAction, Phase, pureCircuits, type Pass } from '../contract/managed/form/contract/index.js';
 
 export type JubjubSchnorrSignature = Pass['signature'];
@@ -42,8 +42,8 @@ export interface PassRequest {
   instance: Uint8Array;
   /** The form's rules hash, as deployed. */
   rules: Uint8Array;
-  /** `pureCircuits.subjectKey(secret)`, computed in the person's browser. */
-  subject: Uint8Array;
+  /** `pureCircuits.subjectKey(secret)` (a field element), computed in the person's browser. */
+  subject: bigint;
   /** Unix seconds after which the pass is no longer accepted. */
   expiry: bigint;
   /** Per-form unique id (passport checks) or NO_NULLIFIER_SEED. */
@@ -65,7 +65,7 @@ export function signPass(checkerSigningKey: bigint, req: PassRequest): Pass {
 }
 
 /** Checks a pass off chain, exactly as the circuit will. */
-export function passIsValid(pass: Pass, instance: Uint8Array, subject: Uint8Array, checkerKey: JubjubPoint): boolean {
+export function passIsValid(pass: Pass, instance: Uint8Array, subject: bigint, checkerKey: JubjubPoint): boolean {
   const msg = pureCircuits.passMessage(instance, pass.rules, subject, pass.expiry, pass.nullifierSeed);
   return jubjubSchnorrVerify(passMessageType, msg, checkerKey, pass.signature);
 }

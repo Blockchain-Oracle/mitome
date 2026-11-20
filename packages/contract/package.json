@@ -10,7 +10,10 @@
   "exports": {
     ".": "./contract/index.ts",
     "./witnesses": "./contract/witnesses.ts",
-    "./managed/*": "./contract/managed/*"
+    "./managed/*": "./contract/managed/*",
+    "./signing": "./src/signing.ts",
+    "./walletless": "./src/walletless.ts",
+    "./wire": "./src/wire.ts"
   },
   "scripts": {
     "compile": "compact compile contract/form.compact contract/managed/form",
@@ -23,9 +26,7 @@
     "env:up": "docker compose up -d --wait",
     "env:down": "docker compose down",
     "proof:up": "docker compose up -d --wait proof-server",
-    "wait:dust": "vite-node scripts/wait-for-dust.ts",
-    "deploy": "vite-node scripts/deploy.ts",
-    "deploy:preview": "MIDNIGHT_NETWORK=preview npm run deploy --"
+    "wait:dust": "vite-node scripts/wait-for-dust.ts"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.21.0",

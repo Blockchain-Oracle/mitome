@@ -1,0 +1,31 @@
+{
+  "name": "@mitome/lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "S00 lab: measures answering a Mitome form in a plain browser page with no wallet and no proof server.",
+  "scripts": {
+    "copy:zk": "node scripts/copy-zk.mjs",
+    "dev": "node scripts/copy-zk.mjs && vite",
+    "build": "node scripts/copy-zk.mjs && vite build"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/midnight-js-contracts": "5.0.1",
+    "@midnight-ntwrk/midnight-js-fetch-zk-config-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-protocol": "5.0.1",
+    "@midnight-ntwrk/midnight-js-types": "5.0.1",
+    "@midnight-ntwrk/midnight-js-utils": "5.0.1",
+    "@midnightntwrk/wallet-sdk": "2.0.1",
+    "@mitome/contract": "0.1.0",
+    "@midnightntwrk/wallet-sdk-prover-client": "2.0.1",
+    "@midnightntwrk/zkir-v3": "3.2.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vite": "6.4.5",
+    "vite-plugin-node-polyfills": "^0.24.0",
+    "vite-plugin-top-level-await": "^1.6.0",
+    "vite-plugin-wasm": "^3.6.0"
+  }
+}

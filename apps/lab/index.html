@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mitome lab: answering with no wallet</title>
+    <style>
+      body { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 24px; color: #171717; background: #fafafa; }
+      button { font: inherit; padding: 6px 12px; margin-right: 8px; border: 1px solid #171717; background: #171717; color: #fff; border-radius: 6px; cursor: pointer; }
+      button:disabled { opacity: .4; cursor: default; }
+      pre { background: #fff; border: 1px solid #ebebeb; border-radius: 8px; padding: 12px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1 style="font-size:16px;font-weight:500">Answer a Mitome form with no wallet and no proof server</h1>
+    <p>
+      <button id="warm">1. Warm up (load keys + prover)</button>
+      <button id="answer">2. Answer the form</button>
+      <button id="answer3">Answer 3× in a row</button>
+    </p>
+    <pre id="log"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
