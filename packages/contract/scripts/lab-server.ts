@@ -23,11 +23,11 @@ import { CompiledFormContract, ledger, zkConfigPath } from '../contract/index.js
 import { createFormPrivateState } from '../contract/witnesses.js';
 import { NO_NULLIFIER_SEED, newSigningKey, signPass, verifyingKeyOf } from '../src/signing.js';
 import { fromHexString, passToWire, toHexString } from '../src/wire.js';
+import { formConstructorArgs } from '../src/form-args.js';
 
 globalThis.WebSocket = WebSocket as never;
 
 const PORT = Number(process.env['LAB_PORT'] ?? 4400);
-const PASS_LIFETIME_SECONDS = 3600;
 const logger = pino({ level: 'info', transport: { target: 'pino-pretty' } });
 const config = getConfig();
 
@@ -55,14 +55,13 @@ const deployed = await deployContract(providers, {
   compiledContract: CompiledFormContract,
   privateStateId: 'LabFormDeployer',
   initialPrivateState: createFormPrivateState(crypto.getRandomValues(new Uint8Array(32))),
-  args: [
-    crypto.getRandomValues(new Uint8Array(32)),
-    verifyingKeyOf(newSigningKey()),
-    [verifyingKeyOf(checkerSk), verifyingKeyOf(newSigningKey())],
+  args: formConstructorArgs({
+    formId: crypto.getRandomValues(new Uint8Array(32)),
+    ownerKey: verifyingKeyOf(newSigningKey()),
+    checkers: [verifyingKeyOf(checkerSk)],
     rules,
-    0n,
-    x25519.getPublicKey(x25519.utils.randomSecretKey()),
-  ],
+    firstAnswerKey: x25519.getPublicKey(x25519.utils.randomSecretKey()),
+  }),
 } as never);
 const contractAddress: string = deployed.deployTxData.public.contractAddress;
 const instance = fromHexString(contractAddress);
@@ -97,7 +96,6 @@ http
           instance,
           rules,
           subject: BigInt(subject!),
-          expiry: BigInt(Math.floor(Date.now() / 1000) + PASS_LIFETIME_SECONDS),
           nullifierSeed: NO_NULLIFIER_SEED,
           checkerIndex: 0,
         });

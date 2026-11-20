@@ -23,7 +23,6 @@ export interface WirePoint {
 export interface WirePass {
   rules: string;
   nullifierSeed: string;
-  expiry: string;
   checker: string;
   signature: { announcement: WirePoint; response: string };
 }
@@ -34,7 +33,6 @@ export const pointFromWire = (p: WirePoint): { x: bigint; y: bigint } => ({ x: B
 export const passToWire = (pass: Pass): WirePass => ({
   rules: toHexString(pass.rules),
   nullifierSeed: toHexString(pass.nullifierSeed),
-  expiry: pass.expiry.toString(),
   checker: pass.checker.toString(),
   signature: { announcement: pointToWire(pass.signature.announcement), response: pass.signature.response.toString() },
 });
@@ -42,7 +40,6 @@ export const passToWire = (pass: Pass): WirePass => ({
 export const passFromWire = (w: WirePass): Pass => ({
   rules: fromHexString(w.rules),
   nullifierSeed: fromHexString(w.nullifierSeed),
-  expiry: BigInt(w.expiry),
   checker: BigInt(w.checker),
   signature: { announcement: pointFromWire(w.signature.announcement), response: BigInt(w.signature.response) },
 });

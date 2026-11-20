@@ -21,12 +21,17 @@ import { OwnerAction, Phase, pureCircuits, type Pass } from '../contract/managed
 
 export type JubjubSchnorrSignature = Pass['signature'];
 
-/** Number of field elements in a pass message: [instance, rules, subject, expiry, seed]. */
-export const PASS_MESSAGE_LENGTH = 5;
+/** Number of field elements in a pass message: [instance, rules, subject, seed]. */
+export const PASS_MESSAGE_LENGTH = 4;
 /** Number of field elements in an owner message: [instance, action, value, nonce]. */
 export const OWNER_MESSAGE_LENGTH = 4;
 /** A nullifier seed of all zeros tells the contract to use the person's own secret. */
 export const NO_NULLIFIER_SEED = new Uint8Array(32);
+/**
+ * Fills a checker slot a form doesn't use. It is `default<JubjubPoint>`, the
+ * curve's identity point (0, 1), which the contract treats as "no checker".
+ */
+export const EMPTY_CHECKER_SLOT: JubjubPoint = { x: 0n, y: 1n };
 
 const passMessageType = new CompactTypeVector(PASS_MESSAGE_LENGTH, CompactTypeField);
 const ownerMessageType = new CompactTypeVector(OWNER_MESSAGE_LENGTH, CompactTypeField);
@@ -44,9 +49,12 @@ export interface PassRequest {
   rules: Uint8Array;
   /** `pureCircuits.subjectKey(secret)` (a field element), computed in the person's browser. */
   subject: bigint;
-  /** Unix seconds after which the pass is no longer accepted. */
-  expiry: bigint;
-  /** Per-form unique id (passport checks) or NO_NULLIFIER_SEED. */
+  /**
+   * What makes "one answer per person" hold across browsers: a value the
+   * checker derives from the verified identity for this form (the passport's
+   * per-form id, or a keyed hash of the email, account or wallet). Or
+   * NO_NULLIFIER_SEED to fall back to the person's own browser secret.
+   */
   nullifierSeed: Uint8Array;
   /** Which of the form's two checker keys signs (0 or 1). */
   checkerIndex: 0 | 1;
@@ -54,11 +62,10 @@ export interface PassRequest {
 
 /** Signs a pass. Runs in the checker service. */
 export function signPass(checkerSigningKey: bigint, req: PassRequest): Pass {
-  const msg = pureCircuits.passMessage(req.instance, req.rules, req.subject, req.expiry, req.nullifierSeed);
+  const msg = pureCircuits.passMessage(req.instance, req.rules, req.subject, req.nullifierSeed);
   return {
     rules: req.rules,
     nullifierSeed: req.nullifierSeed,
-    expiry: req.expiry,
     checker: BigInt(req.checkerIndex),
     signature: jubjubSchnorrSign(passMessageType, msg, checkerSigningKey),
   };
@@ -66,7 +73,7 @@ export function signPass(checkerSigningKey: bigint, req: PassRequest): Pass {
 
 /** Checks a pass off chain, exactly as the circuit will. */
 export function passIsValid(pass: Pass, instance: Uint8Array, subject: bigint, checkerKey: JubjubPoint): boolean {
-  const msg = pureCircuits.passMessage(instance, pass.rules, subject, pass.expiry, pass.nullifierSeed);
+  const msg = pureCircuits.passMessage(instance, pass.rules, subject, pass.nullifierSeed);
   return jubjubSchnorrVerify(passMessageType, msg, checkerKey, pass.signature);
 }
 

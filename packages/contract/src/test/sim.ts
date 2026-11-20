@@ -91,6 +91,12 @@ export class Sim<C extends SimContract<PS>, PS, L> {
   /** The context the last call returned: zswap inputs/outputs, gas, etc. */
   lastContext: CircuitContext<PS> | undefined;
   /**
+   * Mitome addition: what the last call reveals publicly (its inputs, outputs
+   * and ledger operation transcript), for tests that check a secret choice
+   * leaves no trace.
+   */
+  lastPublicData: Pick<CircuitContext<PS>['callProofDataTrace'][number], 'input' | 'output' | 'publicTranscript'> | undefined;
+  /**
    * The block time (Unix seconds) the next call sees, for the blockTime*
    * kernel operations. Undefined means the wall clock, as compact-runtime
    * defaults it. Set it with at().
@@ -156,6 +162,8 @@ export class Sim<C extends SimContract<PS>, PS, L> {
     this.state = out.context.callContext.currentQueryContext.state;
     this.privateState = out.context.callContext.currentPrivateState as PS;
     this.lastContext = out.context;
+    const call = out.context.callProofDataTrace.at(-1);
+    this.lastPublicData = call && { input: call.input, output: call.output, publicTranscript: call.publicTranscript };
     return { result: out.result, ledger: this.decode(this.state) };
   }
 

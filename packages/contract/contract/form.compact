@@ -39,10 +39,14 @@ export enum OwnerAction { SET_PHASE, ADD_ANSWER_KEY, REMOVE_ANSWER_KEY }
 // What a checker vouches for. `rules` is the hash of the form's verification
 // rules; it must equal the deployed `rulesHash`, so a pass for a weaker form
 // can't be used here.
+//
+// A pass has no expiry of its own. Anything checked against block time must be
+// disclosed, and a per-pass expiry ("issued at + N") would let whoever saw the
+// pass being issued find the answer it was used for. A pass is single-use (the
+// nullifier) and only works inside the form's own open/close window.
 export struct Pass {
   rules: Bytes<32>;
   nullifierSeed: Bytes<32>;   // all zeros: derive the nullifier from the person's secret
-  expiry: Uint<64>;           // unix seconds
   checker: Uint<8>;           // index into checkerKeys
   signature: JubjubSchnorrSignature;
 }
@@ -51,7 +55,8 @@ export sealed ledger formId: Bytes<32>;
 export sealed ledger ownerKey: JubjubPoint;
 export sealed ledger checkerKeys: Vector<2, JubjubPoint>;
 export sealed ledger rulesHash: Bytes<32>;    // all zeros: an open form with no checks
-export sealed ledger closesAt: Uint<64>;      // 0: no closing time
+export sealed ledger opensAt: Uint<64>;       // unix seconds; 0: open from deployment
+export sealed ledger closesAt: Uint<64>;      // unix seconds; 0: no closing time
 
 export ledger phase: Phase;
 export ledger receipts: Map<Field, Bytes<32>>;       // nullifier -> answer key
@@ -67,6 +72,7 @@ constructor(
   owner: JubjubPoint,
   checkers: Vector<2, JubjubPoint>,
   rules: Bytes<32>,
+  opens: Uint<64>,
   closes: Uint<64>,
   firstAnswerKey: Bytes<32>
 ) {
@@ -74,7 +80,15 @@ constructor(
   ownerKey = disclose(owner);
   checkerKeys = disclose(checkers);
   rulesHash = disclose(rules);
+  opensAt = disclose(opens);
   closesAt = disclose(closes);
+  assert(closesAt == 0 || closesAt > opensAt, "A form must close after it opens");
+  assert(
+    rulesHash == default<Bytes<32>> ||
+      checkerKeys[0] != default<JubjubPoint> ||
+      checkerKeys[1] != default<JubjubPoint>,
+    "A form with checks needs a checker"
+  );
   const k = disclose(firstAnswerKey);
   assert(!isLowOrderKey(k), "Not a usable answer key");
   answerKeys.insert(k);
@@ -101,19 +115,17 @@ export pure circuit nullifier(seed: Bytes<32>, instance: Bytes<32>): Field {
   return transientHash<Vector<3, Bytes<32>>>([pad(32, "mitome:nullifier"), seed, instance]);
 }
 
-// The message a checker signs: [form instance, rules, subject, expiry, nullifier seed].
+// The message a checker signs: [form instance, rules, subject, nullifier seed].
 export pure circuit passMessage(
   instance: Bytes<32>,
   rules: Bytes<32>,
   subject: Field,
-  expiry: Uint<64>,
   seed: Bytes<32>
-): Vector<5, Field> {
+): Vector<4, Field> {
   return [
     transientHash<Bytes<32>>(instance),
     transientHash<Bytes<32>>(rules),
     subject,
-    expiry as Field,
     transientHash<Bytes<32>>(seed)
   ];
 }
@@ -166,6 +178,9 @@ export pure circuit isLowOrderKey(k: Bytes<32>): Boolean {
 
 circuit requireAcceptingAnswers(): [] {
   assert(phase == Phase.OPEN, "This form is not accepting answers");
+  if (opensAt != 0) {
+    assert(blockTimeGte(opensAt), "This form isn't open yet");
+  }
   if (closesAt != 0) {
     assert(blockTimeLt(closesAt), "This form has closed");
   }
@@ -188,11 +203,15 @@ export circuit submitChecked(answerKey: Bytes<32>): [] {
 
   assert(disclose(p.rules == rulesHash), "This pass is for different rules");
   assert(disclose(p.checker < 2), "Unknown checker");
-  const checkerKey = disclose(p.checker == 0) ? checkerKeys[0] : checkerKeys[1];
+  // Both keys are read on every call and one is picked inside the proof. The
+  // checker index is never disclosed, so the compiler itself guarantees no later
+  // edit can make "which checker vouched" visible (sim test "reveals nothing
+  // about which checker vouched" compares the public transcripts).
+  const keys = checkerKeys;
+  const checkerKey = p.checker == 0 ? keys[0] : keys[1];
   assert(disclose(checkerKey != default<JubjubPoint>), "Unknown checker");
-  const msg = passMessage(instance, p.rules, subjectKey(sk), p.expiry, p.nullifierSeed);
-  assert(disclose(jubjubSchnorrVerify<5>(msg, p.signature, checkerKey)), "This pass is not valid");
-  assert(blockTimeLt(disclose(p.expiry)), "This pass has expired");
+  const msg = passMessage(instance, p.rules, subjectKey(sk), p.nullifierSeed);
+  assert(disclose(jubjubSchnorrVerify<4>(msg, p.signature, checkerKey)), "This pass is not valid");
 
   const seed = p.nullifierSeed == default<Bytes<32>> ? sk : p.nullifierSeed;
   record(disclose(nullifier(seed, instance)), answerKey);

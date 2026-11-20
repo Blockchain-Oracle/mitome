@@ -5,7 +5,13 @@
 // and every "never on chain" line of SPEC.md has a test here.
 import { describe, expect, it } from 'vitest';
 import { x25519 } from '@noble/curves/ed25519.js';
+import {
+  CompactTypeBytes,
+  CompactTypeField,
+  type JubjubPoint,
+} from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { Sim, assertNotInPublicState, expectRejects } from './sim.js';
+import { formConstructorArgs } from '../form-args.js';
 import { Contract, ledger, Phase, OwnerAction, pureCircuits, type Ledger } from '../../contract/managed/form/contract/index.js';
 import { createFormPrivateState, withPass, witnesses, type FormPrivateState } from '../../contract/witnesses.js';
 import {
@@ -16,10 +22,10 @@ import {
   signOwnerAction,
   signPass,
   verifyingKeyOf,
+  EMPTY_CHECKER_SLOT as NO_CHECKER,
 } from '../signing.js';
 
 const NOW = 1_800_000_000; // a fixed block time for the tests (Unix seconds)
-const HOUR = 3600n;
 
 const random32 = (): Uint8Array => crypto.getRandomValues(new Uint8Array(32));
 const answerEncryptionKey = (): Uint8Array => x25519.getPublicKey(x25519.utils.randomSecretKey());
@@ -47,36 +53,61 @@ interface Setup {
   sim: Sim<Contract<FormPrivateState>, FormPrivateState, Ledger>;
   instance: Uint8Array;
   ownerSk: bigint;
-  checkerSk: bigint;
+  /** Signing keys behind the form's two checker slots (Mitome's checker, the owner's own). */
+  checkerSks: [bigint, bigint];
   rules: Uint8Array;
 }
 
-async function deployForm(opts: { rules?: Uint8Array; closesAt?: bigint } = {}): Promise<Setup> {
-  const ownerSk = newSigningKey();
-  const checkerSk = newSigningKey();
-  const unusedChecker = verifyingKeyOf(newSigningKey());
+interface FormOptions {
+  rules?: Uint8Array;
+  opensAt?: bigint;
+  closesAt?: bigint;
+  /** Leave the second checker slot empty, as a form trusting only Mitome's checker does. */
+  oneChecker?: boolean;
+  /** Reuse an owner key, as one owner's many forms do. */
+  ownerSk?: bigint;
+}
+
+const deployArgs = (o: { owner: bigint; checkers: [JubjubPoint, JubjubPoint]; rules: Uint8Array; opensAt?: bigint; closesAt?: bigint; answerKey?: Uint8Array }) =>
+  formConstructorArgs({
+    formId: random32(),
+    ownerKey: verifyingKeyOf(o.owner),
+    checkers: o.checkers,
+    rules: o.rules,
+    opensAt: o.opensAt,
+    closesAt: o.closesAt,
+    firstAnswerKey: o.answerKey ?? answerEncryptionKey(),
+  });
+
+async function deployForm(opts: FormOptions = {}): Promise<Setup> {
+  const ownerSk = opts.ownerSk ?? newSigningKey();
+  const checkerSks: [bigint, bigint] = [newSigningKey(), newSigningKey()];
   const rules = opts.rules ?? random32();
+  const checkers: [JubjubPoint, JubjubPoint] = [verifyingKeyOf(checkerSks[0]), opts.oneChecker ? NO_CHECKER : verifyingKeyOf(checkerSks[1])];
   const sim = await Sim.deploy({
     contract: new Contract<FormPrivateState>(witnesses),
     ledger,
     privateState: createFormPrivateState(random32()),
-    args: [random32(), verifyingKeyOf(ownerSk), [verifyingKeyOf(checkerSk), unusedChecker], rules, opts.closesAt ?? 0n, answerEncryptionKey()],
+    args: deployArgs({ owner: ownerSk, checkers, rules, opensAt: opts.opensAt, closesAt: opts.closesAt }),
   });
   sim.at(NOW);
-  return { sim, instance: bytesOfAddress(sim.address), ownerSk, checkerSk, rules };
+  return { sim, instance: bytesOfAddress(sim.address), ownerSk, checkerSks, rules };
 }
 
 /** A person's private state holding a fresh secret and a pass for this form. */
-function personWithPass(s: Setup, opts: { seed?: Uint8Array; expiry?: bigint; rules?: Uint8Array; signer?: bigint } = {}) {
-  const secret = random32();
+function personWithPass(
+  s: Setup,
+  opts: { seed?: Uint8Array; rules?: Uint8Array; signer?: bigint; checkerIndex?: 0 | 1 | 2; secret?: Uint8Array } = {},
+) {
+  const secret = opts.secret ?? random32();
   const subject = pureCircuits.subjectKey(secret);
-  const pass = signPass(opts.signer ?? s.checkerSk, {
+  const checkerIndex = opts.checkerIndex ?? 0;
+  const pass = signPass(opts.signer ?? s.checkerSks[checkerIndex === 1 ? 1 : 0], {
     instance: s.instance,
     rules: opts.rules ?? s.rules,
     subject,
-    expiry: opts.expiry ?? BigInt(NOW) + HOUR,
     nullifierSeed: opts.seed ?? NO_NULLIFIER_SEED,
-    checkerIndex: 0,
+    checkerIndex: checkerIndex as 0 | 1,
   });
   return { secret, subject, pass, state: withPass(createFormPrivateState(secret), pass) };
 }
@@ -101,10 +132,27 @@ describe('deploy', () => {
           contract: new Contract<FormPrivateState>(witnesses),
           ledger,
           privateState: createFormPrivateState(random32()),
-          args: [random32(), verifyingKeyOf(newSigningKey()), [verifyingKeyOf(newSigningKey()), verifyingKeyOf(newSigningKey())], random32(), 0n, new Uint8Array(32)],
+          args: deployArgs({ owner: newSigningKey(), checkers: [verifyingKeyOf(newSigningKey()), NO_CHECKER], rules: random32(), answerKey: new Uint8Array(32) }),
         }),
       'Not a usable answer key',
     );
+  });
+
+  it('refuses a form with checks but no checker', async () => {
+    await expectRejects(
+      () =>
+        Sim.deploy({
+          contract: new Contract<FormPrivateState>(witnesses),
+          ledger,
+          privateState: createFormPrivateState(random32()),
+          args: deployArgs({ owner: newSigningKey(), checkers: [NO_CHECKER, NO_CHECKER], rules: random32() }),
+        }),
+      'needs a checker',
+    );
+  });
+
+  it('refuses a closing time that is not after the opening time', async () => {
+    await expectRejects(() => deployForm({ opensAt: BigInt(NOW) + 100n, closesAt: BigInt(NOW) + 100n }), 'close after it opens');
   });
 });
 
@@ -112,7 +160,7 @@ describe('submitChecked', () => {
   it('records an answer for a valid pass, and the pass checks out off chain too', async () => {
     const s = await deployForm();
     const p = personWithPass(s);
-    expect(passIsValid(p.pass, s.instance, p.subject, verifyingKeyOf(s.checkerSk))).toBe(true);
+    expect(passIsValid(p.pass, s.instance, p.subject, verifyingKeyOf(s.checkerSks[0]))).toBe(true);
     s.sim.privateState = p.state;
     const answerKey = random32();
     const { ledger: l } = await s.sim.call('submitChecked', answerKey);
@@ -122,20 +170,26 @@ describe('submitChecked', () => {
     expect(l.receipts.lookup(n)).toEqual(answerKey);
   });
 
+  it("accepts a pass from the form's second checker", async () => {
+    const s = await deployForm();
+    s.sim.privateState = personWithPass(s, { checkerIndex: 1 }).state;
+    const { ledger: l } = await s.sim.call('submitChecked', random32());
+    expect(l.count).toBe(1n);
+  });
+
   it('rejects a second answer from the same person', async () => {
     const s = await deployForm();
-    const p = personWithPass(s);
-    s.sim.privateState = p.state;
+    s.sim.privateState = personWithPass(s).state;
     await s.sim.call('submitChecked', random32());
     await expectRejects(() => s.sim.call('submitChecked', random32()), 'already answered');
   });
 
-  it('with a passport seed, rejects the same person from a second browser', async () => {
+  it('with a checker-given seed, rejects the same person from a second browser', async () => {
     const s = await deployForm();
     const seed = random32();
     s.sim.privateState = personWithPass(s, { seed }).state;
     await s.sim.call('submitChecked', random32());
-    s.sim.privateState = personWithPass(s, { seed }).state; // new secret, same passport
+    s.sim.privateState = personWithPass(s, { seed }).state; // new secret, same person per the checker
     await expectRejects(() => s.sim.call('submitChecked', random32()), 'already answered');
   });
 
@@ -143,6 +197,20 @@ describe('submitChecked', () => {
     const s = await deployForm();
     s.sim.privateState = personWithPass(s, { signer: newSigningKey() }).state;
     await expectRejects(() => s.sim.call('submitChecked', random32()), 'not valid');
+  });
+
+  it("rejects a pass that names the other checker's slot", async () => {
+    const s = await deployForm();
+    s.sim.privateState = personWithPass(s, { checkerIndex: 1, signer: s.checkerSks[0] }).state;
+    await expectRejects(() => s.sim.call('submitChecked', random32()), 'not valid');
+  });
+
+  it('rejects a pass for an empty checker slot, or a slot that does not exist', async () => {
+    const s = await deployForm({ oneChecker: true });
+    s.sim.privateState = personWithPass(s, { checkerIndex: 1 }).state;
+    await expectRejects(() => s.sim.call('submitChecked', random32()), 'Unknown checker');
+    s.sim.privateState = personWithPass(s, { checkerIndex: 2 }).state;
+    await expectRejects(() => s.sim.call('submitChecked', random32()), 'Unknown checker');
   });
 
   it("rejects someone else's pass (bound to the other person's key)", async () => {
@@ -159,17 +227,11 @@ describe('submitChecked', () => {
     await expectRejects(() => s.sim.call('submitChecked', random32()), 'different rules');
   });
 
-  it('rejects an expired pass', async () => {
-    const s = await deployForm();
-    s.sim.privateState = personWithPass(s, { expiry: BigInt(NOW) - 1n }).state;
-    await expectRejects(() => s.sim.call('submitChecked', random32()), 'expired');
-  });
-
-  it('rejects answers after the closing time', async () => {
-    const s = await deployForm({ closesAt: BigInt(NOW) + 60n });
-    s.sim.privateState = personWithPass(s).state;
-    s.sim.at(NOW + 61);
-    await expectRejects(() => s.sim.call('submitChecked', random32()), 'has closed');
+  it('rejects a pass made for another form', async () => {
+    const a = await deployForm();
+    const b = await deployForm({ rules: a.rules });
+    b.sim.privateState = personWithPass(a).state; // signed for form a's address
+    await expectRejects(() => b.sim.call('submitChecked', random32()), 'not valid');
   });
 
   it('is refused on an open form, and submitOpen is refused on a checked form', async () => {
@@ -179,6 +241,34 @@ describe('submitChecked', () => {
     const open = await deployForm({ rules: new Uint8Array(32) });
     open.sim.privateState = personWithPass(open).state;
     await expectRejects(() => open.sim.call('submitChecked', random32()), 'no checks');
+  });
+});
+
+describe('opening and closing times', () => {
+  it('refuses answers before the opening time and accepts them from then on', async () => {
+    const opensAt = BigInt(NOW) + 600n;
+    const s = await deployForm({ opensAt });
+    s.sim.privateState = personWithPass(s).state;
+    await expectRejects(() => s.sim.call('submitChecked', random32()), "isn't open yet");
+    s.sim.at(Number(opensAt));
+    const { ledger: l } = await s.sim.call('submitChecked', random32());
+    expect(l.count).toBe(1n);
+  });
+
+  it('refuses answers from the closing time on', async () => {
+    const closesAt = BigInt(NOW) + 60n;
+    const s = await deployForm({ closesAt });
+    s.sim.privateState = personWithPass(s).state;
+    s.sim.at(Number(closesAt));
+    await expectRejects(() => s.sim.call('submitChecked', random32()), 'has closed');
+  });
+
+  it('applies to open forms too', async () => {
+    const s = await deployForm({ rules: new Uint8Array(32), opensAt: BigInt(NOW) + 1n, closesAt: BigInt(NOW) + 60n });
+    s.sim.privateState = createFormPrivateState(random32());
+    await expectRejects(() => s.sim.call('submitOpen', random32()), "isn't open yet");
+    s.sim.at(NOW + 61);
+    await expectRejects(() => s.sim.call('submitOpen', random32()), 'has closed');
   });
 });
 
@@ -195,12 +285,15 @@ describe('submitOpen', () => {
 });
 
 describe('owner actions', () => {
-  it('pauses with a valid owner signature, which then blocks answers', async () => {
+  it('pauses with a valid owner signature, which then blocks answers, and resumes', async () => {
     const s = await deployForm();
     await s.sim.call('setPhase', Phase.PAUSED, ownerSign(s, OwnerAction.SET_PHASE, ownerActionValue.phase(Phase.PAUSED)));
     expect(s.sim.ledger().phase).toBe(Phase.PAUSED);
     s.sim.privateState = personWithPass(s).state;
     await expectRejects(() => s.sim.call('submitChecked', random32()), 'not accepting');
+    await s.sim.call('setPhase', Phase.OPEN, ownerSign(s, OwnerAction.SET_PHASE, ownerActionValue.phase(Phase.OPEN)));
+    const { ledger: l } = await s.sim.call('submitChecked', random32());
+    expect(l.count).toBe(1n);
   });
 
   it('rejects a replayed signature', async () => {
@@ -214,6 +307,16 @@ describe('owner actions', () => {
     const s = await deployForm();
     const sigForPause = ownerSign(s, OwnerAction.SET_PHASE, ownerActionValue.phase(Phase.PAUSED));
     await expectRejects(() => s.sim.call('setPhase', Phase.CLOSED, sigForPause), 'Only the form owner');
+  });
+
+  it('rejects a signature reused for a different action or another form', async () => {
+    const s = await deployForm();
+    const k = answerEncryptionKey();
+    const sigToRemove = ownerSign(s, OwnerAction.REMOVE_ANSWER_KEY, ownerActionValue.key(k));
+    await expectRejects(() => s.sim.call('addAnswerKey', k, sigToRemove), 'Only the form owner');
+    const other = await deployForm({ ownerSk: s.ownerSk }); // same owner, but the signature names form s
+    const sigForS = ownerSign(s, OwnerAction.SET_PHASE, ownerActionValue.phase(Phase.CLOSED));
+    await expectRejects(() => other.sim.call('setPhase', Phase.CLOSED, sigForS), 'Only the form owner');
   });
 
   it('rejects a signature from anyone else', async () => {
@@ -244,6 +347,30 @@ describe('owner actions', () => {
     expect(s.sim.ledger().answerKeys.member(k)).toBe(false);
   });
 
+  it('refuses unusable keys, unknown keys and more than eight keys', async () => {
+    const s = await deployForm();
+    const zero = new Uint8Array(32);
+    await expectRejects(
+      () => s.sim.call('addAnswerKey', zero, ownerSign(s, OwnerAction.ADD_ANSWER_KEY, ownerActionValue.key(zero))),
+      'Not a usable answer key',
+    );
+    const stranger = answerEncryptionKey();
+    await expectRejects(
+      () => s.sim.call('removeAnswerKey', stranger, ownerSign(s, OwnerAction.REMOVE_ANSWER_KEY, ownerActionValue.key(stranger))),
+      'No such answer key',
+    );
+    for (let i = 0; i < 7; i++) {
+      const k = answerEncryptionKey();
+      await s.sim.call('addAnswerKey', k, ownerSign(s, OwnerAction.ADD_ANSWER_KEY, ownerActionValue.key(k)));
+    }
+    expect(s.sim.ledger().answerKeys.size()).toBe(8n);
+    const ninth = answerEncryptionKey();
+    await expectRejects(
+      () => s.sim.call('addAnswerKey', ninth, ownerSign(s, OwnerAction.ADD_ANSWER_KEY, ownerActionValue.key(ninth))),
+      'Too many answer keys',
+    );
+  });
+
   it('never removes the last answer key', async () => {
     const s = await deployForm();
     const [only] = [...s.sim.ledger().answerKeys];
@@ -254,8 +381,22 @@ describe('owner actions', () => {
   });
 });
 
+/** A call's public footprint as JSON, with the given values swapped for labels. */
+function publicFootprint(proofData: unknown, replace: Record<string, Uint8Array[]>): string {
+  const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
+  let json = JSON.stringify(proofData, (key, v) => {
+    if (v instanceof Uint8Array) return `0x${hex(v)}`;
+    if (typeof v === 'bigint') return `${v}n`;
+    return v;
+  });
+  for (const [label, parts] of Object.entries(replace)) {
+    for (const part of parts) if (part.length > 0) json = json.split(`"0x${hex(part)}"`).join(`"<${label}>"`);
+  }
+  return json;
+}
+
 describe('privacy invariants (SPEC.md "never on chain")', () => {
-  it('keeps the secret, subject key, passport seed and pass out of public state', async () => {
+  it('keeps the secret, subject key, checker seed and pass out of public state', async () => {
     const s = await deployForm();
     const seed = random32();
     const p = personWithPass(s, { seed });
@@ -263,9 +404,38 @@ describe('privacy invariants (SPEC.md "never on chain")', () => {
     await s.sim.call('submitChecked', random32());
     assertNotInPublicState(s.sim.ledger(), {
       'person secret': p.secret,
-      'passport nullifier seed': seed,
+      'checker nullifier seed': seed,
     });
     expect(publicFields(s.sim.ledger())).not.toContain(p.subject); // the subject key (a field) is never public
+  });
+
+  it("keeps the owner's and checkers' signing keys out of public state, even after owner actions", async () => {
+    const s = await deployForm();
+    const k = answerEncryptionKey();
+    await s.sim.call('addAnswerKey', k, ownerSign(s, OwnerAction.ADD_ANSWER_KEY, ownerActionValue.key(k)));
+    await s.sim.call('setPhase', Phase.PAUSED, ownerSign(s, OwnerAction.SET_PHASE, ownerActionValue.phase(Phase.PAUSED)));
+    const fields = publicFields(s.sim.ledger());
+    for (const secret of [s.ownerSk, ...s.checkerSks]) expect(fields).not.toContain(secret);
+  });
+
+  it('reveals nothing about which checker vouched for an answer', async () => {
+    const s = await deployForm();
+    const footprints: string[] = [];
+    for (const checkerIndex of [0, 1] as const) {
+      const p = personWithPass(s, { checkerIndex });
+      s.sim.privateState = p.state;
+      const answerKey = random32();
+      const before = s.sim.ledger().count;
+      await s.sim.call('submitChecked', answerKey);
+      footprints.push(
+        publicFootprint(s.sim.lastPublicData, {
+          nullifier: CompactTypeField.toValue(pureCircuits.nullifier(p.secret, s.instance)),
+          'answer key': new CompactTypeBytes(32).toValue(answerKey),
+          count: CompactTypeField.toValue(before),
+        }),
+      );
+    }
+    expect(footprints[1]).toEqual(footprints[0]);
   });
 
   it("makes the same person's answers to two forms unlinkable", async () => {
@@ -273,15 +443,7 @@ describe('privacy invariants (SPEC.md "never on chain")', () => {
     const b = await deployForm();
     const secret = random32();
     for (const s of [a, b]) {
-      const pass = signPass(s.checkerSk, {
-        instance: s.instance,
-        rules: s.rules,
-        subject: pureCircuits.subjectKey(secret),
-        expiry: BigInt(NOW) + HOUR,
-        nullifierSeed: NO_NULLIFIER_SEED,
-        checkerIndex: 0,
-      });
-      s.sim.privateState = withPass(createFormPrivateState(secret), pass);
+      s.sim.privateState = personWithPass(s, { secret }).state;
       await s.sim.call('submitChecked', random32());
     }
     const [na] = [...a.sim.ledger().receipts].map(([n]) => n);

@@ -13,7 +13,8 @@
     "./managed/*": "./contract/managed/*",
     "./signing": "./src/signing.ts",
     "./walletless": "./src/walletless.ts",
-    "./wire": "./src/wire.ts"
+    "./wire": "./src/wire.ts",
+    "./form-args": "./src/form-args.ts"
   },
   "scripts": {
     "compile": "compact compile contract/form.compact contract/managed/form",

@@ -24,13 +24,13 @@ import { CompiledFormContract, ledger, pureCircuits, zkConfigPath } from '../../
 import { createFormPrivateState, withPass } from '../../contract/witnesses.js';
 import { NO_NULLIFIER_SEED, newSigningKey, signPass, verifyingKeyOf } from '../signing.js';
 import { proveAndSeal, throwawayWalletProvider } from '../walletless.js';
+import { formConstructorArgs } from '../form-args.js';
 
 globalThis.WebSocket = WebSocket as never;
 
 const logger = pino({ level: process.env['LOG_LEVEL'] ?? 'info', transport: { target: 'pino-pretty' } });
 const network = process.env['MIDNIGHT_NETWORK'] ?? 'local';
 const random32 = (): Uint8Array => crypto.getRandomValues(new Uint8Array(32));
-const nowSecs = () => Math.floor(Date.now() / 1000);
 const secondsSince = (t: number) => ((performance.now() - t) / 1000).toFixed(1);
 
 describe(`Mitome form (${network}): answering with no wallet`, () => {
@@ -93,7 +93,6 @@ describe(`Mitome form (${network}): answering with no wallet`, () => {
       instance,
       rules,
       subject,
-      expiry: BigInt(nowSecs() + 3600),
       nullifierSeed: NO_NULLIFIER_SEED,
       checkerIndex: 0,
     });
@@ -116,14 +115,13 @@ describe(`Mitome form (${network}): answering with no wallet`, () => {
       compiledContract: CompiledFormContract,
       privateStateId: 'FormDeployer',
       initialPrivateState: createFormPrivateState(random32()),
-      args: [
-        random32(),
-        verifyingKeyOf(newSigningKey()),
-        [verifyingKeyOf(checkerSk), verifyingKeyOf(newSigningKey())],
+      args: formConstructorArgs({
+        formId: random32(),
+        ownerKey: verifyingKeyOf(newSigningKey()),
+        checkers: [verifyingKeyOf(checkerSk)],
         rules,
-        0n,
-        x25519.getPublicKey(x25519.utils.randomSecretKey()),
-      ],
+        firstAnswerKey: x25519.getPublicKey(x25519.utils.randomSecretKey()),
+      }),
     } as never);
     contractAddress = deployed.deployTxData.public.contractAddress;
     instance = Uint8Array.from(Buffer.from(contractAddress, 'hex'));
