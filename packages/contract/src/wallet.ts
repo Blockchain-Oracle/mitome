@@ -543,6 +543,9 @@ export type Role = keyof typeof LOCAL_SEEDS;
  * `ORGANIZER: 'ALICE'`) so a test reads `resolveWallet(network, 'ORGANIZER')`.
  */
 const ROLE_ALIASES: Record<string, Role> = {
+  // Mitome: the wallet that pays answer fees and deploys forms
+  // (MIDNIGHT_<NETWORK>_SPONSOR_SEED; scripts/sponsor-wallet.ts makes one).
+  SPONSOR: 'ALICE',
   ALICE: 'ALICE',
   BOB: 'BOB',
   CHARLIE: 'CHARLIE',

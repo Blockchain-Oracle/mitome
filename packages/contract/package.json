@@ -27,7 +27,9 @@
     "env:up": "docker compose up -d --wait",
     "env:down": "docker compose down",
     "proof:up": "docker compose up -d --wait proof-server",
-    "wait:dust": "vite-node scripts/wait-for-dust.ts"
+    "wait:dust": "vite-node scripts/wait-for-dust.ts",
+    "sponsor:wallet": "vite-node scripts/sponsor-wallet.ts",
+    "deploy:form": "vite-node scripts/deploy-form.ts"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.21.0",

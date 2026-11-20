@@ -17,7 +17,7 @@ import { inMemoryPrivateStateProvider, type EnvironmentConfiguration } from '@mi
 import { x25519 } from '@noble/curves/ed25519.js';
 import pino from 'pino';
 
-import { MidnightWalletProvider, resolveWallet, syncWallet } from '../wallet.js';
+import { MidnightWalletProvider, resolveWallet, syncWallet, waitForNightThenDust } from '../wallet.js';
 import { getConfig } from '../config.js';
 import { buildProviders, ledgerState, type VotingProviders as Providers } from '../providers.js';
 import { CompiledFormContract, ledger, pureCircuits, zkConfigPath } from '../../contract/index.js';
@@ -53,10 +53,14 @@ describe(`Mitome form (${network}): answering with no wallet`, () => {
       faucet: config.faucet,
       proofServer: config.proofServer,
     };
-    const setup = resolveWallet(network);
+    const setup = resolveWallet(network, 'SPONSOR');
     sponsor = await MidnightWalletProvider.build(logger, envConfig, setup.secret);
     await sponsor.start();
-    await syncWallet(logger, sponsor.wallet, 10 * 60_000);
+    await syncWallet(logger, sponsor.wallet, network === 'local' ? 10 * 60_000 : 120 * 60_000);
+    // Synced is not funded: on a remote network, wait for faucet NIGHT and DUST.
+    if (network !== 'local') {
+      await waitForNightThenDust(logger, sponsor.wallet, sponsor.unshieldedKeystore, envConfig, config.faucet, { label: 'sponsor' });
+    }
     providers = buildProviders(sponsor, zkConfigPath, config);
   });
 
