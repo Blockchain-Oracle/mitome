@@ -278,6 +278,13 @@ export const FormDocumentSchema = z
         if (a.type === 'calculate' && !variables.has(a.variable)) ctx.addIssue({ code: 'custom', message: `A logic rule uses a variable that doesn't exist`, path: ['logic', rule.id] });
       }
     }
+    for (const b of doc.blocks) {
+      if (b.type !== 'verification') continue;
+      const c = b.check;
+      const at = ['blocks', b.id];
+      if (c.kind === 'email' && c.mode === 'domain' && !c.domains?.length) ctx.addIssue({ code: 'custom', message: 'Add at least one email domain', path: at });
+      if (c.kind === 'email' && c.mode === 'list' && !c.list) ctx.addIssue({ code: 'custom', message: 'Choose the email list to check against', path: at });
+    }
     const kinds = doc.blocks.filter((b) => b.type === 'verification').map((b) => b.check.kind);
     if (new Set(kinds).size !== kinds.length) ctx.addIssue({ code: 'custom', message: 'Each kind of check can appear once per form', path: ['blocks'] });
     const { opensAt, closesAt } = doc.settings;

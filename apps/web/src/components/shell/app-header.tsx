@@ -20,7 +20,7 @@ export function AppHeader() {
     select: (matches) =>
       matches
         .filter((m) => m.staticData.title)
-        .map((m) => ({ id: m.id, title: m.staticData.title!, pathname: m.pathname })),
+        .map((m) => ({ id: m.id, title: (m.loaderData as { crumb?: string } | undefined)?.crumb ?? m.staticData.title!, pathname: m.pathname })),
   });
 
   return (

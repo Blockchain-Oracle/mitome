@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { AlertTriangleIcon, CheckIcon, CircleIcon, CopyIcon, RocketIcon } from 'lucide-react';
+import { Button } from '@mitome/ui/components/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@mitome/ui/components/dialog';
+import { Spinner } from '@mitome/ui/components/spinner';
+import { cn } from '@mitome/ui/lib/utils';
+import { api, API_URL, ApiError } from '@/lib/api';
+import { formKeys } from '@/features/forms/queries';
+
+const STEPS = [
+  { step: 'preparing', label: 'Preparing your form’s contract' },
+  { step: 'proving', label: 'Proving it on Mitome’s server' },
+  { step: 'paying', label: 'Paying the network fee (on us)' },
+  { step: 'sending', label: 'Sending it to Midnight' },
+  { step: 'confirming', label: 'Waiting for the next block' },
+  { step: 'live', label: 'Live on Midnight' },
+] as const;
+type Step = (typeof STEPS)[number]['step'];
+
+type Phase =
+  | { kind: 'idle' }
+  | { kind: 'starting' }
+  | { kind: 'deploying'; step: Step; startedAt: number }
+  | { kind: 'live'; contractAddress?: string; seconds?: number; updatedOnly?: boolean }
+  | { kind: 'failed'; error: string };
+
+interface Props {
+  formId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Things to fix first, with a way to jump to each. */
+  problems: { id: string; message: string; onShow: () => void }[];
+  /** Saves pending edits; publishing uses what the server has. */
+  flush: () => Promise<void>;
+  onLive: () => void;
+}
+
+export function PublishDialog({ formId, open, onOpenChange, problems, flush, onLive }: Props) {
+  const queryClient = useQueryClient();
+  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const source = useRef<EventSource | null>(null);
+  useEffect(() => () => source.current?.close(), []);
+  useEffect(() => {
+    if (!open && (phase.kind === 'live' || phase.kind === 'failed')) setPhase({ kind: 'idle' });
+  }, [open, phase.kind]);
+
+  const publish = async () => {
+    setPhase({ kind: 'starting' });
+    try {
+      await flush();
+      const res = await api<{ kind: 'version' | 'deploy'; jobId?: string; version: number }>(`/api/forms/${formId}/publish`, { method: 'POST' });
+      if (res.kind === 'version') {
+        setPhase({ kind: 'live', updatedOnly: true });
+        await queryClient.invalidateQueries({ queryKey: formKeys.all });
+        onLive();
+        return;
+      }
+      const startedAt = performance.now();
+      setPhase({ kind: 'deploying', step: 'preparing', startedAt });
+      const es = new EventSource(`${API_URL}/api/forms/${formId}/publish/${res.jobId}/events`, { withCredentials: true });
+      source.current = es;
+      es.addEventListener('step', (e) => {
+        const data = JSON.parse((e as MessageEvent).data) as { step: Step | 'failed'; contractAddress?: string; error?: string };
+        if (data.step === 'failed') {
+          es.close();
+          setPhase({ kind: 'failed', error: data.error ?? 'Publishing failed. Try again.' });
+          return;
+        }
+        if (data.step === 'live') {
+          es.close();
+          setPhase({ kind: 'live', contractAddress: data.contractAddress, seconds: (performance.now() - startedAt) / 1000 });
+          void queryClient.invalidateQueries({ queryKey: formKeys.all });
+          onLive();
+          return;
+        }
+        setPhase({ kind: 'deploying', step: data.step, startedAt });
+      });
+      es.onerror = () => {
+        // The stream ends after the last step; only a drop before that is an error.
+        if (es.readyState === EventSource.CLOSED) setPhase((p) => (p.kind === 'deploying' ? { kind: 'failed', error: 'Lost the connection. Your form may still be publishing; reopen it in a moment.' } : p));
+      };
+    } catch (err) {
+      setPhase({ kind: 'failed', error: err instanceof ApiError ? err.message : 'Publishing failed. Try again.' });
+    }
+  };
+
+  const busy = phase.kind === 'starting' || phase.kind === 'deploying';
+  const currentIndex = phase.kind === 'deploying' ? STEPS.findIndex((s) => s.step === phase.step) : phase.kind === 'live' ? STEPS.length : -1;
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
+      <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
+        <DialogHeader>
+          <DialogTitle>{phase.kind === 'live' ? 'Your form is live' : 'Publish this form'}</DialogTitle>
+          <DialogDescription>
+            {phase.kind === 'live'
+              ? phase.updatedOnly
+                ? 'People now see the latest version.'
+                : `Recorded on Midnight${phase.seconds ? ` in ${Math.round(phase.seconds)} seconds` : ''}. Answers go into its own contract, and only your team can read them.`
+              : 'Your form gets its own contract on Midnight. People who answer don’t need a wallet: Mitome pays the fees.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        {problems.length > 0 && phase.kind === 'idle' && (
+          <div className="space-y-2 rounded-lg border border-warning/30 bg-warning/5 p-3">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <AlertTriangleIcon className="size-4 text-warning" />
+              Fix {problems.length === 1 ? 'this' : 'these'} first
+            </p>
+            <ul className="space-y-1">
+              {problems.map((p) => (
+                <li key={p.id}>
+                  <button className="text-left text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" onClick={() => (onOpenChange(false), p.onShow())}>
+                    {p.message}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {(phase.kind === 'deploying' || phase.kind === 'starting' || (phase.kind === 'live' && !phase.updatedOnly)) && (
+          <ol className="space-y-2.5 py-1">
+            {STEPS.map((s, i) => {
+              const done = i < currentIndex || (phase.kind === 'live' && i === STEPS.length - 1);
+              const active = i === currentIndex && phase.kind !== 'live';
+              return (
+                <li key={s.step} className={cn('flex items-center gap-3 text-sm', !done && !active && 'text-subtle-foreground')}>
+                  <span className="flex size-5 items-center justify-center">
+                    {done ? <CheckIcon className="size-4 text-verified" /> : active ? <Spinner className="size-4" /> : <CircleIcon className="size-2 fill-current" />}
+                  </span>
+                  <span className={cn(active && 'font-medium')}>{s.label}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {phase.kind === 'live' && phase.contractAddress && <ContractAddress address={phase.contractAddress} />}
+        {phase.kind === 'failed' && <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{phase.error}</p>}
+
+        <DialogFooter>
+          {phase.kind === 'live' ? (
+            <Button onClick={() => onOpenChange(false)}>Share it</Button>
+          ) : (
+            <Button onClick={publish} disabled={busy || problems.length > 0}>
+              {busy ? <Spinner /> : <RocketIcon />}
+              {phase.kind === 'failed' ? 'Try again' : busy ? 'Publishing…' : 'Publish'}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ContractAddress({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-lg border bg-muted/40 px-3 py-2">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted-foreground">Contract address</p>
+        <p className="truncate font-mono text-xs">{address}</p>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Copy contract address"
+        onClick={() => {
+          void navigator.clipboard.writeText(address);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }}
+      >
+        {copied ? <CheckIcon /> : <CopyIcon />}
+      </Button>
+    </div>
+  );
+}

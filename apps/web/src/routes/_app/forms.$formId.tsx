@@ -1,0 +1,130 @@
+import { useMemo, useState } from 'react';
+import { createFileRoute } from '@tanstack/react-router';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { AlertTriangleIcon, CheckIcon, CloudOffIcon, RefreshCwIcon, RocketIcon } from 'lucide-react';
+import { FormDocumentSchema } from '@mitome/form-schema';
+import { Button } from '@mitome/ui/components/button';
+import { Skeleton } from '@mitome/ui/components/skeleton';
+import { Spinner } from '@mitome/ui/components/spinner';
+import { formQuery } from '@/features/forms/queries';
+import { FormStatusLabel } from '@/features/forms/status';
+import { useDraft, type SaveState } from '@/features/editor/use-draft';
+import { BlockList, type Selection } from '@/features/editor/block-list';
+import { Canvas } from '@/features/editor/canvas';
+import { Inspector } from '@/features/editor/inspector';
+import { PublishDialog } from '@/features/editor/publish-dialog';
+
+export const Route = createFileRoute('/_app/forms/$formId')({
+  staticData: { title: 'Form' },
+  loader: async ({ context, params }) => ({ crumb: (await context.queryClient.ensureQueryData(formQuery(params.formId))).title }),
+  pendingComponent: EditorSkeleton,
+  component: Editor,
+});
+
+function Editor() {
+  const { formId } = Route.useParams();
+  const { data: form } = useSuspenseQuery(formQuery(formId));
+  const { doc, update, state, reload, flush } = useDraft(form);
+  const [selection, setSelection] = useState<Selection>(() => (doc.welcome?.enabled ? { kind: 'welcome' } : doc.blocks[0] ? { kind: 'block', id: doc.blocks[0].id } : { kind: 'ending', id: doc.endings[0]!.id }));
+  const [publishing, setPublishing] = useState(false);
+
+  // Live validation: what would stop this form from publishing, by block.
+  const problems = useMemo(() => {
+    const result = FormDocumentSchema.safeParse(doc);
+    if (result.success) return [] as { id: string; message: string }[];
+    return result.error.issues.map((issue) => {
+      const [root, at] = issue.path;
+      const id = root === 'blocks' ? (typeof at === 'number' ? doc.blocks[at]?.id : String(at)) : undefined;
+      return { id: id ?? `form-${issue.message}`, message: id ? `${doc.blocks.find((b) => b.id === id)?.title || 'A block'}: ${issue.message}` : issue.message };
+    });
+  }, [doc]);
+  const problemIds = useMemo(() => new Set(problems.map((p) => p.id)), [problems]);
+  const noQuestions = doc.blocks.length === 0;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+        <input
+          aria-label="Form title"
+          value={doc.title}
+          onChange={(e) => update((d) => ({ ...d, title: e.target.value, welcome: d.welcome ? { ...d.welcome, title: d.welcome.title === d.title ? e.target.value : d.welcome.title } : d.welcome }))}
+          className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
+        />
+        <FormStatusLabel status={form.status} className="hidden sm:inline-flex" />
+        <SaveIndicator state={state} onReload={reload} />
+        <Button onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
+          <RocketIcon />
+          {form.contractAddress ? 'Publish changes' : 'Publish'}
+        </Button>
+      </div>
+      <div className="flex min-h-0 flex-1">
+        <aside className="hidden w-64 shrink-0 border-r bg-sidebar/40 md:block">
+          <BlockList doc={doc} selection={selection} onSelect={setSelection} update={update} problems={problemIds} />
+        </aside>
+        <main className="min-w-0 flex-1">
+          <Canvas doc={doc} selection={selection} update={update} />
+        </main>
+        <aside className="hidden w-80 shrink-0 overflow-y-auto border-l lg:block">
+          <Inspector doc={doc} selection={selection} update={update} />
+        </aside>
+      </div>
+      <PublishDialog
+        formId={form.id}
+        open={publishing}
+        onOpenChange={setPublishing}
+        flush={flush}
+        onLive={() => undefined}
+        problems={[
+          ...(noQuestions ? [{ id: 'empty', message: 'Add at least one question', onShow: () => undefined }] : []),
+          ...problems.map((p) => ({ ...p, onShow: () => doc.blocks.some((b) => b.id === p.id) && setSelection({ kind: 'block', id: p.id }) })),
+        ]}
+      />
+    </div>
+  );
+}
+
+function SaveIndicator({ state, onReload }: { state: SaveState; onReload: () => void }) {
+  if (state === 'conflict')
+    return (
+      <Button variant="outline" size="sm" onClick={onReload} className="text-warning">
+        <RefreshCwIcon />
+        Changed in another tab: load it
+      </Button>
+    );
+  const content = {
+    saved: [<CheckIcon key="i" className="size-3.5" />, 'Saved'],
+    unsaved: [null, 'Editing…'],
+    saving: [<Spinner key="i" className="size-3.5" />, 'Saving…'],
+    offline: [<CloudOffIcon key="i" className="size-3.5" />, 'Not saved, retrying'],
+  }[state];
+  return (
+    <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex" aria-live="polite">
+      {state === 'offline' && <AlertTriangleIcon className="size-3.5 text-warning" />}
+      {content}
+    </span>
+  );
+}
+
+function EditorSkeleton() {
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex h-14 items-center gap-3 border-b px-4">
+        <Skeleton className="h-5 w-56" />
+        <Skeleton className="ml-auto h-8 w-24" />
+      </div>
+      <div className="flex flex-1">
+        <div className="hidden w-64 space-y-2 border-r p-3 md:block">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-8" />
+          ))}
+        </div>
+        <div className="flex flex-1 items-center justify-center p-12">
+          <div className="w-full max-w-[640px] space-y-4">
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-5 w-1/2" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

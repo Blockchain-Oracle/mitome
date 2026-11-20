@@ -20,7 +20,10 @@ function Root() {
 /** "Forms · Mitome": the deepest route that names itself wins. */
 function useDocumentTitle() {
   const title = useMatches({
-    select: (matches) => matches.findLast((m) => m.staticData.title)?.staticData.title,
+    select: (matches) => {
+      const m = matches.findLast((x) => x.staticData.title);
+      return (m?.loaderData as { crumb?: string } | undefined)?.crumb ?? m?.staticData.title;
+    },
   });
   useEffect(() => {
     document.title = title ? `${title} · Mitome` : 'Mitome';

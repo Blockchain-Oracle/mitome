@@ -1,4 +1,5 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 import { SidebarInset, SidebarProvider } from '@mitome/ui/components/sidebar';
 import { Toaster } from '@mitome/ui/components/sonner';
 import { TooltipProvider } from '@mitome/ui/components/tooltip';
@@ -6,9 +7,24 @@ import { AppSidebar } from '@/components/shell/app-sidebar';
 import { AppHeader } from '@/components/shell/app-header';
 import { CommandMenu } from '@/components/shell/command-menu';
 import { useGoToHotkeys } from '@/components/shell/use-go-to-hotkeys';
+import { meQuery } from '@/features/account/queries';
+import { unlockedKeys } from '@/features/keys/unlocked';
+import { shareWithNewMembers } from '@/features/keys/setup';
 
-/** The owner app: sidebar, header and a scrolling page. Respondent pages live outside it. */
+/**
+ * The owner app: sidebar, header and a scrolling page. Respondent pages live
+ * outside it. To get in you must be signed in, have set up your keys, and
+ * have them unlocked on this device.
+ */
 export const Route = createFileRoute('/_app')({
+  beforeLoad: async ({ context, location }) => {
+    const me = await context.queryClient.ensureQueryData(meQuery);
+    if (!me) throw redirect({ to: '/sign-in', search: { redirect: location.href } });
+    if (!me.setup.vault) throw redirect({ to: '/setup' });
+    const keys = await unlockedKeys(me.user.id);
+    if (!keys) throw redirect({ to: '/unlock' });
+    return { me, keys };
+  },
   component: AppLayout,
 });
 
@@ -17,6 +33,13 @@ const sidebarOpen = () => !document.cookie.split('; ').includes('sidebar_state=f
 
 function AppLayout() {
   useGoToHotkeys();
+  const { me, keys } = Route.useRouteContext();
+
+  // Teammates who just set up their keys get the workspace owner key from whoever opens the app next.
+  useEffect(() => {
+    if (me.workspace && me.setup.myShare) void shareWithNewMembers(me.workspace.id, keys).catch(() => undefined);
+  }, [me.workspace, me.setup.myShare, keys]);
+
   return (
     <TooltipProvider delayDuration={300}>
       <SidebarProvider defaultOpen={sidebarOpen()} className="h-svh">
