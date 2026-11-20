@@ -22,3 +22,6 @@ logs/
 # Local agent and editor settings
 .claude/
 apps/lab/public/managed/
+
+# Sealed answer files in local development
+apps/api/.files/

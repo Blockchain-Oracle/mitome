@@ -1,0 +1,45 @@
+// This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
+//
+// Every setting the API reads, checked once at start. Local development needs
+// none of them set: the defaults point at infra/compose.yml (Postgres) and
+// packages/contract/compose.yml (the local Midnight network).
+import { z } from 'zod';
+
+const list = z
+  .string()
+  .transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean));
+
+const Env = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().int().default(8787),
+  DATABASE_URL: z.string().default('postgres://mitome:mitome@127.0.0.1:5433/mitome'),
+  /** Where the owner app and respondent pages are served (CORS, auth redirects). */
+  APP_ORIGINS: list.default(['http://localhost:5174']),
+  /** The public URL of this API (Better Auth's baseURL). */
+  BETTER_AUTH_URL: z.url().default('http://localhost:8787'),
+  BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  /** WebAuthn relying party: the app's registrable domain (mitome.io), or localhost. */
+  PASSKEY_RP_ID: z.string().default('localhost'),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default('Mitome <hello@mitome.io>'),
+  MIDNIGHT_NETWORK: z.enum(['local', 'preview', 'preprod']).default('local'),
+  /** Mitome's checker verifying key as "x,y" (decimal); its secret half lives in apps/verify. */
+  CHECKER_VERIFYING_KEY: z.string().regex(/^\d+,\d+$/).optional(),
+  /** Answers sponsored per IP address per hour, across all forms. */
+  SPONSOR_PER_IP_PER_HOUR: z.coerce.number().int().default(30),
+  /** Answers sponsored per form per minute (bot floods). */
+  SPONSOR_PER_FORM_PER_MINUTE: z.coerce.number().int().default(60),
+});
+
+const parsed = Env.safeParse(process.env);
+if (!parsed.success) {
+  console.error('Invalid API settings:', z.prettifyError(parsed.error));
+  process.exit(1);
+}
+export const env = parsed.data;
+export const isProduction = env.NODE_ENV === 'production';
+
+if (isProduction && !env.BETTER_AUTH_SECRET) {
+  console.error('BETTER_AUTH_SECRET must be set in production');
+  process.exit(1);
+}

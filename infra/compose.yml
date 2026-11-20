@@ -1,0 +1,23 @@
+# Local services for Mitome's API. The Midnight node, indexer and proof server
+# are in packages/contract/compose.yml.
+#
+#   docker compose -f infra/compose.yml up -d --wait
+name: mitome
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mitome
+      POSTGRES_PASSWORD: mitome
+      POSTGRES_DB: mitome
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mitome -d mitome']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  postgres:

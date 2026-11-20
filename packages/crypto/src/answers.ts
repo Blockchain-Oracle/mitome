@@ -91,6 +91,40 @@ export function verifyAnswer(opts: { formAddress: Uint8Array; answerPublicKey: U
   }
 }
 
+// --- Files ------------------------------------------------------------------
+
+const FILE_INFO = 'mitome:file:v1';
+/** Files are padded to a multiple of this, so stored size only roughly shows the original. */
+export const FILE_PAD_TO = 4096;
+
+/**
+ * A file answer: the file's name, type and bytes, sealed like the answers and
+ * bound to the same form and answer key. The answers JSON refers to it by the
+ * id the server returns.
+ */
+export function sealFile(
+  file: { name: string; type: string; bytes: Uint8Array },
+  opts: { formAddress: Uint8Array; answerKey: AnswerKeyPair; recipients: readonly Uint8Array[] },
+): Uint8Array {
+  const header = utf8.encode(JSON.stringify({ name: file.name, type: file.type, size: file.bytes.length }));
+  const size = Math.ceil((4 + header.length + file.bytes.length) / FILE_PAD_TO) * FILE_PAD_TO;
+  const plain = new Uint8Array(size);
+  new DataView(plain.buffer).setUint32(0, header.length);
+  plain.set(header, 4);
+  plain.set(file.bytes, 4 + header.length);
+  return seal(plain, opts.recipients, { info: FILE_INFO, context: answerContext(opts.formAddress, opts.answerKey.publicKey) });
+}
+
+export function openFile(
+  box: Uint8Array,
+  opts: { formAddress: Uint8Array; answerPublicKey: Uint8Array; secretKey: Uint8Array },
+): { name: string; type: string; bytes: Uint8Array } {
+  const plain = open(box, opts.secretKey, { info: FILE_INFO, context: answerContext(opts.formAddress, opts.answerPublicKey) });
+  const headerLength = new DataView(plain.buffer, plain.byteOffset, plain.byteLength).getUint32(0);
+  const meta = JSON.parse(fromUtf8.decode(plain.subarray(4, 4 + headerLength))) as { name: string; type: string; size: number };
+  return { name: meta.name, type: meta.type, bytes: plain.slice(4 + headerLength, 4 + headerLength + meta.size) };
+}
+
 const deletionMessage = (formAddress: Uint8Array, answerPublicKey: Uint8Array, at: number) => {
   const time = new Uint8Array(8);
   new DataView(time.buffer).setBigUint64(0, BigInt(at));

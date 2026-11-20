@@ -25,6 +25,7 @@ import { createFormPrivateState, withPass } from '../../contract/witnesses.js';
 import { NO_NULLIFIER_SEED, newSigningKey, signPass, verifyingKeyOf } from '../signing.js';
 import { proveAndSeal, throwawayWalletProvider } from '../walletless.js';
 import { formConstructorArgs } from '../form-args.js';
+import { NotAnAnswerError, inspectAnswerTx } from '../inspect.js';
 
 globalThis.WebSocket = WebSocket as never;
 
@@ -136,8 +137,15 @@ describe(`Mitome form (${network}): answering with no wallet`, () => {
   it('a person with no wallet answers; the sponsor pays the fee', async () => {
     const p = person();
     const { txHex } = await sealAnswer(p, 'PersonA');
+    // What the sponsor checks before paying: one call to an answer circuit.
+    const inspected = inspectAnswerTx(fromHex(txHex));
+    expect(inspected.circuit).toBe('submitChecked');
+    expect(inspected.contractAddress).toBe(contractAddress);
     const t = performance.now();
-    const txId = await sponsorAndSubmit(txHex);
+    const paid = await sponsor.addDustFeesAndFinalize(inspected.tx);
+    // Once the sponsor has added its fee, it is no longer a bare answer.
+    expect(() => inspectAnswerTx(paid.serialize())).toThrow(NotAnAnswerError);
+    const txId = await sponsor.submitTx(paid);
     await providers.publicDataProvider.watchForTxData(txId);
     logger.info(`sponsored + included in ${secondsSince(t)} s`);
     const l = await queryLedger();

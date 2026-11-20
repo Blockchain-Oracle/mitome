@@ -95,4 +95,20 @@ export function signOwnerAction(
   return jubjubSchnorrSign(ownerMessageType, msg, ownerSigningKey);
 }
 
+/** Checks an owner signature off chain, exactly as `requireOwner` will (so a relay never pays for a bad one). */
+export function ownerActionIsValid(
+  signature: JubjubSchnorrSignature,
+  ownerKey: JubjubPoint,
+  instance: Uint8Array,
+  action: OwnerAction,
+  value: bigint,
+  nonce: bigint,
+): boolean {
+  try {
+    return jubjubSchnorrVerify(ownerMessageType, pureCircuits.ownerMessage(instance, action, value, nonce), ownerKey, signature);
+  } catch {
+    return false;
+  }
+}
+
 export { OwnerAction, Phase };

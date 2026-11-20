@@ -14,7 +14,12 @@
     "./signing": "./src/signing.ts",
     "./walletless": "./src/walletless.ts",
     "./wire": "./src/wire.ts",
-    "./form-args": "./src/form-args.ts"
+    "./form-args": "./src/form-args.ts",
+    "./inspect": "./src/inspect.ts",
+    "./wallet": "./src/wallet.ts",
+    "./providers": "./src/providers.ts",
+    "./config": "./src/config.ts",
+    "./deployments": "./src/deployments.ts"
   },
   "scripts": {
     "compile": "compact compile contract/form.compact contract/managed/form",

@@ -1,0 +1,266 @@
+// This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
+//
+// Mitome's tables. The sign-in, workspace and teammate tables are Better
+// Auth's (auth-schema.ts, generated); a workspace is an `organization`.
+//
+// What is stored, and what isn't: owners' keys only as ciphertext (vault);
+// answers only as sealed boxes the server can't open; no respondent email,
+// passport, account or wallet. A submission row knows its nullifier and
+// answer key, which are public on chain anyway.
+import { sql } from 'drizzle-orm';
+import { customType, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, boolean } from 'drizzle-orm/pg-core';
+import type { FormDocument } from '@mitome/form-schema';
+import { organization, user } from './auth-schema.js';
+
+export * from './auth-schema.js';
+
+const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => 'bytea',
+  toDriver: (v) => Buffer.from(v),
+  fromDriver: (v) => new Uint8Array(v),
+});
+
+const timestamps = {
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp({ withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+};
+
+/** A Jubjub point as decimal strings (JSON can't hold bigints). */
+export type PointJson = { x: string; y: string };
+
+// --- Keys ------------------------------------------------------------------
+
+/** A person's keys, sealed with their recovery key in their browser. */
+export const vault = pgTable('vault', {
+  userId: text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  sealed: bytea().notNull(),
+  /** X25519 public key: answers to the workspace's forms are sealed to it. */
+  boxPublicKey: bytea().notNull(),
+  ...timestamps,
+});
+
+/**
+ * A workspace's owner key: forms are deployed with its public half as
+ * `ownerKey`, and any member can sign owner actions. The secret half is shared
+ * only as sealed boxes, one per member, made in members' browsers.
+ */
+export const workspaceKey = pgTable('workspace_key', {
+  organizationId: text()
+    .primaryKey()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  signingPublicKey: jsonb().$type<PointJson>().notNull(),
+  createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+  ...timestamps,
+});
+
+export const workspaceKeyShare = pgTable(
+  'workspace_key_share',
+  {
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    box: bytea().notNull(),
+    sharedBy: text().references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.organizationId, t.userId] })],
+);
+
+// --- Forms -------------------------------------------------------------------
+
+export const formStatus = pgEnum('form_status', ['draft', 'publishing', 'live', 'paused', 'closed']);
+
+export const form = pgTable(
+  'form',
+  {
+    id: text().primaryKey(),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    slug: text().notNull().unique(),
+    title: text().notNull(),
+    status: formStatus().default('draft').notNull(),
+    /** The document being edited. */
+    draft: jsonb().$type<FormDocument>().notNull(),
+    /** Bumped on every save; a save names the revision it started from. */
+    revision: integer().default(1).notNull(),
+    publishedVersion: integer(),
+    network: text(),
+    contractAddress: text().unique(),
+    rulesHash: text(),
+    publishedAt: timestamp({ withTimezone: true }),
+    createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+    archivedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index().on(t.organizationId, t.updatedAt)],
+);
+
+/** Saved snapshots: one per publish, plus manual restore points. */
+export const formVersion = pgTable(
+  'form_version',
+  {
+    id: text().primaryKey(),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    version: integer().notNull(),
+    document: jsonb().$type<FormDocument>().notNull(),
+    createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.formId, t.version)],
+);
+
+export const publishStatus = pgEnum('publish_status', ['running', 'live', 'failed']);
+
+/** One attempt to deploy a form's contract, with the steps the owner watches. */
+export const publishJob = pgTable(
+  'publish_job',
+  {
+    id: text().primaryKey(),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    version: integer().notNull(),
+    status: publishStatus().default('running').notNull(),
+    step: text().notNull(),
+    error: text(),
+    contractAddress: text(),
+    txId: text(),
+    startedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [index().on(t.formId, t.startedAt)],
+);
+
+export const ownerActionStatus = pgEnum('owner_action_status', ['running', 'done', 'failed']);
+
+/** An owner-signed change relayed to the chain (pause, close, add or remove an answer key). */
+export const ownerAction = pgTable('owner_action', {
+  id: text().primaryKey(),
+  formId: text()
+    .notNull()
+    .references(() => form.id, { onDelete: 'cascade' }),
+  action: text().notNull(),
+  value: text().notNull(),
+  nonce: text().notNull(),
+  status: ownerActionStatus().default('running').notNull(),
+  txId: text(),
+  error: text(),
+  requestedBy: text().references(() => user.id, { onDelete: 'set null' }),
+  ...timestamps,
+});
+
+// --- Answers -------------------------------------------------------------
+
+/**
+ * sponsoring: received, being paid for and sent
+ * submitted:  sent to the node, waiting for a block
+ * recorded:   on chain, and the chain's receipt matches this row
+ * rebuild:    the proof went stale (another answer changed the map); the
+ *             person's browser rebuilds it and sends it again
+ * rejected:   refused (already answered, closed, bad proof, receipt mismatch)
+ */
+export const submissionStatus = pgEnum('submission_status', ['sponsoring', 'submitted', 'recorded', 'rebuild', 'rejected']);
+
+export const submission = pgTable(
+  'submission',
+  {
+    /** Also the public receipt id (/r/<id>). */
+    id: text().primaryKey(),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    circuit: text().notNull(),
+    /** Hex. Public on chain once recorded. */
+    nullifier: text().notNull(),
+    /** Hex Ed25519 key that signed the box; the chain records it under the nullifier. */
+    answerKey: text().notNull(),
+    /** The sealed answer; null after the person deletes it. */
+    box: bytea(),
+    signature: bytea().notNull(),
+    status: submissionStatus().default('sponsoring').notNull(),
+    txId: text(),
+    attempts: integer().default(1).notNull(),
+    error: text(),
+    recordedAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamp({ withTimezone: true }),
+    /** Owner-side flags in the responses table. */
+    starred: boolean().default(false).notNull(),
+    archived: boolean().default(false).notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    index().on(t.formId, t.createdAt),
+    // One recorded answer per person per form (the chain enforces it too).
+    uniqueIndex('submission_recorded_nullifier').on(t.formId, t.nullifier).where(sql`${t.status} = 'recorded'`),
+  ],
+);
+
+/**
+ * A file answer, sealed in the person's browser to the form's answer keys and
+ * bound to that answer's key. The bytes live in file storage (lib/files.ts);
+ * files never attached to an answer are removed after a day.
+ */
+export const answerFile = pgTable(
+  'answer_file',
+  {
+    id: text().primaryKey(),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    submissionId: text().references(() => submission.id, { onDelete: 'cascade' }),
+    size: integer().notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index().on(t.submissionId), index().on(t.createdAt)],
+);
+
+// --- Webhooks -------------------------------------------------------------
+
+export const webhook = pgTable('webhook', {
+  id: text().primaryKey(),
+  organizationId: text()
+    .notNull()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  /** Null: every form in the workspace. */
+  formId: text().references(() => form.id, { onDelete: 'cascade' }),
+  url: text().notNull(),
+  /** Standard Webhooks secret ("whsec_" + base64). */
+  secret: text().notNull(),
+  enabled: boolean().default(true).notNull(),
+  createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+  ...timestamps,
+});
+
+export const deliveryStatus = pgEnum('delivery_status', ['pending', 'delivered', 'failed']);
+
+export const webhookDelivery = pgTable(
+  'webhook_delivery',
+  {
+    id: text().primaryKey(),
+    webhookId: text()
+      .notNull()
+      .references(() => webhook.id, { onDelete: 'cascade' }),
+    submissionId: text()
+      .notNull()
+      .references(() => submission.id, { onDelete: 'cascade' }),
+    event: text().notNull(),
+    status: deliveryStatus().default('pending').notNull(),
+    attempts: integer().default(0).notNull(),
+    responseStatus: integer(),
+    lastError: text(),
+    nextAttemptAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    ...timestamps,
+  },
+  (t) => [index().on(t.status, t.nextAttemptAt)],
+);

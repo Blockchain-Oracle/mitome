@@ -1,0 +1,271 @@
+// This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
+//
+// The sponsor and the answer store.
+//
+// A person's browser sends: the sealed transaction (their proof), the sealed
+// answer box with its signature, and the nullifier and answer key the proof
+// records. Before paying anything the sponsor checks the box's signature, that
+// the transaction is exactly one answer to this form (inspectAnswerTx), the
+// form is open, the response limit and the rate limits. After the block, it
+// checks the chain's receipt (nullifier -> answer key) against the row, so a
+// stored box is always one the chain vouches for.
+import { and, count, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { NotAnAnswerError, inspectAnswerTx } from '@mitome/contract/inspect';
+import { equalBytes, fromHex, toHex, verifyAnswer, verifyDeletion } from '@mitome/crypto';
+import { formHasChecks, type FormDocument } from '@mitome/form-schema';
+import { db } from '../db/client.js';
+import { answerFile, form, formVersion, submission } from '../db/schema.js';
+import { putFile, removeFile } from '../lib/files.js';
+import { env } from '../env.js';
+import { fail } from '../lib/http.js';
+import { newId } from '../lib/ids.js';
+import { log } from '../lib/log.js';
+import { allow } from '../lib/rate-limit.js';
+import { chain, isStaleProof } from '../midnight/chain.js';
+import { enqueueAnswerRecorded } from './webhooks.js';
+
+const HOUR = 60 * 60_000;
+const MINUTE = 60_000;
+
+export interface IncomingAnswer {
+  tx: Uint8Array;
+  nullifier: string;
+  answerKey: Uint8Array;
+  box: Uint8Array;
+  signature: Uint8Array;
+  /** Sealed files this answer refers to, uploaded just before it. */
+  fileIds?: string[];
+}
+
+/** Stores a sealed file for an answer about to be sent. */
+export async function storeFile(slug: string, bytes: Uint8Array, ip: string) {
+  const { row } = await publishedForm(slug);
+  if (row.status !== 'live') fail(410, 'This form is not accepting answers');
+  if (!allow(`files:${ip}`, 60, HOUR)) fail(429, 'Too many uploads from your network. Try again later.');
+  const id = newId('fil');
+  await putFile(id, bytes);
+  await db.insert(answerFile).values({ id, formId: row.id, size: bytes.length });
+  return { fileId: id };
+}
+
+type FormRow = typeof form.$inferSelect;
+
+/** The published document of a live form, or a reason it isn't taking answers. */
+export async function publishedForm(slug: string): Promise<{ row: FormRow; document: FormDocument }> {
+  const [row] = await db.select().from(form).where(eq(form.slug, slug)).limit(1);
+  if (!row || row.archivedAt || !row.publishedVersion || !row.contractAddress) return fail(404, 'This form does not exist');
+  const [version] = await db
+    .select({ document: formVersion.document })
+    .from(formVersion)
+    .where(and(eq(formVersion.formId, row.id), eq(formVersion.version, row.publishedVersion)))
+    .limit(1);
+  if (!version) return fail(404, 'This form does not exist');
+  return { row, document: version.document };
+}
+
+const recordedCount = async (formId: string) =>
+  ((await db.select({ n: count() }).from(submission).where(and(eq(submission.formId, formId), inArray(submission.status, ['sponsoring', 'submitted', 'recorded', 'rebuild']))))[0]?.n ?? 0);
+
+function checkTx(bytes: Uint8Array, row: FormRow, document: FormDocument) {
+  try {
+    const inspected = inspectAnswerTx(bytes);
+    if (inspected.contractAddress !== row.contractAddress) fail(422, 'This answer is for a different form');
+    const expected = formHasChecks(document) ? 'submitChecked' : 'submitOpen';
+    if (inspected.circuit !== expected) fail(422, 'This answer is missing its verification');
+    return inspected;
+  } catch (err) {
+    if (err instanceof NotAnAnswerError) return fail(422, err.message);
+    throw err;
+  }
+}
+
+/** Checks, pays for and sends an answer. Returns its receipt id at once; recording continues in the background. */
+export async function acceptAnswer(slug: string, incoming: IncomingAnswer, ip: string) {
+  const { row, document } = await publishedForm(slug);
+  if (row.status !== 'live') fail(410, row.status === 'paused' ? 'This form is paused' : document.settings.closedMessage);
+  const now = Date.now() / 1000;
+  if (document.settings.opensAt && now < document.settings.opensAt) fail(410, "This form isn't open yet");
+  if (document.settings.closesAt && now >= document.settings.closesAt) fail(410, document.settings.closedMessage);
+
+  const formAddress = fromHex(row.contractAddress!);
+  if (!verifyAnswer({ formAddress, answerPublicKey: incoming.answerKey, box: incoming.box, signature: incoming.signature })) {
+    fail(422, "The answer's signature doesn't match");
+  }
+  const inspected = checkTx(incoming.tx, row, document);
+
+  const limit = document.settings.responseLimit;
+  if (limit !== undefined && (await recordedCount(row.id)) >= limit) fail(410, 'This form has reached its response limit');
+  const [already] = await db
+    .select({ id: submission.id })
+    .from(submission)
+    .where(and(eq(submission.formId, row.id), eq(submission.nullifier, incoming.nullifier), eq(submission.status, 'recorded')))
+    .limit(1);
+  if (already) fail(409, 'You have already answered this form');
+  if (!allow(`ip:${ip}`, env.SPONSOR_PER_IP_PER_HOUR, HOUR)) fail(429, 'Too many answers from your network. Try again later.');
+  if (!allow(`form:${row.id}`, env.SPONSOR_PER_FORM_PER_MINUTE, MINUTE)) fail(429, 'This form is very busy. Try again in a minute.');
+
+  const id = newId('sub');
+  await db.transaction(async (tx) => {
+    await tx.insert(submission).values({
+      id,
+      formId: row.id,
+      circuit: inspected.circuit,
+      nullifier: incoming.nullifier,
+      answerKey: toHex(incoming.answerKey),
+      box: incoming.box,
+      signature: incoming.signature,
+    });
+    const fileIds = [...new Set(incoming.fileIds ?? [])];
+    if (fileIds.length > 0) {
+      const attached = await tx
+        .update(answerFile)
+        .set({ submissionId: id })
+        .where(and(inArray(answerFile.id, fileIds), eq(answerFile.formId, row.id), isNull(answerFile.submissionId)))
+        .returning({ id: answerFile.id });
+      if (attached.length !== fileIds.length) fail(422, 'A file in this answer is missing; upload it again');
+    }
+  });
+  // Paying and sending waits for a block; the person sees "Sent" now and follows the receipt.
+  void send(id, inspected.tx);
+  return { receiptId: id, status: 'sponsoring' as const };
+}
+
+/** A new proof for an answer whose earlier proof went stale. */
+export async function resubmitAnswer(receiptId: string, tx: Uint8Array) {
+  const [row] = await db.select().from(submission).where(eq(submission.id, receiptId)).limit(1);
+  if (!row) return fail(404, 'No such receipt');
+  if (row.status !== 'rebuild') return fail(409, `This answer is ${row.status}, not waiting for a new proof`);
+  if (row.attempts >= 5) return fail(429, 'This answer was retried too many times');
+  const [f] = await db.select().from(form).where(eq(form.id, row.formId)).limit(1);
+  const version = await db.select({ document: formVersion.document }).from(formVersion).where(and(eq(formVersion.formId, row.formId), eq(formVersion.version, f!.publishedVersion!)));
+  const inspected = checkTx(tx, f!, version[0]!.document);
+  await db.update(submission).set({ status: 'sponsoring', attempts: row.attempts + 1, error: null }).where(eq(submission.id, receiptId));
+  void send(receiptId, inspected.tx);
+  return { receiptId, status: 'sponsoring' as const };
+}
+
+async function send(id: string, tx: Parameters<typeof chain.sponsorAnswer>[0]) {
+  try {
+    const txId = await chain.sponsorAnswer(tx);
+    await db.update(submission).set({ status: 'submitted', txId }).where(eq(submission.id, id));
+    await follow(id);
+  } catch (err) {
+    // Inclusion can race the error: trust the chain's receipt first.
+    if ((await confirmReceipt(id).catch(() => 'missing')) === 'recorded') return;
+    await settleFailure(id, err);
+  }
+}
+
+async function settleFailure(id: string, err: unknown) {
+  if (isStaleProof(err)) {
+    // Let the indexer catch up, so the browser's rebuild reads current state.
+    await chain.waitForIndexerTip().catch(() => undefined);
+    await db.update(submission).set({ status: 'rebuild', error: null }).where(eq(submission.id, id));
+    return;
+  }
+  log.warn({ err, id }, 'answer rejected');
+  await db.update(submission).set({ status: 'rejected', error: 'The network refused this answer' }).where(eq(submission.id, id));
+}
+
+/** Waits for the block, then checks the chain's receipt against the stored row. */
+async function follow(id: string) {
+  const [row] = await db.select().from(submission).where(eq(submission.id, id)).limit(1);
+  if (!row?.txId) return;
+  try {
+    const result = await chain.watch(row.txId);
+    if ((result as { status?: string }).status !== 'SucceedEntirely') throw new Error(`transaction ${String((result as { status?: string }).status)}`);
+    await confirmReceipt(id);
+  } catch (err) {
+    // A proof that went stale can also be refused when its block is applied.
+    if ((await confirmReceipt(id)) === 'recorded') return;
+    await settleFailure(id, err);
+  }
+}
+
+/** Compares the chain's receipt with the row; records it when they match. */
+async function confirmReceipt(id: string): Promise<'recorded' | 'missing' | 'mismatch'> {
+  const [row] = await db
+    .select({ s: submission, contractAddress: form.contractAddress, organizationId: form.organizationId })
+    .from(submission)
+    .innerJoin(form, eq(form.id, submission.formId))
+    .where(eq(submission.id, id))
+    .limit(1);
+  if (!row) return 'missing';
+  const ledger = await chain.ledgerOf(row.contractAddress!);
+  const nullifier = BigInt(row.s.nullifier);
+  if (!ledger || !ledger.receipts.member(nullifier)) return 'missing';
+  if (!equalBytes(ledger.receipts.lookup(nullifier), fromHex(row.s.answerKey))) {
+    // Someone else's answer (or a forged pairing) holds this nullifier.
+    await db.update(submission).set({ status: 'rejected', error: "The chain's receipt doesn't match this answer", box: null }).where(eq(submission.id, id));
+    return 'mismatch';
+  }
+  if (row.s.status !== 'recorded') {
+    await db.update(submission).set({ status: 'recorded', recordedAt: new Date(), error: null }).where(eq(submission.id, id));
+    await enqueueAnswerRecorded(id, row.s.formId, row.organizationId);
+    log.info({ id, formId: row.s.formId }, 'answer recorded');
+  }
+  return 'recorded';
+}
+
+/** On start: keep following answers that were in flight when the server stopped. */
+export async function resumeInFlightAnswers() {
+  const inFlight = await db.select({ id: submission.id, status: submission.status }).from(submission).where(inArray(submission.status, ['sponsoring', 'submitted']));
+  for (const s of inFlight) {
+    if (s.status === 'submitted') void follow(s.id);
+    else if ((await confirmReceipt(s.id)) !== 'recorded') await db.update(submission).set({ status: 'rebuild' }).where(eq(submission.id, s.id));
+  }
+}
+
+export async function receipt(id: string) {
+  const [row] = await db
+    .select({
+      id: submission.id,
+      status: submission.status,
+      txId: submission.txId,
+      recordedAt: submission.recordedAt,
+      deletedAt: submission.deletedAt,
+      createdAt: submission.createdAt,
+      error: submission.error,
+      form: { title: form.title, slug: form.slug, contractAddress: form.contractAddress, network: form.network },
+    })
+    .from(submission)
+    .innerJoin(form, eq(form.id, submission.formId))
+    .where(eq(submission.id, id))
+    .limit(1);
+  return row ?? fail(404, 'No such receipt');
+}
+
+/** "Delete my answer": the sealed box goes; the receipt stays on chain. */
+export async function deleteAnswer(id: string, at: number, signature: Uint8Array) {
+  const [row] = await db
+    .select({ s: submission, contractAddress: form.contractAddress })
+    .from(submission)
+    .innerJoin(form, eq(form.id, submission.formId))
+    .where(eq(submission.id, id))
+    .limit(1);
+  if (!row) return fail(404, 'No such receipt');
+  if (!verifyDeletion({ formAddress: fromHex(row.contractAddress!), answerPublicKey: fromHex(row.s.answerKey), at, signature })) {
+    return fail(403, 'Only the person who sent this answer can delete it');
+  }
+  await db.update(submission).set({ box: null, deletedAt: new Date() }).where(eq(submission.id, id));
+  const files = await db.delete(answerFile).where(eq(answerFile.submissionId, id)).returning({ id: answerFile.id });
+  await Promise.all(files.map((f) => removeFile(f.id)));
+}
+
+/** Answers that never made it on chain, and files never attached to an answer, go after a day. */
+export async function pruneAbandoned() {
+  const dayAgo = new Date(Date.now() - 24 * HOUR);
+  const abandoned = and(inArray(submission.status, ['rebuild', 'rejected']), lt(submission.updatedAt, dayAgo));
+  // Files first: deleting the answers would cascade to the rows that name them.
+  const files = await db
+    .delete(answerFile)
+    .where(
+      or(
+        and(isNull(answerFile.submissionId), lt(answerFile.createdAt, dayAgo)),
+        inArray(answerFile.submissionId, db.select({ id: submission.id }).from(submission).where(abandoned)),
+      ),
+    )
+    .returning({ id: answerFile.id });
+  await db.delete(submission).where(abandoned);
+  await Promise.all(files.map((f) => removeFile(f.id)));
+}

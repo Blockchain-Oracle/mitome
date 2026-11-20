@@ -21,6 +21,9 @@ import {
   verifyAnswer,
   verifyDeletion,
   keyFingerprint,
+  sealFile,
+  openFile,
+  FILE_PAD_TO,
 } from './index.js';
 
 const form = () => randomBytes(32);
@@ -63,6 +66,21 @@ describe('answers', () => {
     const swapped = sealAnswer({ q1: 'forged' }, { formAddress, answerKey: newAnswerKeyPair(), recipients: [owner.publicKey] });
     expect(verifyAnswer({ formAddress, answerPublicKey: answerKey.publicKey, box: swapped.box, signature })).toBe(false);
     expect(verifyAnswer({ formAddress: form(), answerPublicKey: answerKey.publicKey, box, signature })).toBe(false);
+  });
+
+  it('seals a file to the same keys and binds it to the same answer', () => {
+    const owner = newBoxKeyPair();
+    const formAddress = form();
+    const answerKey = newAnswerKeyPair();
+    const bytes = randomBytes(10_000);
+    const box = sealFile({ name: 'cv.pdf', type: 'application/pdf', bytes }, { formAddress, answerKey, recipients: [owner.publicKey] });
+    expect(box.length % FILE_PAD_TO).toBeGreaterThan(0); // header + wraps + tag on top of the padded body
+    const opened = openFile(box, { formAddress, answerPublicKey: answerKey.publicKey, secretKey: owner.secretKey });
+    expect(opened.name).toBe('cv.pdf');
+    expect(opened.bytes).toEqual(bytes);
+    expect(() => openFile(box, { formAddress, answerPublicKey: newAnswerKeyPair().publicKey, secretKey: owner.secretKey })).toThrow();
+    // A file box can't be passed off as an answer box.
+    expect(() => openAnswer(box, { formAddress, answerPublicKey: answerKey.publicKey, secretKey: owner.secretKey })).toThrow();
   });
 
   it('pads answers so the stored size hides their length', () => {

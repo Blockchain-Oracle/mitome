@@ -1,0 +1,289 @@
+// This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
+//
+// The owner's forms, in their active workspace. Drafts save as the owner edits
+// (half-written questions are normal mid-edit; the editor validates live and
+// publishing validates fully). Saves name the revision they started from, so
+// two tabs can't silently overwrite each other.
+import { Hono } from 'hono';
+import { streamSSE } from 'hono/streaming';
+import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
+import { and, desc, eq, inArray, isNotNull, isNull, lt, sql, count } from 'drizzle-orm';
+import { checksOf, emptyForm, type FormDocument } from '@mitome/form-schema';
+import { toBase64Url, toHex } from '@mitome/crypto';
+import { Phase } from '@mitome/contract/signing';
+import { db } from '../db/client.js';
+import { answerFile, form, formVersion, ownerAction, submission } from '../db/schema.js';
+import { getFile } from '../lib/files.js';
+import { base64url, signatureJson } from '../lib/encoding.js';
+import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
+import { newId, newSlug } from '../lib/ids.js';
+import { latestPublishJob, onPublishEvent, publishForm, type PublishEvent } from '../services/publish.js';
+import { ownerActionStatus, relayOwnerAction } from '../services/owner-actions.js';
+import { chain } from '../midnight/chain.js';
+
+const MAX_DRAFT_BYTES = 512 * 1024;
+const PAGE = 50;
+
+const draftBody = z
+  .object({ version: z.literal(1), title: z.string().max(200) })
+  .passthrough()
+  .refine((d) => JSON.stringify(d).length <= MAX_DRAFT_BYTES, 'This form is too large');
+
+/** One of the active workspace's forms, or 404. */
+async function ownForm(id: string, organizationId: string) {
+  const [row] = await db.select().from(form).where(and(eq(form.id, id), eq(form.organizationId, organizationId))).limit(1);
+  return row ?? fail(404, 'No such form');
+}
+
+const summary = (row: typeof form.$inferSelect, responses: number) => ({
+  id: row.id,
+  slug: row.slug,
+  title: row.title,
+  status: row.status,
+  responses,
+  checks: checksOf(row.draft as FormDocument).map((c) => c.kind),
+  contractAddress: row.contractAddress,
+  network: row.network,
+  publishedAt: row.publishedAt,
+  updatedAt: row.updatedAt,
+  archivedAt: row.archivedAt,
+});
+
+export const formRoutes = new Hono<AppEnv>()
+  .get('/forms', zValidator('query', z.object({ archived: z.enum(['0', '1']).default('0') })), async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const archived = c.req.valid('query').archived === '1';
+    const responses = db
+      .select({ formId: submission.formId, n: count().as('n') })
+      .from(submission)
+      .where(eq(submission.status, 'recorded'))
+      .groupBy(submission.formId)
+      .as('responses');
+    const rows = await db
+      .select({ form, n: responses.n })
+      .from(form)
+      .leftJoin(responses, eq(responses.formId, form.id))
+      .where(and(eq(form.organizationId, organizationId), archived ? isNotNull(form.archivedAt) : isNull(form.archivedAt)))
+      .orderBy(desc(form.updatedAt));
+    return c.json({ forms: rows.map((r) => summary(r.form, Number(r.n ?? 0))) });
+  })
+  .post('/forms', zValidator('json', z.object({ title: z.string().trim().min(1).max(120).optional(), document: draftBody.optional() })), async (c) => {
+    const { user, organizationId } = await requireWorkspace(c);
+    const body = c.req.valid('json');
+    const draft = (body.document ?? emptyForm(body.title ?? 'Untitled form')) as FormDocument;
+    const [row] = await db
+      .insert(form)
+      .values({ id: newId('frm'), organizationId, slug: newSlug(), title: draft.title, draft, createdBy: user.id })
+      .returning();
+    return c.json({ form: { ...summary(row!, 0), draft: row!.draft, revision: row!.revision } }, 201);
+  })
+  .get('/forms/:id', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const row = await ownForm(c.req.param('id'), organizationId);
+    const [{ n }] = (await db.select({ n: count() }).from(submission).where(and(eq(submission.formId, row.id), eq(submission.status, 'recorded')))) as [{ n: number }];
+    return c.json({ form: { ...summary(row, n), draft: row.draft, revision: row.revision, publishedVersion: row.publishedVersion, rulesHash: row.rulesHash } });
+  })
+  .patch('/forms/:id', zValidator('json', z.object({ draft: draftBody, revision: z.number().int().min(1) })), async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const { draft, revision } = c.req.valid('json');
+    const updated = await db
+      .update(form)
+      .set({ draft: draft as FormDocument, title: draft.title || 'Untitled form', revision: sql`${form.revision} + 1` })
+      .where(and(eq(form.id, c.req.param('id')), eq(form.organizationId, organizationId), eq(form.revision, revision)))
+      .returning({ revision: form.revision, updatedAt: form.updatedAt });
+    if (updated.length === 0) {
+      const current = await ownForm(c.req.param('id'), organizationId);
+      return c.json({ error: 'This form changed in another tab', draft: current.draft, revision: current.revision }, 409);
+    }
+    return c.json(updated[0]!);
+  })
+  .post('/forms/:id/duplicate', async (c) => {
+    const { user, organizationId } = await requireWorkspace(c);
+    const source = await ownForm(c.req.param('id'), organizationId);
+    const draft = { ...(source.draft as FormDocument), title: `Copy of ${source.title}`.slice(0, 120) };
+    const [row] = await db.insert(form).values({ id: newId('frm'), organizationId, slug: newSlug(), title: draft.title, draft, createdBy: user.id }).returning();
+    return c.json({ form: summary(row!, 0) }, 201);
+  })
+  .post('/forms/:id/archive', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    await db.update(form).set({ archivedAt: new Date() }).where(eq(form.id, c.req.param('id')));
+    return c.json({ ok: true });
+  })
+  .post('/forms/:id/unarchive', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    await db.update(form).set({ archivedAt: null }).where(eq(form.id, c.req.param('id')));
+    return c.json({ ok: true });
+  })
+  .get('/forms/:id/versions', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    const versions = await db
+      .select({ version: formVersion.version, createdAt: formVersion.createdAt, createdBy: formVersion.createdBy, title: sql<string>`${formVersion.document}->>'title'` })
+      .from(formVersion)
+      .where(eq(formVersion.formId, c.req.param('id')))
+      .orderBy(desc(formVersion.version));
+    return c.json({ versions });
+  })
+  .post('/forms/:id/versions/:version/restore', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const row = await ownForm(c.req.param('id'), organizationId);
+    const [v] = await db
+      .select()
+      .from(formVersion)
+      .where(and(eq(formVersion.formId, row.id), eq(formVersion.version, Number(c.req.param('version')))))
+      .limit(1);
+    if (!v) return fail(404, 'No such version');
+    const [updated] = await db
+      .update(form)
+      .set({ draft: v.document, title: v.document.title, revision: sql`${form.revision} + 1` })
+      .where(eq(form.id, row.id))
+      .returning({ revision: form.revision });
+    return c.json({ draft: v.document, revision: updated!.revision });
+  })
+  .post('/forms/:id/publish', async (c) => {
+    const { user, organizationId } = await requireWorkspace(c);
+    return c.json(await publishForm(c.req.param('id'), organizationId, user.id), 202);
+  })
+  .get('/forms/:id/publish/latest', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    return c.json({ job: await latestPublishJob(c.req.param('id')) });
+  })
+  .get('/forms/:id/publish/:jobId/events', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    const jobId = c.req.param('jobId');
+    const job = await latestPublishJob(c.req.param('id'));
+    if (!job || job.id !== jobId) return fail(404, 'No such publish');
+    // Every step so far, then each new one (see onPublishEvent).
+    const queue: PublishEvent[] = [];
+    let wake: (() => void) | undefined;
+    const { replayed, off } = onPublishEvent(jobId, (e) => {
+      queue.push(e);
+      wake?.();
+    });
+    if (!replayed) {
+      // Ran before this server started: the saved state is all there is.
+      queue.push({ step: job.status === 'failed' ? 'failed' : (job.step as PublishEvent['step']), contractAddress: job.contractAddress ?? undefined, error: job.error ?? undefined });
+    }
+    return streamSSE(c, async (stream) => {
+      stream.onAbort(off);
+      try {
+        while (!stream.aborted) {
+          const next = queue.shift();
+          if (!next) {
+            await new Promise<void>((r) => (wake = r));
+            continue;
+          }
+          await stream.writeSSE({ event: 'step', data: JSON.stringify(next) });
+          if (next.step === 'live' || next.step === 'failed') break;
+        }
+      } finally {
+        off();
+      }
+    });
+  })
+  .post(
+    '/forms/:id/actions',
+    zValidator(
+      'json',
+      z.discriminatedUnion('action', [
+        z.object({ action: z.literal('setPhase'), phase: z.enum(['OPEN', 'PAUSED', 'CLOSED']), nonce: z.string().regex(/^\d+$/), signature: signatureJson }),
+        z.object({ action: z.enum(['addAnswerKey', 'removeAnswerKey']), key: base64url(32), nonce: z.string().regex(/^\d+$/), signature: signatureJson }),
+      ]),
+    ),
+    async (c) => {
+      const { user, organizationId } = await requireWorkspace(c);
+      return c.json(await relayOwnerAction(c.req.param('id'), organizationId, user.id, c.req.valid('json')), 202);
+    },
+  )
+  .get('/forms/:id/actions/:actionId', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    const a = await ownerActionStatus(c.req.param('id'), c.req.param('actionId'));
+    return c.json({ action: { id: a.id, action: a.action, status: a.status, txId: a.txId, error: a.error } });
+  })
+  .get('/forms/:id/actions', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    const actions = await db
+      .select({ id: ownerAction.id, action: ownerAction.action, status: ownerAction.status, createdAt: ownerAction.createdAt })
+      .from(ownerAction)
+      .where(and(eq(ownerAction.formId, c.req.param('id')), inArray(ownerAction.status, ['running', 'failed'])))
+      .orderBy(desc(ownerAction.createdAt))
+      .limit(10);
+    return c.json({ actions });
+  })
+  .get('/forms/:id/submissions', zValidator('query', z.object({ before: z.iso.datetime().optional(), limit: z.coerce.number().int().min(1).max(500).default(PAGE) })), async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    const { before, limit } = c.req.valid('query');
+    const rows = await db
+      .select()
+      .from(submission)
+      .where(and(eq(submission.formId, c.req.param('id')), eq(submission.status, 'recorded'), before ? lt(submission.createdAt, new Date(before)) : undefined))
+      .orderBy(desc(submission.createdAt))
+      .limit(limit);
+    return c.json({
+      submissions: rows.map((s) => ({
+        id: s.id,
+        createdAt: s.createdAt,
+        recordedAt: s.recordedAt,
+        nullifier: s.nullifier,
+        answerKey: s.answerKey,
+        txId: s.txId,
+        box: s.box ? toBase64Url(s.box) : null,
+        signature: toBase64Url(s.signature),
+        deleted: s.deletedAt !== null,
+        starred: s.starred,
+        archived: s.archived,
+      })),
+      next: rows.length === limit ? rows.at(-1)!.createdAt.toISOString() : null,
+    });
+  })
+  .patch('/forms/:id/submissions/:sid', zValidator('json', z.object({ starred: z.boolean().optional(), archived: z.boolean().optional() })), async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    await db
+      .update(submission)
+      .set(c.req.valid('json'))
+      .where(and(eq(submission.id, c.req.param('sid')), eq(submission.formId, c.req.param('id'))));
+    return c.json({ ok: true });
+  })
+  .get('/forms/:id/files/:fileId', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    const [file] = await db
+      .select({ id: answerFile.id })
+      .from(answerFile)
+      .where(and(eq(answerFile.id, c.req.param('fileId')), eq(answerFile.formId, c.req.param('id')), isNotNull(answerFile.submissionId)))
+      .limit(1);
+    if (!file) return fail(404, 'No such file');
+    c.header('content-type', 'application/octet-stream');
+    c.header('cache-control', 'private, max-age=31536000, immutable');
+    return c.body((await getFile(file.id)) as Uint8Array<ArrayBuffer>);
+  })
+  .get('/forms/:id/chain', zValidator('query', z.object({ receipts: z.enum(['0', '1']).default('0') })), async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const row = await ownForm(c.req.param('id'), organizationId);
+    if (!row.contractAddress) return c.json({ chain: null });
+    const l = await chain.ledgerOf(row.contractAddress);
+    if (!l) return fail(503, "Couldn't read this form's contract");
+    return c.json({
+      chain: {
+        network: row.network,
+        contractAddress: row.contractAddress,
+        phase: Phase[l.phase],
+        count: l.count.toString(),
+        ownerNonce: l.ownerNonce.toString(),
+        rulesHash: toHex(l.rulesHash),
+        opensAt: l.opensAt.toString(),
+        closesAt: l.closesAt.toString(),
+        answerKeys: [...l.answerKeys].map(toBase64Url),
+        receipts: c.req.valid('query').receipts === '1' ? [...l.receipts].map(([n, k]) => ({ nullifier: n.toString(), answerKey: toHex(k) })) : undefined,
+      },
+    });
+  });
