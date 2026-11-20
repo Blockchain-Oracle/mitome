@@ -1,0 +1,235 @@
+// This file is part of Mitome.
+// Copyright (C) 2026 Mitome contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// One Mitome form = one deployment of this contract.
+//
+// Design (see SPEC.md):
+// - A person who fills in the form proves, inside a zero-knowledge proof, that a
+//   checker the owner trusts signed a "pass" for them (over 18, allowed country,
+//   one real person, on the owner's list, ...). The pass is bound to a key only
+//   the person can derive (`subjectKey(secret)`), so it can't be replayed by
+//   someone else.
+// - Each answer leaves one nullifier on the ledger. It is bound to this
+//   deployment (`kernel.self()`), so the same person's answers to two forms
+//   can't be linked. For passport checks the nullifier comes from the checker's
+//   per-form pseudonym, so a second browser can't answer twice.
+// - The answer itself never touches the ledger. The ledger keeps nullifier ->
+//   answer key: the one-time public key the person signs their encrypted answer
+//   with, so the owner can prove nobody altered, forged or dropped an answer.
+// - Owner actions are signatures checked in-circuit against `ownerKey`. No owner
+//   secret is ever a witness, so a server can prove them for the owner.
+//
+// Patterns taken from Midnight's official examples (midnight-examples):
+//   examples/voting   instance-bound nullifiers, encryption keys on chain,
+//                     low-order X25519 key rejection
+//   examples/zk-loan  an off-chain signature verified in-circuit, bound to one
+//                     identity (anti-replay)
+// with the standard library's built-in `jubjubSchnorrVerify` (compiler 0.36.x)
+// in place of zk-loan's polyfill.
+
+pragma language_version 0.28;
+import CompactStandardLibrary;
+
+export enum Phase { OPEN, PAUSED, CLOSED }
+
+// Owner action codes, part of every signed owner message.
+export enum OwnerAction { SET_PHASE, ADD_ANSWER_KEY, REMOVE_ANSWER_KEY }
+
+// What a checker vouches for. `rules` is the hash of the form's verification
+// rules; it must equal the deployed `rulesHash`, so a pass for a weaker form
+// can't be used here.
+export struct Pass {
+  rules: Bytes<32>;
+  nullifierSeed: Bytes<32>;   // all zeros: derive the nullifier from the person's secret
+  expiry: Uint<64>;           // unix seconds
+  checker: Uint<8>;           // index into checkerKeys
+  signature: JubjubSchnorrSignature;
+}
+
+export sealed ledger formId: Bytes<32>;
+export sealed ledger ownerKey: JubjubPoint;
+export sealed ledger checkerKeys: Vector<2, JubjubPoint>;
+export sealed ledger rulesHash: Bytes<32>;    // all zeros: an open form with no checks
+export sealed ledger closesAt: Uint<64>;      // 0: no closing time
+
+export ledger phase: Phase;
+export ledger receipts: Map<Bytes<32>, Bytes<32>>;   // nullifier -> answer key
+export ledger count: Counter;
+export ledger answerKeys: Set<Bytes<32>>;             // X25519 keys answers are sealed to
+export ledger ownerNonce: Counter;                    // replay guard for owner signatures
+
+witness secretKey(): Bytes<32>;
+witness pass(): Pass;
+
+constructor(
+  fid: Bytes<32>,
+  owner: JubjubPoint,
+  checkers: Vector<2, JubjubPoint>,
+  rules: Bytes<32>,
+  closes: Uint<64>,
+  firstAnswerKey: Bytes<32>
+) {
+  formId = disclose(fid);
+  ownerKey = disclose(owner);
+  checkerKeys = disclose(checkers);
+  rulesHash = disclose(rules);
+  closesAt = disclose(closes);
+  const k = disclose(firstAnswerKey);
+  assert(!isLowOrderKey(k), "Not a usable answer key");
+  answerKeys.insert(k);
+  phase = Phase.OPEN;
+}
+
+// ---------------------------------------------------------------------------
+// Pure helpers. Exported so the browser and the checker compute exactly what
+// the circuits compute (`pureCircuits.*` in TypeScript).
+// ---------------------------------------------------------------------------
+
+export pure circuit subjectKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "mitome:subject"), sk]);
+}
+
+export pure circuit nullifier(seed: Bytes<32>, instance: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "mitome:nullifier"), seed, instance]);
+}
+
+// The message a checker signs: [form instance, rules, subject, expiry, nullifier seed].
+export pure circuit passMessage(
+  instance: Bytes<32>,
+  rules: Bytes<32>,
+  subject: Bytes<32>,
+  expiry: Uint<64>,
+  seed: Bytes<32>
+): Vector<5, Field> {
+  return [
+    transientHash<Bytes<32>>(instance),
+    transientHash<Bytes<32>>(rules),
+    transientHash<Bytes<32>>(subject),
+    expiry as Field,
+    transientHash<Bytes<32>>(seed)
+  ];
+}
+
+// The message the owner signs: [form instance, action, value, nonce]. `value`
+// is the new phase for SET_PHASE and `keyField(key)` for the answer-key actions,
+// so a relayer can't reuse a signature for a different change.
+export pure circuit ownerMessage(
+  instance: Bytes<32>,
+  action: OwnerAction,
+  value: Field,
+  nonce: Uint<64>
+): Vector<4, Field> {
+  return [
+    transientHash<Bytes<32>>(instance),
+    action as Field,
+    value,
+    nonce as Field
+  ];
+}
+
+export pure circuit keyField(key: Bytes<32>): Field {
+  return transientHash<Bytes<32>>(key);
+}
+
+// The X25519 public keys nobody can encrypt to (from examples/voting).
+export pure circuit isLowOrderKey(k: Bytes<32>): Boolean {
+  const lowOrder = [
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128],
+    [224, 235, 122, 124, 59, 65, 184, 174, 22, 86, 227, 250, 241, 159, 196, 106, 218, 9, 141, 235, 156, 50, 177, 253, 134, 98, 5, 22, 95, 73, 184, 0],
+    [224, 235, 122, 124, 59, 65, 184, 174, 22, 86, 227, 250, 241, 159, 196, 106, 218, 9, 141, 235, 156, 50, 177, 253, 134, 98, 5, 22, 95, 73, 184, 128],
+    [95, 156, 149, 188, 163, 80, 140, 36, 177, 208, 177, 85, 156, 131, 239, 91, 4, 68, 92, 196, 88, 28, 142, 134, 216, 34, 78, 221, 208, 159, 17, 87],
+    [95, 156, 149, 188, 163, 80, 140, 36, 177, 208, 177, 85, 156, 131, 239, 91, 4, 68, 92, 196, 88, 28, 142, 134, 216, 34, 78, 221, 208, 159, 17, 215],
+    [236, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127],
+    [236, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
+    [237, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127],
+    [237, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255],
+    [238, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 127],
+    [238, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255]
+  ] as Vector<14, Vector<32, Uint<8>>>;
+  return fold((found, lo: Vector<32, Uint<8>>): Boolean => found || k == (lo as Bytes<32>), false, lowOrder);
+}
+
+// ---------------------------------------------------------------------------
+// Answering
+// ---------------------------------------------------------------------------
+
+circuit requireAcceptingAnswers(): [] {
+  assert(phase == Phase.OPEN, "This form is not accepting answers");
+  if (closesAt != 0) {
+    assert(blockTimeLt(closesAt), "This form has closed");
+  }
+}
+
+circuit record(n: Bytes<32>, answerKey: Bytes<32>): [] {
+  assert(!receipts.member(n), "You have already answered this form");
+  receipts.insert(n, disclose(answerKey));
+  count.increment(1);
+}
+
+// A form with verification blocks: the person proves they hold a valid pass.
+export circuit submitChecked(answerKey: Bytes<32>): [] {
+  requireAcceptingAnswers();
+  assert(rulesHash != default<Bytes<32>>, "This form has no checks; use submitOpen");
+
+  const sk = secretKey();
+  const p = pass();
+  const instance = kernel.self().bytes;
+
+  assert(disclose(p.rules == rulesHash), "This pass is for different rules");
+  assert(disclose(p.checker < 2), "Unknown checker");
+  const checkerKey = disclose(p.checker == 0) ? checkerKeys[0] : checkerKeys[1];
+  assert(disclose(checkerKey != default<JubjubPoint>), "Unknown checker");
+  const msg = passMessage(instance, p.rules, subjectKey(sk), p.expiry, p.nullifierSeed);
+  assert(disclose(jubjubSchnorrVerify<5>(msg, p.signature, checkerKey)), "This pass is not valid");
+  assert(blockTimeLt(disclose(p.expiry)), "This pass has expired");
+
+  const seed = p.nullifierSeed == default<Bytes<32>> ? sk : p.nullifierSeed;
+  record(disclose(nullifier(seed, instance)), answerKey);
+}
+
+// A form with no verification blocks: one answer per browser secret.
+export circuit submitOpen(answerKey: Bytes<32>): [] {
+  requireAcceptingAnswers();
+  assert(rulesHash == default<Bytes<32>>, "This form requires a pass");
+  const instance = kernel.self().bytes;
+  record(disclose(nullifier(secretKey(), instance)), answerKey);
+}
+
+// ---------------------------------------------------------------------------
+// Owner actions: signed by the owner, provable by anyone (usually Mitome's server)
+// ---------------------------------------------------------------------------
+
+circuit requireOwner(action: OwnerAction, value: Field, signature: JubjubSchnorrSignature): [] {
+  const nonce = ownerNonce.read();
+  const msg = ownerMessage(kernel.self().bytes, action, value, nonce);
+  assert(jubjubSchnorrVerify<4>(msg, disclose(signature), ownerKey), "Only the form owner can do this");
+  ownerNonce.increment(1);
+}
+
+export circuit setPhase(next: Phase, signature: JubjubSchnorrSignature): [] {
+  const p = disclose(next);
+  requireOwner(OwnerAction.SET_PHASE, p as Field, signature);
+  assert(phase != Phase.CLOSED, "This form is closed for good");
+  phase = p;
+}
+
+export circuit addAnswerKey(key: Bytes<32>, signature: JubjubSchnorrSignature): [] {
+  const k = disclose(key);
+  requireOwner(OwnerAction.ADD_ANSWER_KEY, keyField(k), signature);
+  assert(!isLowOrderKey(k), "Not a usable answer key");
+  assert(!answerKeys.member(k), "Answer key already added");
+  assert(answerKeys.size() < 8, "Too many answer keys");
+  answerKeys.insert(k);
+}
+
+export circuit removeAnswerKey(key: Bytes<32>, signature: JubjubSchnorrSignature): [] {
+  const k = disclose(key);
+  requireOwner(OwnerAction.REMOVE_ANSWER_KEY, keyField(k), signature);
+  assert(answerKeys.member(k), "No such answer key");
+  assert(answerKeys.size() > 1, "A form needs at least one answer key");
+  answerKeys.remove(k);
+}

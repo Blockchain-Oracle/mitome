@@ -1,0 +1,53 @@
+{
+  "name": "mitome",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forms that check, without collecting. Private verification for forms, built on the Midnight Network.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": ">=11.10.0",
+      "onFail": "warn"
+    }
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "compile": "npm run compile --workspaces --if-present",
+    "compile:fast": "npm run compile:fast --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:sim": "npm run test:sim --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "devDependencies": {
+    "bn.js": "5.2.5",
+    "vite": "6.4.5",
+    "vitest": "^5.0.4"
+  },
+  "overrides": {
+    "@midnightntwrk/wallet-sdk": "2.0.1",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/onchain-runtime-v4": "4.0.2",
+    "@midnightntwrk/zkir-v3": "3.2.1",
+    "vite-plugin-top-level-await": {
+      "@swc/core": "1.15.47",
+      "uuid": "11.1.1"
+    }
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "@swc/core": false,
+    "classic-level": false,
+    "cpu-features": false,
+    "dtrace-provider": false,
+    "msgpackr-extract": false,
+    "protobufjs": false,
+    "ssh2": false
+  }
+}
