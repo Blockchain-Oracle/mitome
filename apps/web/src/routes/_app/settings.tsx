@@ -7,6 +7,7 @@ import { DomainSection } from '@/features/account/domain-section';
 import { WebhooksSection } from '@/features/account/webhooks-section';
 import { TeamSection } from '@/features/account/team-section';
 import { ListsSection } from '@/features/account/lists-section';
+import { PasskeysSection } from '@/features/account/passkeys-section';
 
 export const Route = createFileRoute('/_app/settings')({
   staticData: { title: 'Settings' },
@@ -19,6 +20,9 @@ function SettingsPage() {
       <PageHeader title="Settings" />
       <Section title="Appearance" description="How Mitome looks on this device. Your forms use their own theme.">
         <ThemePicker />
+      </Section>
+      <Section title="Passkeys" description="Sign in with your face, fingerprint or a security key instead of an email link.">
+        <PasskeysSection />
       </Section>
       <Section title="Team" description="Everyone here can build forms and read their answers. Each person’s own key opens answers; Mitome can’t.">
         <TeamSection />
