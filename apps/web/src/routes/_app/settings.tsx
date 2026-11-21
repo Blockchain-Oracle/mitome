@@ -4,6 +4,7 @@ import { useTheme, type ThemeChoice } from '@mitome/ui/hooks/use-theme';
 import { Page, PageHeader, Section } from '@/components/page';
 import { THEME_OPTIONS } from '@/components/shell/theme-menu';
 import { DomainSection } from '@/features/account/domain-section';
+import { WebhooksSection } from '@/features/account/webhooks-section';
 
 export const Route = createFileRoute('/_app/settings')({
   staticData: { title: 'Settings' },
@@ -19,6 +20,9 @@ function SettingsPage() {
       </Section>
       <Section title="Verified domain" description="Prove your workspace owns a domain, and your forms show “Published by” it. People answering see who runs the form.">
         <DomainSection />
+      </Section>
+      <Section title="Webhooks" description="Mitome posts each recorded answer to your server, still sealed and signed. Only your team’s keys can open it.">
+        <WebhooksSection />
       </Section>
     </Page>
   );
