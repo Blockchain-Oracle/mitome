@@ -1,0 +1,19 @@
+{
+  "name": "mitome-webhook-receiver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Receives Mitome answer.recorded webhooks, checks the signature, and opens each sealed answer with your exported answer key.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node receiver.mjs"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
+    "@noble/hashes": "2.4.0"
+  }
+}
