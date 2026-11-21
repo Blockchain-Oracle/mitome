@@ -17,10 +17,14 @@ import { PreviewDialog } from '@/features/editor/preview-dialog';
 import { SettingsPanel } from '@/features/editor/settings-panel';
 import { SharePanel } from '@/features/editor/share-panel';
 import { ResultsPanel } from '@/features/results/results-panel';
+import { LogicPanel } from '@/features/editor/logic-panel';
+import { ThemePanel } from '@/features/editor/theme-panel';
 import { cn } from '@mitome/ui/lib/utils';
 
 const TABS = [
   { id: 'content', label: 'Content' },
+  { id: 'logic', label: 'Logic' },
+  { id: 'theme', label: 'Theme' },
   { id: 'settings', label: 'Settings' },
   { id: 'share', label: 'Share' },
   { id: 'results', label: 'Results' },
@@ -63,31 +67,33 @@ function Editor() {
           aria-label="Form title"
           value={doc.title}
           onChange={(e) => update((d) => ({ ...d, title: e.target.value, welcome: d.welcome ? { ...d.welcome, title: d.welcome.title === d.title ? e.target.value : d.welcome.title } : d.welcome }))}
-          className="min-w-0 flex-1 truncate rounded-md bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
+          className="w-0 min-w-24 flex-1 truncate rounded-md bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
         />
-        <nav className="flex shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5" aria-label="Editor sections">
+        <nav className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5 [scrollbar-width:none]" aria-label="Editor sections">
           {TABS.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
               aria-current={tab === t.id}
-              className={cn('rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', tab === t.id && 'bg-background font-medium text-foreground shadow-sm')}
+              className={cn('shrink-0 rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', tab === t.id && 'bg-background font-medium text-foreground shadow-sm')}
             >
               {t.label}
             </button>
           ))}
         </nav>
-        <FormStatusLabel status={form.status} className="hidden lg:inline-flex" />
+        <FormStatusLabel status={form.status} className="hidden shrink-0 xl:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
-        <Button variant="outline" onClick={() => setPreviewing(true)} disabled={noQuestions}>
+        <Button variant="outline" className="shrink-0" onClick={() => setPreviewing(true)} disabled={noQuestions} aria-label="Preview">
           <EyeIcon />
-          <span className="hidden sm:inline">Preview</span>
+          <span className="hidden xl:inline">Preview</span>
         </Button>
-        <Button onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
+        <Button className="shrink-0" onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
           <RocketIcon />
-          {form.contractAddress ? 'Publish changes' : 'Publish'}
+          {form.contractAddress ? <><span className="hidden lg:inline">Publish changes</span><span className="lg:hidden">Publish</span></> : 'Publish'}
         </Button>
       </div>
+      {tab === 'logic' && <LogicPanel doc={doc} update={update} />}
+      {tab === 'theme' && <ThemePanel form={form} doc={doc} update={update} />}
       {tab === 'settings' && <SettingsPanel form={form} doc={doc} update={update} />}
       {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} />}
       {tab === 'results' && <ResultsPanel form={form} />}
@@ -134,7 +140,7 @@ function SaveIndicator({ state, onReload }: { state: SaveState; onReload: () => 
     offline: [<CloudOffIcon key="i" className="size-3.5" />, 'Not saved, retrying'],
   }[state];
   return (
-    <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex" aria-live="polite">
+    <span className="hidden shrink-0 items-center gap-1.5 text-xs text-muted-foreground lg:inline-flex" aria-live="polite">
       {state === 'offline' && <AlertTriangleIcon className="size-3.5 text-warning" />}
       {content}
     </span>
