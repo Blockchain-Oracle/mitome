@@ -290,6 +290,12 @@ export const FormDocumentSchema = z
       if (c.kind === 'email' && c.mode === 'domain' && !c.domains?.length) ctx.addIssue({ code: 'custom', message: 'Add at least one email domain', path: at });
       if (c.kind === 'email' && c.mode === 'list' && !c.list) ctx.addIssue({ code: 'custom', message: 'Choose the email list to check against', path: at });
     }
+    const names = doc.hiddenFields.map((h) => h.name);
+    if (new Set(names).size !== names.length) ctx.addIssue({ code: 'custom', message: 'Two hidden fields share a name', path: ['hiddenFields'] });
+    for (const b of doc.blocks) {
+      if (b.type === 'multiple_choice' && b.minSelected !== undefined && b.maxSelected !== undefined && b.minSelected > b.maxSelected)
+        ctx.addIssue({ code: 'custom', message: 'The fewest picks can’t be more than the most', path: ['blocks', b.id] });
+    }
     const kinds = doc.blocks.filter((b) => b.type === 'verification').map((b) => b.check.kind);
     if (new Set(kinds).size !== kinds.length) ctx.addIssue({ code: 'custom', message: 'Each kind of check can appear once per form', path: ['blocks'] });
     const { opensAt, closesAt } = doc.settings;

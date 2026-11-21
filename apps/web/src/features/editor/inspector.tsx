@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from 'lucide-react';
-import { COUNTRIES, countryName, LIMITS, type Block, type Check, type FormDocument, type ListKind } from '@mitome/form-schema';
+import { COUNTRIES, countryName, LIMITS, webUrl, type Block, type Check, type FormDocument, type ListKind } from '@mitome/form-schema';
 import { Input } from '@mitome/ui/components/input';
 import { Label } from '@mitome/ui/components/label';
 import { Switch } from '@mitome/ui/components/switch';
@@ -54,7 +54,12 @@ export function Inspector({ doc, selection, update }: Props) {
     const w = doc.welcome;
     return (
       <Panel title="Welcome screen">
-        <SwitchRow label="Show a welcome screen" checked={w.enabled} onChange={(enabled) => update((d) => ({ ...d, welcome: { ...w, enabled } }))} />
+        <SwitchRow
+          label="Show a welcome screen"
+          hint={w.enabled ? undefined : 'Off: people start at the first question. Your words are kept for when you turn it back on.'}
+          checked={w.enabled}
+          onChange={(enabled) => update((d) => ({ ...d, welcome: { ...w, enabled } }))}
+        />
         <Row label="Button">
           <Input value={w.buttonLabel} maxLength={40} onChange={(e) => update((d) => ({ ...d, welcome: { ...w, buttonLabel: e.target.value } }))} />
         </Row>
@@ -101,6 +106,7 @@ export function Inspector({ doc, selection, update }: Props) {
     <Panel title={spec.label} icon={<spec.icon className="size-3.5" />}>
       {'required' in b && <SwitchRow label="Required" checked={b.required} onChange={(required) => set({ required })} />}
       <QuestionSettings block={b} set={set} />
+      {b.type !== 'statement' && b.type !== 'verification' && <MediaRow key={b.id} url={b.mediaUrl} onChange={(mediaUrl) => set({ mediaUrl } as Partial<Block>)} />}
       {b.type === 'verification' && <CheckSettings check={b.check} setCheck={(check) => set({ check } as Partial<Block>)} />}
     </Panel>
   );
@@ -121,12 +127,25 @@ function Panel({ title, icon, children }: { title: string; icon?: ReactNode; chi
 function QuestionSettings({ block: b, set }: { block: Block; set: (patch: Partial<Block>) => void }) {
   switch (b.type) {
     case 'short_text':
-    case 'long_text':
+    case 'long_text': {
+      const cap = b.type === 'short_text' ? LIMITS.shortTextLength : LIMITS.longTextLength;
       return (
-        <Row label="Placeholder">
-          <Input value={b.placeholder ?? ''} onChange={(e) => set({ placeholder: e.target.value || undefined })} />
-        </Row>
+        <>
+          <Row label="Placeholder">
+            <Input value={b.placeholder ?? ''} onChange={(e) => set({ placeholder: e.target.value || undefined })} />
+          </Row>
+          <Row label="Most characters" hint={`Empty allows up to ${cap.toLocaleString()}.`}>
+            <Input
+              type="number"
+              min={1}
+              max={cap}
+              value={b.maxLength ?? ''}
+              onChange={(e) => set({ maxLength: e.target.value === '' ? undefined : Math.min(cap, Math.max(1, Math.round(Number(e.target.value)) || 1)) })}
+            />
+          </Row>
+        </>
       );
+    }
     case 'number':
       return (
         <div className="grid grid-cols-2 gap-3">
@@ -139,13 +158,26 @@ function QuestionSettings({ block: b, set }: { block: Block; set: (patch: Partia
         </div>
       );
     case 'single_choice':
-    case 'multiple_choice':
+    case 'multiple_choice': {
+      const most = b.choices.length + (b.allowOther ? 1 : 0);
+      const pick = (v: string) => (v === '' ? undefined : Math.min(most, Math.max(0, Math.round(Number(v)) || 0)));
       return (
         <>
           <SwitchRow label="“Other” option" hint="People can type their own answer." checked={b.allowOther} onChange={(allowOther) => set({ allowOther })} />
           <SwitchRow label="Shuffle choices" checked={b.shuffle} onChange={(shuffle) => set({ shuffle })} />
+          {b.type === 'multiple_choice' && (
+            <div className="grid grid-cols-2 gap-3">
+              <Row label="Fewest picks">
+                <Input type="number" min={0} max={most} placeholder="Any" value={b.minSelected ?? ''} onChange={(e) => set({ minSelected: pick(e.target.value) })} />
+              </Row>
+              <Row label="Most picks">
+                <Input type="number" min={1} max={most} placeholder="Any" value={b.maxSelected ?? ''} onChange={(e) => set({ maxSelected: pick(e.target.value) || undefined })} />
+              </Row>
+            </div>
+          )}
         </>
       );
+    }
     case 'rating':
       return (
         <div className="grid grid-cols-2 gap-3">
@@ -211,6 +243,9 @@ function QuestionSettings({ block: b, set }: { block: Block; set: (patch: Partia
           </div>
           <Row label="Label for the low end">
             <Input value={b.labels.start ?? ''} onChange={(e) => set({ labels: { ...b.labels, start: e.target.value || undefined } })} />
+          </Row>
+          <Row label="Label for the middle">
+            <Input value={b.labels.middle ?? ''} onChange={(e) => set({ labels: { ...b.labels, middle: e.target.value || undefined } })} />
           </Row>
           <Row label="Label for the high end">
             <Input value={b.labels.end ?? ''} onChange={(e) => set({ labels: { ...b.labels, end: e.target.value || undefined } })} />
@@ -439,4 +474,31 @@ function CheckSettings({ check: c, setCheck }: { check: Check; setCheck: (c: Che
     case 'wallet':
       return <ListPicker kind="wallet" value={c.list} onChange={(list) => list && setCheck({ ...c, list })} />;
   }
+}
+
+/** An image or video shown under the question: a web link to a picture, or an .mp4 / .webm file. */
+function MediaRow({ url, onChange }: { url?: string; onChange: (url: string | undefined) => void }) {
+  const [draft, setDraft] = useState(url ?? '');
+  const valid = draft === '' || webUrl.safeParse(draft).success;
+  return (
+    <Row label="Image or video" hint={valid ? 'A link to a picture, or to an .mp4 or .webm video.' : undefined}>
+      <Input
+        value={draft}
+        placeholder="https://"
+        spellCheck={false}
+        aria-invalid={!valid || undefined}
+        onChange={(e) => {
+          const v = e.target.value.trim();
+          setDraft(v);
+          if (v === '' || webUrl.safeParse(v).success) onChange(v || undefined);
+        }}
+      />
+      {!valid && <p className="text-xs text-destructive">Use a web address starting with https://</p>}
+      {url && valid && (
+        <div className="overflow-hidden rounded-md border bg-muted/40">
+          {/\.(mp4|webm)(\?|$)/i.test(url) ? <video src={url} muted className="max-h-32 w-full object-cover" /> : <img src={url} alt="" className="max-h-32 w-full object-cover" />}
+        </div>
+      )}
+    </Row>
+  );
 }

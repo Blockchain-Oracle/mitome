@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CopyIcon, FlagIcon, GripVerticalIcon, HandIcon, MoreHorizontalIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
-import type { Block, FormDocument } from '@mitome/form-schema';
+import { LIMITS, type Block, type Ending, type FormDocument } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@mitome/ui/components/command';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@mitome/ui/components/dropdown-menu';
@@ -40,6 +40,31 @@ export function BlockList({ doc, selection, onSelect, update, problems }: Props)
       return { ...d, blocks: [...d.blocks.slice(0, i + 1), copy, ...d.blocks.slice(i + 1)] };
     });
     onSelect({ kind: 'block', id: copy.id });
+  };
+
+  const addEnding = () => {
+    const ending: Ending = { id: newBlockId('end'), type: 'thank_you', title: 'Thanks, your answer is in.' };
+    update((d) => ({ ...d, endings: [...d.endings, ending] }));
+    onSelect({ kind: 'ending', id: ending.id });
+  };
+
+  /** Removes an ending and every jump that led to it (those people then reach the first ending). */
+  const removeEnding = (e: Ending) => {
+    update((d) => ({
+      ...d,
+      endings: d.endings.filter((x) => x.id !== e.id),
+      logic: d.logic
+        .map((r) => ({ ...r, actions: r.actions.filter((a) => !(a.type === 'jump' && a.to === e.id)) }))
+        .filter((r) => r.actions.length > 0),
+    }));
+    const rest = doc.endings.filter((x) => x.id !== e.id);
+    if (selection.kind === 'ending' && selection.id === e.id && rest[0]) onSelect({ kind: 'ending', id: rest[0].id });
+  };
+
+  /** The welcome screen is always in the list; turning it off keeps its words for later. */
+  const selectWelcome = () => {
+    if (!doc.welcome) update((d) => ({ ...d, welcome: { enabled: false, title: d.title, buttonLabel: 'Start' } }));
+    onSelect({ kind: 'welcome' });
   };
 
   const remove = (b: Block) => {
@@ -90,9 +115,14 @@ export function BlockList({ doc, selection, onSelect, update, problems }: Props)
       </div>
 
       <div className="flex-1 overflow-y-auto px-2 pb-4">
-        {doc.welcome?.enabled && (
-          <Row active={selection.kind === 'welcome'} onClick={() => onSelect({ kind: 'welcome' })} icon={<HandIcon className="size-3.5" />} label={doc.welcome.title || 'Welcome'} />
-        )}
+        <Row
+          active={selection.kind === 'welcome'}
+          onClick={selectWelcome}
+          icon={<HandIcon className="size-3.5" />}
+          label={doc.welcome?.enabled ? doc.welcome.title || 'Welcome' : 'Welcome screen'}
+          muted={!doc.welcome?.enabled}
+          trailing={!doc.welcome?.enabled && <span className="text-xs text-subtle-foreground">Off</span>}
+        />
         <Sortable value={doc.blocks} getItemValue={(b: Block) => b.id} onValueChange={(blocks: Block[]) => update((d) => ({ ...d, blocks }))}>
           <SortableContent className="flex flex-col">
             {doc.blocks.map((b, i) => {
@@ -148,16 +178,52 @@ export function BlockList({ doc, selection, onSelect, update, problems }: Props)
             Add your first question
           </button>
         )}
-        <div className="mt-4 mb-1 px-2 text-xs font-medium text-muted-foreground">Endings</div>
-        {doc.endings.map((e) => (
-          <Row
-            key={e.id}
-            active={selection.kind === 'ending' && selection.id === e.id}
-            onClick={() => onSelect({ kind: 'ending', id: e.id })}
-            icon={<FlagIcon className="size-3.5" />}
-            label={e.type === 'thank_you' ? e.title : `Redirect to ${e.url}`}
-          />
+        <div className="mt-4 mb-1 flex items-center justify-between pr-1 pl-2">
+          <span className="text-xs font-medium text-muted-foreground">Endings</span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="size-6"
+            aria-label="Add an ending"
+            title={doc.endings.length >= LIMITS.endings ? `Up to ${LIMITS.endings} endings` : 'Add an ending, then send people to it from the Logic tab'}
+            disabled={doc.endings.length >= LIMITS.endings}
+            onClick={addEnding}
+          >
+            <PlusIcon className="size-3.5" />
+          </Button>
+        </div>
+        {doc.endings.map((e, i) => (
+          <div key={e.id} className="group/row relative">
+            <Row
+              active={selection.kind === 'ending' && selection.id === e.id}
+              onClick={() => onSelect({ kind: 'ending', id: e.id })}
+              icon={<FlagIcon className="size-3.5" />}
+              label={e.type === 'thank_you' ? e.title : `Go to ${e.url}`}
+              trailing={
+                doc.endings.length > 1 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        className="hidden size-5 shrink-0 items-center justify-center rounded text-muted-foreground group-hover/row:flex hover:bg-background data-[state=open]:flex"
+                        aria-label={`Options for ending ${i + 1}`}
+                        onClick={(ev) => ev.stopPropagation()}
+                      >
+                        <MoreHorizontalIcon className="size-3.5" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" side="right">
+                      <DropdownMenuItem variant="destructive" onSelect={() => removeEnding(e)}>
+                        <Trash2Icon />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )
+              }
+            />
+          </div>
         ))}
+        {doc.endings.length > 1 && <p className="px-2 pt-1 text-xs text-subtle-foreground">People reach the first ending unless a rule sends them to another.</p>}
       </div>
     </div>
   );
@@ -168,6 +234,7 @@ function Row(props: {
   onClick: () => void;
   icon: React.ReactNode;
   label: string;
+  muted?: boolean;
   number?: number;
   problem?: boolean;
   trailing?: React.ReactNode;
@@ -184,6 +251,7 @@ function Row(props: {
         'relative flex h-9 cursor-pointer items-center gap-2 rounded-md pr-1.5 pl-3 text-sm outline-none',
         'hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50',
         props.active && 'bg-muted font-medium',
+        props.muted && !props.active && 'text-muted-foreground',
       )}
     >
       {props.handle}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { AlertTriangleIcon, ArrowRightIcon, CalculatorIcon, GitBranchIcon, PlusIcon, Trash2Icon, VariableIcon, XIcon } from 'lucide-react';
-import { OTHER_CHOICE_ID, type Action, type Block, type Condition, type FormDocument, type LogicRule, type Operator, type Variable } from '@mitome/form-schema';
+import { AlertTriangleIcon, ArrowRightIcon, CalculatorIcon, GitBranchIcon, LinkIcon, PlusIcon, Trash2Icon, VariableIcon, XIcon } from 'lucide-react';
+import { LIMITS, OTHER_CHOICE_ID, type Action, type Block, type Condition, type FormDocument, type LogicRule, type Operator, type Variable } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
 import { Input } from '@mitome/ui/components/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@mitome/ui/components/select';
@@ -95,9 +95,9 @@ const short = (s: string, n = 48) => (s.length > n ? `${s.slice(0, n - 1)}…` :
  * update variables. Rules run in order; the first matching jump wins; with no
  * jump, people go to the next block. Jumps only go forward, so a form can't loop.
  */
-export function LogicPanel({ doc, update }: { doc: FormDocument; update: Update }) {
+export function LogicPanel({ doc, update, link }: { doc: FormDocument; update: Update; /** The form's public link, to show hidden fields in it. */ link: string }) {
   const firstWithRules = doc.blocks.find((b) => doc.logic.some((r) => r.from === b.id));
-  const [selected, setSelected] = useState<string | 'variables'>(firstWithRules?.id ?? doc.blocks[0]?.id ?? 'variables');
+  const [selected, setSelected] = useState<string | 'variables' | 'hidden'>(firstWithRules?.id ?? doc.blocks[0]?.id ?? 'variables');
   const index = doc.blocks.findIndex((b) => b.id === selected);
   const block = doc.blocks[index];
 
@@ -120,6 +120,15 @@ export function LogicPanel({ doc, update }: { doc: FormDocument; update: Update 
           <VariableIcon className="size-4 text-muted-foreground" />
           Variables
           {doc.variables.length > 0 && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{doc.variables.length}</span>}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSelected('hidden')}
+          className={cn('mb-2 -mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted', selected === 'hidden' && 'bg-muted font-medium')}
+        >
+          <LinkIcon className="size-4 text-muted-foreground" />
+          Hidden fields
+          {doc.hiddenFields.length > 0 && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{doc.hiddenFields.length}</span>}
         </button>
         <p className="px-2 pb-1 text-xs text-muted-foreground">When leaving…</p>
         {doc.blocks.map((b, i) => {
@@ -149,6 +158,8 @@ export function LogicPanel({ doc, update }: { doc: FormDocument; update: Update 
         <div className="mx-auto max-w-2xl space-y-4">
           {selected === 'variables' ? (
             <VariablesEditor doc={doc} update={update} />
+          ) : selected === 'hidden' ? (
+            <HiddenFieldsEditor doc={doc} update={update} link={link} />
           ) : block ? (
             <>
               <header className="space-y-1">
@@ -484,6 +495,69 @@ function VariablesEditor({ doc, update }: { doc: FormDocument; update: Update })
         <PlusIcon />
         Add a variable
       </Button>
+    </div>
+  );
+}
+
+/** A name a link can carry (?ref=launch): lower case, digits and underscores, starting with a letter. */
+const fieldName = (raw: string) => raw.toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^[^a-z]+/, '').slice(0, 40);
+
+/**
+ * Hidden fields: values the form's link carries (?ref=newsletter), saved with each answer and
+ * usable in rules. People answering never see them; embeds fill them with data-mitome-hidden.
+ */
+function HiddenFieldsEditor({ doc, update, link }: { doc: FormDocument; update: Update; link: string }) {
+  const used = (id: string) => doc.logic.some((r) => r.conditions.some((c) => c.ref === id));
+  const setName = (id: string, name: string) => update((d) => ({ ...d, hiddenFields: d.hiddenFields.map((h) => (h.id === id ? { ...h, name } : h)) }));
+  const add = () =>
+    update((d) => {
+      const taken = new Set(d.hiddenFields.map((h) => h.name));
+      const name = ['ref', 'source', 'campaign', 'utm_source'].find((n) => !taken.has(n)) ?? `field_${d.hiddenFields.length + 1}`;
+      return { ...d, hiddenFields: [...d.hiddenFields, { id: newBlockId('hf'), name }] };
+    });
+  const example = doc.hiddenFields.length ? `${link}?${doc.hiddenFields.map((h) => `${h.name}=…`).join('&')}` : `${link}?ref=newsletter`;
+  return (
+    <div className="space-y-4">
+      <header className="space-y-1">
+        <h2 className="text-lg font-medium">Hidden fields</h2>
+        <p className="text-sm text-muted-foreground">Values your link carries, such as where people came from. They’re saved with each answer, people don’t see them, and rules can branch on them.</p>
+      </header>
+      {doc.hiddenFields.map((h) => {
+        const duplicate = doc.hiddenFields.some((x) => x.id !== h.id && x.name === h.name);
+        return (
+          <div key={h.id} className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Input
+                value={h.name}
+                onChange={(e) => setName(h.id, fieldName(e.target.value) || h.name)}
+                aria-label="Hidden field name"
+                aria-invalid={duplicate || undefined}
+                className="flex-1 font-mono text-sm"
+              />
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Delete ${h.name}`}
+                disabled={used(h.id)}
+                title={used(h.id) ? 'A rule uses this field' : undefined}
+                onClick={() => update((d) => ({ ...d, hiddenFields: d.hiddenFields.filter((x) => x.id !== h.id) }))}
+              >
+                <Trash2Icon />
+              </Button>
+            </div>
+            {duplicate && <p className="text-xs text-destructive">Two fields can’t share a name.</p>}
+          </div>
+        );
+      })}
+      <Button variant="outline" onClick={add} disabled={doc.hiddenFields.length >= LIMITS.hiddenFields}>
+        <PlusIcon />
+        Add a hidden field
+      </Button>
+      <div className="space-y-1.5 rounded-xl border bg-muted/40 p-4">
+        <p className="text-xs font-medium text-muted-foreground">Your link with them</p>
+        <p className="font-mono text-xs break-all">{example}</p>
+        <p className="text-xs text-muted-foreground">In an embed, add <span className="font-mono">data-mitome-hidden=&quot;ref=site&quot;</span> to the element.</p>
+      </div>
     </div>
   );
 }

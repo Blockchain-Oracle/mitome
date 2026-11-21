@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ArchiveIcon, CopyIcon, MoreHorizontalIcon, PlusIcon, SearchIcon, ShieldCheckIcon } from 'lucide-react';
+import { ArchiveIcon, ArchiveRestoreIcon, CopyIcon, MoreHorizontalIcon, PlusIcon, SearchIcon, ShieldCheckIcon } from 'lucide-react';
 import { Button } from '@mitome/ui/components/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@mitome/ui/components/empty';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@mitome/ui/components/dropdown-menu';
@@ -16,20 +16,26 @@ import { FormStatusLabel } from '@/features/forms/status';
 import { CHECK_LABELS } from '@/features/templates/catalog';
 import { timeAgo } from '@/lib/time';
 import type { FormSummary } from '@/lib/api';
+import { cn } from '@mitome/ui/lib/utils';
+
+type FormsSearch = { view?: 'archived' };
 
 export const Route = createFileRoute('/_app/forms/')({
   staticData: { title: 'Forms' },
-  loader: ({ context }) => context.queryClient.ensureQueryData(formsQuery()),
+  validateSearch: (search: Record<string, unknown>): FormsSearch => (search.view === 'archived' ? { view: 'archived' } : {}),
+  loaderDeps: ({ search }) => ({ archived: search.view === 'archived' }),
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(formsQuery(deps.archived)),
   pendingComponent: FormsSkeleton,
   component: FormsPage,
 });
 
 function FormsPage() {
-  const { data: forms } = useSuspenseQuery(formsQuery());
+  const archived = Route.useSearch().view === 'archived';
+  const { data: forms } = useSuspenseQuery(formsQuery(archived));
   const [search, setSearch] = useState('');
   const shown = useMemo(() => forms.filter((f) => f.title.toLowerCase().includes(search.trim().toLowerCase())), [forms, search]);
 
-  if (forms.length === 0) return <NoForms />;
+  if (forms.length === 0 && !archived) return <NoForms />;
 
   return (
     <Page>
@@ -44,19 +50,42 @@ function FormsPage() {
           </Button>
         }
       />
-      <InputGroup className="mb-4 max-w-sm">
-        <InputGroupAddon>
-          <SearchIcon />
-        </InputGroupAddon>
-        <InputGroupInput placeholder="Search forms" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search forms" />
-      </InputGroup>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <InputGroup className="max-w-sm">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput placeholder="Search forms" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search forms" />
+        </InputGroup>
+        <nav className="ml-auto flex items-center gap-0.5 rounded-lg bg-muted p-0.5" aria-label="Which forms">
+          {([
+            ['Active', {}],
+            ['Archived', { view: 'archived' }],
+          ] as const).map(([label, to]) => {
+            const current = (label === 'Archived') === archived;
+            return (
+              <Link
+                key={label}
+                to="/forms"
+                search={to}
+                aria-current={current ? 'page' : undefined}
+                className={cn('rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', current && 'bg-background font-medium text-foreground shadow-sm')}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
       <div className="overflow-hidden rounded-xl border bg-card">
-        {shown.length === 0 ? (
+        {forms.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-muted-foreground">Nothing archived. An archived form keeps its answers, and its link stops working until you restore it.</p>
+        ) : shown.length === 0 ? (
           <p className="px-5 py-10 text-center text-sm text-muted-foreground">No forms match “{search}”.</p>
         ) : (
           <ul className="divide-y">
             {shown.map((f) => (
-              <FormRow key={f.id} form={f} />
+              <FormRow key={f.id} form={f} archived={archived} />
             ))}
           </ul>
         )}
@@ -65,7 +94,7 @@ function FormsPage() {
   );
 }
 
-function FormRow({ form }: { form: FormSummary }) {
+function FormRow({ form, archived }: { form: FormSummary; archived: boolean }) {
   const navigate = useNavigate();
   const duplicate = useDuplicateForm();
   const archive = useArchiveForm();
@@ -115,17 +144,24 @@ function FormRow({ form }: { form: FormSummary }) {
             <CopyIcon />
             Duplicate
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() =>
-              archive.mutate(
-                { id: form.id, archive: true },
-                { onSuccess: () => toast('Form archived', { action: { label: 'Undo', onClick: () => archive.mutate({ id: form.id, archive: false }) } }) },
-              )
-            }
-          >
-            <ArchiveIcon />
-            Archive
-          </DropdownMenuItem>
+          {archived ? (
+            <DropdownMenuItem onSelect={() => archive.mutate({ id: form.id, archive: false }, { onSuccess: () => toast.success('Form restored to Active') })}>
+              <ArchiveRestoreIcon />
+              Restore
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              onSelect={() =>
+                archive.mutate(
+                  { id: form.id, archive: true },
+                  { onSuccess: () => toast('Form archived', { description: 'Its link stops working until you restore it.', action: { label: 'Undo', onClick: () => archive.mutate({ id: form.id, archive: false }) } }) },
+                )
+              }
+            >
+              <ArchiveIcon />
+              Archive
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </li>

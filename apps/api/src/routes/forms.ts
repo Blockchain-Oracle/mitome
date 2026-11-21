@@ -9,11 +9,11 @@ import { streamSSE } from 'hono/streaming';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { and, desc, eq, inArray, isNotNull, isNull, lt, sql, count } from 'drizzle-orm';
-import { checksOf, emptyForm, type FormDocument } from '@mitome/form-schema';
+import { checksOf, emptyForm, FormDocumentSchema, type FormDocument } from '@mitome/form-schema';
 import { toBase64Url, toHex } from '@mitome/crypto';
 import { Phase } from '@mitome/contract/signing';
 import { db } from '../db/client.js';
-import { answerFile, form, formVersion, ownerAction, submission } from '../db/schema.js';
+import { answerFile, form, formVersion, ownerAction, submission, user } from '../db/schema.js';
 import { getFile } from '../lib/files.js';
 import { base64url, signatureJson } from '../lib/encoding.js';
 import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
@@ -71,7 +71,9 @@ export const formRoutes = new Hono<AppEnv>()
   .post('/forms', zValidator('json', z.object({ title: z.string().trim().min(1).max(120).optional(), document: draftBody.optional() })), async (c) => {
     const { user, organizationId } = await requireWorkspace(c);
     const body = c.req.valid('json');
-    const draft = (body.document ?? emptyForm(body.title ?? 'Untitled form')) as FormDocument;
+    // A complete document gets its defaults filled in (a theme or settings left out), so the editor can open it.
+    const parsed = body.document ? FormDocumentSchema.safeParse(body.document) : undefined;
+    const draft = (parsed?.success ? parsed.data : (body.document ?? emptyForm(body.title ?? 'Untitled form'))) as FormDocument;
     const [row] = await db
       .insert(form)
       .values({ id: newId('frm'), organizationId, slug: newSlug(), title: draft.title, draft, createdBy: user.id })
@@ -121,8 +123,15 @@ export const formRoutes = new Hono<AppEnv>()
     const { organizationId } = await requireWorkspace(c);
     await ownForm(c.req.param('id'), organizationId);
     const versions = await db
-      .select({ version: formVersion.version, createdAt: formVersion.createdAt, createdBy: formVersion.createdBy, title: sql<string>`${formVersion.document}->>'title'` })
+      .select({
+        version: formVersion.version,
+        createdAt: formVersion.createdAt,
+        createdBy: sql<string | null>`coalesce(nullif(${user.name}, ''), ${user.email})`,
+        title: sql<string>`${formVersion.document}->>'title'`,
+        questions: sql<number>`jsonb_array_length(${formVersion.document}->'blocks')`,
+      })
       .from(formVersion)
+      .leftJoin(user, eq(user.id, formVersion.createdBy))
       .where(eq(formVersion.formId, c.req.param('id')))
       .orderBy(desc(formVersion.version));
     return c.json({ versions });

@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { PlusIcon } from 'lucide-react';
+import { FileTextIcon, PlusIcon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { formsQuery } from '@/features/forms/queries';
 import {
   Command,
   CommandDialog,
@@ -37,6 +39,8 @@ const useOpen = () =>
 export function CommandMenu() {
   const isOpen = useOpen();
   const navigate = useNavigate();
+  // Loaded when the menu first opens, then kept fresh by the forms list's own cache.
+  const { data: forms = [] } = useQuery({ ...formsQuery(), enabled: isOpen });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,7 +61,7 @@ export function CommandMenu() {
   return (
     <CommandDialog open={isOpen} onOpenChange={setOpen} title="Search Mitome" description="Go to a page or run a command">
       <Command>
-        <CommandInput placeholder="Search pages and actions…" />
+        <CommandInput placeholder="Search forms, pages and actions…" />
         <CommandList>
           <CommandEmpty>Nothing matches that.</CommandEmpty>
           <CommandGroup heading="Create">
@@ -66,6 +70,20 @@ export function CommandMenu() {
               New form
             </CommandItem>
           </CommandGroup>
+          {forms.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup heading="Forms">
+                {forms.slice(0, 50).map((f) => (
+                  <CommandItem key={f.id} value={`form ${f.title} ${f.id}`} onSelect={run(() => navigate({ to: '/forms/$formId', params: { formId: f.id } }))}>
+                    <FileTextIcon />
+                    <span className="truncate">{f.title}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">{f.responses} {f.responses === 1 ? 'answer' : 'answers'}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
           <CommandSeparator />
           <CommandGroup heading="Go to">
             {NAV_ITEMS.map((item) => (

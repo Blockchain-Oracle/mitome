@@ -93,6 +93,15 @@ export function Canvas({ doc, selection, update }: Props) {
                 placeholder="Description (optional)"
                 className="text-base opacity-70"
               />
+              {'mediaUrl' in b && b.mediaUrl && (
+                <div className="pt-2">
+                  {/\.(mp4|webm)(\?|$)/i.test(b.mediaUrl) ? (
+                    <video src={b.mediaUrl} controls className="max-h-60 w-full rounded-[var(--form-radius)] object-cover" />
+                  ) : (
+                    <img src={b.mediaUrl} alt="" className="max-h-60 rounded-[var(--form-radius)] object-cover" />
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <div className="pt-4 pl-8">

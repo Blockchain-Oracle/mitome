@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { AlertTriangleIcon, CheckIcon, CloudOffIcon, EyeIcon, RefreshCwIcon, RocketIcon } from 'lucide-react';
+import { AlertTriangleIcon, CheckIcon, CloudOffIcon, EyeIcon, HistoryIcon, RefreshCwIcon, RocketIcon } from 'lucide-react';
 import { FormDocumentSchema } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
 import { Skeleton } from '@mitome/ui/components/skeleton';
@@ -14,6 +14,7 @@ import { Canvas } from '@/features/editor/canvas';
 import { Inspector } from '@/features/editor/inspector';
 import { PublishDialog } from '@/features/editor/publish-dialog';
 import { PreviewDialog } from '@/features/editor/preview-dialog';
+import { HistorySheet } from '@/features/editor/history-sheet';
 import { SettingsPanel } from '@/features/editor/settings-panel';
 import { SharePanel } from '@/features/editor/share-panel';
 import { ResultsPanel } from '@/features/results/results-panel';
@@ -42,9 +43,18 @@ function Editor() {
   const { formId } = Route.useParams();
   const { data: form } = useSuspenseQuery(formQuery(formId));
   const { doc, update, state, reload, flush } = useDraft(form);
-  const [selection, setSelection] = useState<Selection>(() => (doc.welcome?.enabled ? { kind: 'welcome' } : doc.blocks[0] ? { kind: 'block', id: doc.blocks[0].id } : { kind: 'ending', id: doc.endings[0]!.id }));
+  const firstSelection = (): Selection => (doc.welcome?.enabled ? { kind: 'welcome' } : doc.blocks[0] ? { kind: 'block', id: doc.blocks[0].id } : { kind: 'ending', id: doc.endings[0]!.id });
+  const [chosen, setSelection] = useState<Selection>(firstSelection);
+  // What's selected may disappear (deleted, or a restored version without it): fall back to the start.
+  const selection: Selection =
+    (chosen.kind === 'welcome' && doc.welcome) ||
+    (chosen.kind === 'block' && doc.blocks.some((b) => b.id === chosen.id)) ||
+    (chosen.kind === 'ending' && doc.endings.some((e) => e.id === chosen.id))
+      ? chosen
+      : firstSelection();
   const [publishing, setPublishing] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [history, setHistory] = useState(false);
   const [tab, setTab] = useState<Tab>(form.contractAddress ? 'share' : 'content');
 
   // Live validation: what would stop this form from publishing, by block.
@@ -83,6 +93,9 @@ function Editor() {
         </nav>
         <FormStatusLabel status={form.status} className="hidden shrink-0 xl:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
+        <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
+          <HistoryIcon />
+        </Button>
         <Button variant="outline" className="shrink-0" onClick={() => setPreviewing(true)} disabled={noQuestions} aria-label="Preview">
           <EyeIcon />
           <span className="hidden xl:inline">Preview</span>
@@ -92,7 +105,7 @@ function Editor() {
           {form.contractAddress ? <><span className="hidden lg:inline">Publish changes</span><span className="lg:hidden">Publish</span></> : 'Publish'}
         </Button>
       </div>
-      {tab === 'logic' && <LogicPanel doc={doc} update={update} />}
+      {tab === 'logic' && <LogicPanel doc={doc} update={update} link={`${window.location.origin}/f/${form.slug}`} />}
       {tab === 'theme' && <ThemePanel form={form} doc={doc} update={update} />}
       {tab === 'settings' && <SettingsPanel form={form} doc={doc} update={update} />}
       {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} />}
@@ -109,6 +122,7 @@ function Editor() {
         </aside>
       </div>
       <PreviewDialog form={form} doc={doc} open={previewing} onOpenChange={setPreviewing} />
+      <HistorySheet form={form} open={history} onOpenChange={setHistory} flush={flush} reload={reload} />
       <PublishDialog
         formId={form.id}
         open={publishing}
