@@ -21,7 +21,7 @@ one.
 |---|---|---|
 | Owner | a Jubjub Schnorr signature that verifies against `ownerKey`, over a message naming this form, the action, its value and `ownerNonce` | pause, resume or close the form for good; add and remove teammates' answer keys |
 | Relayer | nobody: owner actions carry the owner's signature, so anyone can prove and submit them (Mitome's API does) | submit an owner action the owner signed |
-| Checker | a key in `checkerKeys` (Mitome's checker, and optionally the owner's own) | issue a pass: a signature over (form, rules, the person's subject key, nullifier seed) |
+| Checker | a key in `checkerKeys` (two slots; Mitome's app puts Mitome's checker in the first, and the second is free for another checker) | issue a pass: a signature over (form, rules, the person's subject key, nullifier seed) |
 | Person | holds a secret whose `subjectKey` a pass names (checked forms), or any secret (open forms) | answer once |
 | Sponsor | nobody: an answer is a sealed transaction any wallet can pay for | add the DUST fee to a person's sealed answer and submit it (Mitome's API does) |
 
@@ -98,8 +98,8 @@ Each line ends with the label it is checked under in `src/test/form.sim.test.ts`
 - Everything the constructor takes is public: the owner key, checker keys,
   rules hash, opening and closing times, and the owner's and teammates'
   answer keys. An owner who reuses keys across forms links those forms to one
-  workspace; forms are public pages anyway, and the verified-owner badge
-  publishes the owner key on purpose.
+  workspace; forms are public pages anyway. (The "Published by" badge ties a
+  form to a domain through a DNS record, not to the owner key.)
 - The rules hash commits to the form's checks. The checks are shown on the form
   page, so hiding them is not a goal.
 - The checker learns the identity it verified (an email, an account, a wallet,
@@ -110,8 +110,8 @@ Each line ends with the label it is checked under in `src/test/form.sim.test.ts`
 - Mitome runs the checker and the sponsor. It sees the time a pass was issued
   and the time and network address of the sponsored submission, which can link
   a verified identity to a receipt by timing. The answer stays encrypted to the
-  owner. The person can avoid the sponsor by paying the fee from their own
-  wallet; the sealed transaction is an ordinary one.
+  owner. The sealed transaction is an ordinary one, so a person could pay the
+  fee from their own wallet instead; Mitome's app doesn't offer that yet.
 - The owner learns every answer (by design) and that each one passed the
   form's checks, not who gave it, unless the form's own questions ask for
   identifying details.

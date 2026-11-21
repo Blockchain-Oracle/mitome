@@ -103,7 +103,7 @@ constructor(
 // Identity and nullifier use Poseidon (`transientHash`), not SHA-256
 // (`persistentHash`). Measured in S00 with compiler 0.36.1: one SHA-256 inside a
 // circuit costs a 10.8 MB proving key, one Poseidon 0.2 MB; the answer circuit
-// went from 23.5 MB to about 2 MB, which is what makes proving in a browser fast.
+// (submitChecked) went from 23.5 MB to about 4 MB, which is what makes proving in a browser fast.
 // Trade-off: transientHash is not guaranteed stable across compiler upgrades, so
 // a form contract is tied to the toolchain it was deployed with (versions are
 // pinned per deployment). The inputs are 32 random bytes, so the hash hides them.
