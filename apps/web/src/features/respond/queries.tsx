@@ -4,19 +4,19 @@
 import { Link, type ErrorComponentProps } from '@tanstack/react-router';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
 import { Button } from '@mitome/ui/components/button';
-import { api, ApiError } from '@/lib/api';
+import { ApiError, publicApi } from '@/lib/api';
 import type { PublicForm, Receipt } from './types';
 
 export const publicFormQuery = (slug: string) => ({
   queryKey: ['public-form', slug] as const,
-  queryFn: () => api<{ form: PublicForm }>(`/api/public/forms/${slug}`).then((r) => r.form),
+  queryFn: () => publicApi<{ form: PublicForm }>(`/api/public/forms/${slug}`).then((r) => r.form),
   staleTime: 30_000,
   retry: (n: number, err: unknown) => !(err instanceof ApiError && err.status === 404) && n < 2,
 });
 
 export const receiptQuery = (id: string) => ({
   queryKey: ['receipt', id] as const,
-  queryFn: () => api<{ receipt: Receipt }>(`/api/public/receipts/${id}`).then((r) => r.receipt),
+  queryFn: () => publicApi<{ receipt: Receipt }>(`/api/public/receipts/${id}`).then((r) => r.receipt),
   retry: (n: number, err: unknown) => !(err instanceof ApiError && err.status === 404) && n < 2,
 });
 

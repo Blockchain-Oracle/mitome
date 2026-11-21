@@ -19,10 +19,11 @@ import {
   type FormDocument,
 } from '@mitome/form-schema';
 import type { WirePass } from '@mitome/contract/wire';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, publicApi } from '@/lib/api';
 import type { Engine, Prepared } from './engine';
 import { checker, type SessionInfo } from './checker';
-import { answerForForm } from './local-store';
+import { answerForForm, pendingFor, type SentAnswer } from './local-store';
+import { sendPending } from './send';
 import { problemWith } from './validate';
 import type { ProofStage, PublicForm, Receipt, ReceiptStatus } from './types';
 
@@ -44,13 +45,18 @@ export interface Sending {
   error?: string;
 }
 
-/** Messages to the page embedding this form (embed.js). Answers are never sent. */
+/**
+ * Messages to the page embedding this form (embed.js). They carry nothing about
+ * the person or their answers: no receipt id, no height that grows with what
+ * they typed. `busy` asks embed.js to confirm before closing mid-send.
+ */
 export type HostMessage =
   | { type: 'mitome:ready'; slug: string }
-  | { type: 'mitome:height'; slug: string; height: number }
   | { type: 'mitome:started'; slug: string }
-  | { type: 'mitome:submitted'; slug: string; receiptId: string }
-  | { type: 'mitome:recorded'; slug: string; receiptId: string };
+  | { type: 'mitome:submitted'; slug: string }
+  | { type: 'mitome:recorded'; slug: string }
+  | { type: 'mitome:busy'; slug: string; busy: boolean }
+  | { type: 'mitome:redirect'; slug: string; url: string };
 
 export function postToHost(msg: HostMessage) {
   if (window.parent !== window) window.parent.postMessage(msg, '*');
@@ -103,6 +109,8 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
   const [history, setHistory] = useState<{ id: string; variables: Record<string, number> }[]>([]);
   const [problem, setProblem] = useState<string | undefined>();
   const [blocker, setBlocker] = useState<Blocker | null>(() => (live ? initialBlocker(form) : null));
+  const blockerRef = useRef(blocker);
+  blockerRef.current = blocker;
   const startedAt = useRef<number | null>(null);
   const wake = useRef<(() => void) | null>(null);
   const hidden = useMemo(() => hiddenValues(doc, location.search), [doc]);
@@ -115,23 +123,36 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
       .then((m) => m.openEngine(form))
       .catch((err: unknown) => {
         engineRef.current = null;
-        setEngineError("Couldn't load what this form needs. Check your connection and try again.");
+        if (String((err as Error)?.message).includes('NO_STORAGE')) setBlocker({ kind: 'unsupported' });
+        else setEngineError("Couldn't load what this form needs. Check your connection and try again.");
         throw err;
       });
     return engineRef.current;
   }, [form]);
 
+  const follow = useRef<AbortController | null>(null);
+  useEffect(() => () => follow.current?.abort(), []);
+
   // --- Checks ----------------------------------------------------------------
   const [passed, setPassed] = useState<Set<CheckKind>>(new Set());
+  // The latest passed set, for callbacks made long ago (a passport scan finishing).
+  const passedRef = useRef<Set<CheckKind>>(new Set());
+  const addPassed = useCallback((kinds: CheckKind[]) => {
+    const next = new Set([...passedRef.current, ...kinds]);
+    passedRef.current = next;
+    setPassed(next);
+    return next;
+  }, []);
   const sessionRef = useRef<Promise<SessionInfo> | null>(null);
   const passRef = useRef<WirePass | null>(null);
+  const passRun = useRef<Promise<WirePass | null> | null>(null);
   const [passError, setPassError] = useState<string | undefined>();
 
   const ensureSession = useCallback(() => {
     sessionRef.current ??= getEngine()
       .then((e) => checker.start(form.slug, e.subject))
       .then((s) => {
-        setPassed(new Set(s.passed));
+        addPassed(s.passed);
         return s;
       })
       .catch((err: unknown) => {
@@ -139,7 +160,7 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
         throw err;
       });
     return sessionRef.current;
-  }, [form.slug, getEngine]);
+  }, [form.slug, getEngine, addPassed]);
 
   // --- Proof -----------------------------------------------------------------
   const [proofStage, setProofStage] = useState<ProofStage>('loading');
@@ -155,7 +176,9 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
     else if (reason === 'bad_pass') {
       // The pass no longer fits (the form changed its checks): verify again.
       passRef.current = null;
+      passRun.current = null;
       sessionRef.current = null;
+      passedRef.current = new Set();
       setPassed(new Set());
       setPassError(err.message);
     }
@@ -180,50 +203,86 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
     [getEngine, refuse],
   );
 
+  /**
+   * The pass, then the proof, once every check has passed. One shared run:
+   * a verification step finishing and Submit both wait on the same promise, so
+   * the pass is fetched and the proof started once.
+   */
+  const obtainPass = useCallback(() => {
+    passRun.current ??= (async () => {
+      const session = await ensureSession();
+      const { pass } = await checker.pass(session.sessionId);
+      const engine = await getEngine();
+      // The same person answering from another browser shows up here, before any proving.
+      if (await engine.hasAnswered(pass).catch(() => false)) {
+        setBlocker({ kind: 'answered' });
+        return null;
+      }
+      passRef.current = pass;
+      void startProof(pass).catch(() => undefined);
+      return pass;
+    })().catch((err: unknown) => {
+      passRun.current = null;
+      setPassError(err instanceof Error ? err.message : 'Something went wrong. Try again.');
+      throw err;
+    });
+    return passRun.current;
+  }, [ensureSession, getEngine, startProof]);
+
   /** Called by a verification step once the checker marked checks as passed. */
   const markPassed = useCallback(
     async (kinds: CheckKind[]) => {
-      const now = new Set([...passed, ...kinds]);
-      setPassed(now);
+      const now = addPassed(kinds);
       setPassError(undefined);
       if (!live || !form.checks.every((k) => now.has(k))) return;
-      try {
-        const session = await ensureSession();
-        const { pass } = await checker.pass(session.sessionId);
-        const engine = await getEngine();
-        passRef.current = pass;
-        // The same person answering from another browser shows up here, before any proving.
-        if (await engine.hasAnswered(pass).catch(() => false)) return setBlocker({ kind: 'answered' });
-        void startProof(pass);
-      } catch (err) {
-        setPassError(err instanceof Error ? err.message : 'Something went wrong. Try again.');
-      }
+      await obtainPass().catch(() => undefined);
     },
-    [ensureSession, form.checks, getEngine, live, passed, startProof],
+    [addPassed, form.checks, live, obtainPass],
   );
 
-  // On open: this browser's earlier answer, then the engine and (for open forms) the proof.
+  const retryPass = useCallback(() => {
+    setPassError(undefined);
+    void obtainPass().catch(() => undefined);
+  }, [obtainPass]);
+
+  /** Keeps following an answer sent earlier from this browser (and finishes it if its proof went stale). */
+  const resume = useCallback(
+    (sent: SentAnswer, status: ReceiptStatus) => {
+      if (status !== 'rebuild') return;
+      follow.current = new AbortController();
+      const keep = { answerKey: { secretKey: sent.answerSecretKey, publicKey: sent.answerPublicKey }, pass: sent.pass, nullifier: sent.nullifier };
+      void getEngine()
+        .then((e) => e.follow(sent.receiptId, keep, () => undefined, follow.current!.signal))
+        .catch(() => undefined);
+    },
+    [getEngine],
+  );
+
+  // On open: this browser's own answer first (sent, or saved but never
+  // confirmed), even if the form has filled up since; then the engine and,
+  // for forms without checks, the proof.
   useEffect(() => {
-    if (!live || initialBlocker(form)) return;
+    if (!live) return;
     let cancelled = false;
     void (async () => {
+      const pending = await pendingFor(form.id);
+      if (pending && !cancelled) {
+        const done = await sendPending(form.slug, pending).catch(() => null);
+        if (done && !cancelled) {
+          setBlocker({ kind: 'answered', receiptId: done.receiptId });
+          return resume(done.sent, done.status);
+        }
+      }
       const earlier = await answerForForm(form.id);
       if (earlier) {
-        const r = await api<{ receipt: Receipt }>(`/api/public/receipts/${earlier.receiptId}`).catch(() => null);
+        const r = await publicApi<{ receipt: Receipt }>(`/api/public/receipts/${earlier.receiptId}`).catch(() => null);
         if (!cancelled && r?.receipt.status !== 'rejected') {
           setBlocker({ kind: 'answered', receiptId: earlier.receiptId });
-          // An answer whose proof went stale while this page was closed: finish it now.
-          if (r?.receipt.status === 'rebuild') {
-            follow.current = new AbortController();
-            const keep = { answerKey: { secretKey: earlier.answerSecretKey, publicKey: earlier.answerPublicKey }, pass: earlier.pass };
-            void getEngine()
-              .then((e) => e.follow(earlier.receiptId, keep, () => undefined, follow.current!.signal))
-              .catch(() => undefined);
-          }
+          if (r) resume(earlier, r.receipt.status);
           return;
         }
       }
-      if (cancelled) return;
+      if (cancelled || initialBlocker(form)) return;
       postToHost({ type: 'mitome:ready', slug: form.slug });
       const warm = () => {
         if (cancelled) return;
@@ -237,7 +296,7 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
     return () => {
       cancelled = true;
     };
-  }, [form, getEngine, live, startProof, wakeOnStart]);
+  }, [form, getEngine, live, startProof, wakeOnStart, resume]);
 
   // --- Navigation ------------------------------------------------------------
   const logicState = { answers, hidden: hidden.byId, variables };
@@ -312,9 +371,8 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
 
   // --- Submit ----------------------------------------------------------------
   const [sending, setSending] = useState<Sending | null>(null);
-  const [receipt, setReceipt] = useState<{ id: string; status: ReceiptStatus } | null>(null);
-  const follow = useRef<AbortController | null>(null);
-  useEffect(() => () => follow.current?.abort(), []);
+  const [receipt, setReceipt] = useState<{ id: string; status: ReceiptStatus | 'stuck' } | null>(null);
+  const submitting = useRef(false);
 
   const payloadFor = (endingId: string, visited: string[]): Omit<AnswerPayload, 'version'> => {
     const onPath = new Set(visited);
@@ -341,21 +399,30 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
       setScreen({ kind: 'ending', id: endingId });
       return;
     }
+    // One submit at a time: Enter, an auto-advance and a tap can all land together.
+    if (submitting.current) return;
+    submitting.current = true;
+    const fail = (next: Sending | null) => {
+      submitting.current = false;
+      setSending(next);
+      postToHost({ type: 'mitome:busy', slug: form.slug, busy: false });
+    };
     // Logic can skip a check's block; every check still has to pass first.
     if (form.needsPass && !passRef.current) {
-      const missing = doc.blocks.find((b) => b.type === 'verification' && !passed.has(b.check.kind));
+      const missing = doc.blocks.find((b) => b.type === 'verification' && !passedRef.current.has(b.check.kind));
       if (missing) {
+        submitting.current = false;
         setHistory((h) => [...h, ...(current ? [{ id: current.id, variables }] : [])]);
         goTo(missing.id);
         setProblem('Verify this to send your answer');
         return;
       }
-      if (!passError) {
-        setSending({ stage: 'loading' });
-        await markPassed([]);
-      }
-      if (!passRef.current) return setSending({ stage: 'loading', error: passError ?? 'Your verification needs a moment. Try again.' });
+      setSending({ stage: 'loading' });
+      let message = 'Your verification needs a moment. Try again.';
+      const pass = await obtainPass().catch((err: unknown) => ((message = err instanceof Error ? err.message : message), null));
+      if (!pass) return fail(blockerRef.current ? null : { stage: 'loading', error: message });
     }
+    postToHost({ type: 'mitome:busy', slug: form.slug, busy: true });
     setSending({ stage: proofStage === 'ready' ? 'sending' : proofStage });
     try {
       const { PROOF_FRESH_MS } = await import('./engine');
@@ -370,28 +437,31 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
       setSending(null);
       setDirection(1);
       setScreen({ kind: 'ending', id: endingId });
-      postToHost({ type: 'mitome:submitted', slug: form.slug, receiptId: result.receiptId });
+      postToHost({ type: 'mitome:submitted', slug: form.slug });
+      follow.current?.abort();
       follow.current = new AbortController();
+      const keep = { answerKey: prepared.answerKey, pass: prepared.pass, nullifier: prepared.nullifier.toString() };
       void engine
-        .follow(result.receiptId, { answerKey: prepared.answerKey, pass: prepared.pass }, (status) => {
+        .follow(result.receiptId, keep, (status) => {
           setReceipt({ id: result.receiptId, status });
-          if (status === 'recorded') postToHost({ type: 'mitome:recorded', slug: form.slug, receiptId: result.receiptId });
+          if (status === 'recorded') postToHost({ type: 'mitome:recorded', slug: form.slug });
+          if (status === 'recorded' || status === 'rejected' || status === 'stuck') postToHost({ type: 'mitome:busy', slug: form.slug, busy: false });
         }, follow.current.signal)
         .catch(() => undefined);
     } catch (err) {
-      if (refuse(err)) return setSending(null);
-      if (err instanceof ApiError && err.status === 409) return (setSending(null), setBlocker({ kind: 'answered' }));
-      if (err instanceof ApiError && err.status === 410) return (setSending(null), setBlocker(form.limitReached || err.message.includes('limit') ? { kind: 'full' } : { kind: 'closed' }));
-      setSending({ stage: 'sending', error: err instanceof Error ? err.message : 'Something went wrong. Try again.' });
+      if (refuse(err)) return fail(null);
+      if (err instanceof ApiError && err.status === 409) return (fail(null), setBlocker({ kind: 'answered' }));
+      if (err instanceof ApiError && err.status === 410) return (fail(null), setBlocker(form.limitReached || err.message.includes('limit') ? { kind: 'full' } : { kind: 'closed' }));
+      fail({ stage: 'sending', error: err instanceof Error ? err.message : 'Something went wrong. Try again.' });
     }
   };
 
   /** OK / Enter on the current block: check the answer, then go on (or submit). */
   const next = () => {
-    if (!current || !upcoming) return;
+    if (!current || !upcoming || submitting.current) return;
     const p = problemWith(current, answers[current.id], other[current.id], doc.settings.strings.required, files[current.id]);
     if (p) return setProblem(p);
-    if (current.type === 'verification' && live && !passed.has(current.check.kind)) return setProblem('Verify to continue');
+    if (current.type === 'verification' && live && !passedRef.current.has(current.check.kind)) return setProblem('Verify to continue');
     begin();
     setProblem(undefined);
     if (upcoming.ended) {
@@ -406,10 +476,11 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
 
   /** Single-page layout: check every block on the path, then submit. */
   const submitAll = () => {
+    if (submitting.current) return;
     for (const id of path) {
       const b = doc.blocks.find((x) => x.id === id)!;
       const p = problemWith(b, answers[id], other[id], doc.settings.strings.required, files[id]);
-      if (p || (b.type === 'verification' && live && !passed.has(b.check.kind))) {
+      if (p || (b.type === 'verification' && live && !passedRef.current.has(b.check.kind))) {
         setProblem(p ?? 'Verify to continue');
         setScreen({ kind: 'block', id });
         document.getElementById(`block-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -447,6 +518,7 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
     problem,
     blocker,
     canGoBack: doc.settings.allowBack && history.length > 0 && !sending,
+    busy: !!sending,
     start,
     next,
     back,
@@ -456,10 +528,13 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
     setOther,
     setFile,
     setProblem,
-    checks: { passed, markPassed, ensureSession, passError, needsEngine: getEngine },
+    checks: { passed, markPassed, ensureSession, passError, retryPass, needsEngine: getEngine },
     proofStage,
     sending,
-    retrySend: () => setSending(null),
+    retrySend: () => {
+      submitting.current = false;
+      setSending(null);
+    },
     receipt,
     engineError,
   };

@@ -201,8 +201,9 @@ export const submission = pgTable(
   },
   (t) => [
     index().on(t.formId, t.createdAt),
-    // One recorded answer per person per form (the chain enforces it too).
-    uniqueIndex('submission_recorded_nullifier').on(t.formId, t.nullifier).where(sql`${t.status} = 'recorded'`),
+    // One live answer per person per form (the chain enforces it for recorded
+    // ones); a refused answer frees the nullifier for another try.
+    uniqueIndex('submission_live_nullifier').on(t.formId, t.nullifier).where(sql`${t.status} <> 'rejected'`),
   ],
 );
 
@@ -328,3 +329,22 @@ export const webhookDelivery = pgTable(
   },
   (t) => [index().on(t.status, t.nextAttemptAt)],
 );
+
+// --- Verified domains ------------------------------------------------------------
+
+/**
+ * A workspace proves it controls a domain with a DNS TXT record at
+ * `_mitome.<domain>`; its forms then show "Published by <domain>". The record
+ * is checked again from time to time, and the badge goes when the record does.
+ */
+export const verifiedDomain = pgTable('verified_domain', {
+  organizationId: text()
+    .primaryKey()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  domain: text().notNull(),
+  /** Random; the TXT record must read `mitome-verify=<token>`. */
+  token: text().notNull(),
+  verifiedAt: timestamp({ withTimezone: true }),
+  checkedAt: timestamp({ withTimezone: true }),
+  ...timestamps,
+});

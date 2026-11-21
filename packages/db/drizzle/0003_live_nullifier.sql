@@ -1,0 +1,2 @@
+DROP INDEX "submission_recorded_nullifier";--> statement-breakpoint
+CREATE UNIQUE INDEX "submission_live_nullifier" ON "submission" USING btree ("form_id","nullifier") WHERE "submission"."status" <> 'rejected';

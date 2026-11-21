@@ -9,9 +9,9 @@
 // form is open, the response limit and the rate limits. After the block, it
 // checks the chain's receipt (nullifier -> answer key) against the row, so a
 // stored box is always one the chain vouches for.
-import { and, count, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import { NotAnAnswerError, inspectAnswerTx } from '@mitome/contract/inspect';
-import { equalBytes, fromHex, toHex, verifyAnswer, verifyDeletion } from '@mitome/crypto';
+import { equalBytes, fromHex, toHex, verifyAnswer, verifyDeletion, verifyRebuild } from '@mitome/crypto';
 import { formHasChecks, type FormDocument } from '@mitome/form-schema';
 import { db } from '../db/client.js';
 import { answerFile, form, formVersion, submission } from '../db/schema.js';
@@ -94,23 +94,47 @@ export async function acceptAnswer(slug: string, incoming: IncomingAnswer, ip: s
   }
   const inspected = checkTx(incoming.tx, row, document);
 
+  // One live answer per person per form. The same answer sent again (a retry
+  // after a lost reply) gets its existing receipt back instead of a second row.
+  const [already] = await db
+    .select({ id: submission.id, status: submission.status, answerKey: submission.answerKey })
+    .from(submission)
+    .where(and(eq(submission.formId, row.id), eq(submission.nullifier, incoming.nullifier), ne(submission.status, 'rejected')))
+    .limit(1);
+  if (already) {
+    if (already.answerKey === toHex(incoming.answerKey)) return { receiptId: already.id, status: already.status };
+    fail(409, 'You have already answered this form');
+  }
   const limit = document.settings.responseLimit;
   if (limit !== undefined && (await recordedCount(row.id)) >= limit) fail(410, 'This form has reached its response limit');
-  const [already] = await db
-    .select({ id: submission.id })
-    .from(submission)
-    .where(and(eq(submission.formId, row.id), eq(submission.nullifier, incoming.nullifier), eq(submission.status, 'recorded')))
-    .limit(1);
-  if (already) fail(409, 'You have already answered this form');
   if (!allow(`ip:${ip}`, env.SPONSOR_PER_IP_PER_HOUR, HOUR)) fail(429, 'Too many answers from your network. Try again later.');
   if (!allow(`form:${row.id}`, env.SPONSOR_PER_FORM_PER_MINUTE, MINUTE)) fail(429, 'This form is very busy. Try again in a minute.');
 
   const id = newId('sub');
+  try {
+    await insertAnswer(id, row.id, inspected.circuit, incoming);
+  } catch (err) {
+    // Two copies of one answer racing: the unique index lets one in; the other gets its receipt.
+    if ((err as { code?: string; cause?: { code?: string } })?.code !== '23505' && (err as { cause?: { code?: string } })?.cause?.code !== '23505') throw err;
+    const [winner] = await db
+      .select({ id: submission.id, status: submission.status, answerKey: submission.answerKey })
+      .from(submission)
+      .where(and(eq(submission.formId, row.id), eq(submission.nullifier, incoming.nullifier), ne(submission.status, 'rejected')))
+      .limit(1);
+    if (winner?.answerKey === toHex(incoming.answerKey)) return { receiptId: winner.id, status: winner.status };
+    return fail(409, 'You have already answered this form');
+  }
+  // Paying and sending waits for a block; the person sees "Sent" now and follows the receipt.
+  void send(id, inspected.tx);
+  return { receiptId: id, status: 'sponsoring' as const };
+}
+
+async function insertAnswer(id: string, formId: string, circuit: string, incoming: IncomingAnswer) {
   await db.transaction(async (tx) => {
     await tx.insert(submission).values({
       id,
-      formId: row.id,
-      circuit: inspected.circuit,
+      formId,
+      circuit: circuit as typeof submission.$inferInsert.circuit,
       nullifier: incoming.nullifier,
       answerKey: toHex(incoming.answerKey),
       box: incoming.box,
@@ -121,23 +145,27 @@ export async function acceptAnswer(slug: string, incoming: IncomingAnswer, ip: s
       const attached = await tx
         .update(answerFile)
         .set({ submissionId: id })
-        .where(and(inArray(answerFile.id, fileIds), eq(answerFile.formId, row.id), isNull(answerFile.submissionId)))
+        .where(and(inArray(answerFile.id, fileIds), eq(answerFile.formId, formId), isNull(answerFile.submissionId)))
         .returning({ id: answerFile.id });
       if (attached.length !== fileIds.length) fail(422, 'A file in this answer is missing; upload it again');
     }
   });
-  // Paying and sending waits for a block; the person sees "Sent" now and follows the receipt.
-  void send(id, inspected.tx);
-  return { receiptId: id, status: 'sponsoring' as const };
 }
 
-/** A new proof for an answer whose earlier proof went stale. */
-export async function resubmitAnswer(receiptId: string, tx: Uint8Array) {
+/**
+ * A new proof for an answer whose earlier proof went stale. It must be signed
+ * by the answer's own one-time key, so only the browser that sent the answer
+ * can replace its transaction.
+ */
+export async function resubmitAnswer(receiptId: string, tx: Uint8Array, signature: Uint8Array) {
   const [row] = await db.select().from(submission).where(eq(submission.id, receiptId)).limit(1);
   if (!row) return fail(404, 'No such receipt');
+  const [f] = await db.select().from(form).where(eq(form.id, row.formId)).limit(1);
+  if (!verifyRebuild({ formAddress: fromHex(f!.contractAddress!), answerPublicKey: fromHex(row.answerKey), receiptId, tx, signature })) {
+    return fail(403, 'Only the browser that sent this answer can send a new proof for it');
+  }
   if (row.status !== 'rebuild') return fail(409, `This answer is ${row.status}, not waiting for a new proof`);
   if (row.attempts >= 5) return fail(429, 'This answer was retried too many times');
-  const [f] = await db.select().from(form).where(eq(form.id, row.formId)).limit(1);
   const version = await db.select({ document: formVersion.document }).from(formVersion).where(and(eq(formVersion.formId, row.formId), eq(formVersion.version, f!.publishedVersion!)));
   const inspected = checkTx(tx, f!, version[0]!.document);
   await db.update(submission).set({ status: 'sponsoring', attempts: row.attempts + 1, error: null }).where(eq(submission.id, receiptId));

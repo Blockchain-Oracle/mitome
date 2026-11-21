@@ -16,16 +16,21 @@
 //      shape), the sponsor asks for a new one and the worker makes it, with the
 //      same answer key.
 import type { WirePass } from '@mitome/contract/wire';
-import { fromHex, newAnswerKeyPair, sealAnswer, sealFile, toBase64Url, type AnswerKeyPair } from '@mitome/crypto';
+import { fromHex, newAnswerKeyPair, sealAnswer, sealFile, signRebuild, toBase64Url, type AnswerKeyPair } from '@mitome/crypto';
 import { ANSWER_PAYLOAD_VERSION, type AnswerPayload } from '@mitome/form-schema';
-import { API_URL, ApiError } from '@/lib/api';
-import { rememberAnswer, type SentAnswer } from './local-store';
+import { API_URL, ApiError, publicApi } from '@/lib/api';
+import { savePending, type PendingAnswer } from './local-store';
+import { sendPending } from './send';
 import type { WorkerMessage, WorkerRequest } from './engine.worker';
 import type { PublicForm, Receipt, ReceiptStatus } from './types';
 
 /** Re-prove at Submit when the proof is older than this, well inside its one-hour validity. */
 export const PROOF_FRESH_MS = 45 * 60_000;
 const RECEIPT_POLL_MS = 1_500;
+const MAX_PAUSE_MS = 30_000;
+
+/** A new proof would record a different nullifier: this browser's secret changed. */
+class RebuildRefused extends Error {}
 
 type Refusal = 'answered' | 'paused' | 'not_open' | 'closed' | 'bad_pass';
 const REFUSAL_TEXT: Record<Refusal, string> = {
@@ -52,6 +57,24 @@ export interface Prepared {
   nullifier: bigint;
   pass?: WirePass;
   provedAt: number;
+}
+
+/** Uploads a sealed file (raw bytes, no cookies). */
+async function upload(path: string, bytes: Uint8Array): Promise<{ fileId: string }> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: new Blob([bytes as Uint8Array<ArrayBuffer>]),
+    });
+  } catch {
+    throw new ApiError(0, "Can't reach Mitome. Check your connection and try again.");
+  }
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new ApiError(res.status, String(json['error'] ?? 'Something went wrong'), json);
+  return json as { fileId: string };
 }
 
 export type Engine = Awaited<ReturnType<typeof openEngine>>;
@@ -115,19 +138,7 @@ export async function openEngine(form: PublicForm) {
     return { txHex, answerKey, nullifier: BigInt(nullifier), pass, provedAt: Date.now() };
   }
 
-  async function post<T>(path: string, init: RequestInit): Promise<T> {
-    let res: Response;
-    try {
-      res = await fetch(`${API_URL}${path}`, init);
-    } catch {
-      throw new ApiError(0, "Can't reach Mitome. Check your connection and try again.");
-    }
-    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) throw new ApiError(res.status, String(json['error'] ?? 'Something went wrong'), json);
-    return json as T;
-  }
-
-  /** Seals the answers (and files) to the team's on-chain keys and sends them with the proof. */
+  /** Seals the answers (and files) to the team's on-chain keys, saves them here, then sends them. */
   async function send(prepared: Prepared, payload: Omit<AnswerPayload, 'version'>, files: Map<string, File>): Promise<{ receiptId: string; status: ReceiptStatus }> {
     const recipients = await worker.call<Uint8Array[]>({ op: 'recipients' });
     if (recipients.length === 0) throw new Error('This form has no keys to seal answers to. Tell the form owner.');
@@ -137,68 +148,88 @@ export async function openEngine(form: PublicForm) {
     const fileIds: string[] = [];
     for (const [questionId, file] of files) {
       const sealedFile = sealFile({ name: file.name, type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) }, seal);
-      const { fileId } = await post<{ fileId: string }>(`/api/public/forms/${form.slug}/files`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/octet-stream' },
-        body: new Blob([sealedFile as Uint8Array<ArrayBuffer>]),
-      });
+      const { fileId } = await upload(`/api/public/forms/${form.slug}/files`, sealedFile);
       answers[questionId] = { name: file.name, size: file.size, type: file.type, ref: fileId };
       fileIds.push(fileId);
     }
 
     const sealed = sealAnswer({ ...payload, answers, version: ANSWER_PAYLOAD_VERSION } satisfies AnswerPayload, seal);
-    const result = await post<{ receiptId: string; status: ReceiptStatus }>(`/api/public/forms/${form.slug}/answers`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        tx: toBase64Url(fromHex(prepared.txHex)),
-        nullifier: prepared.nullifier.toString(),
-        answerKey: toBase64Url(prepared.answerKey.publicKey),
-        box: toBase64Url(sealed.box),
-        signature: toBase64Url(sealed.signature),
-        fileIds: fileIds.length ? fileIds : undefined,
-      }),
-    });
-    const sent: SentAnswer = {
-      receiptId: result.receiptId,
+    const pending: PendingAnswer = {
       formId: form.id,
       formSlug: form.slug,
       formTitle: form.document.title,
       contractAddress: form.contractAddress,
       answerSecretKey: prepared.answerKey.secretKey,
       answerPublicKey: prepared.answerKey.publicKey,
+      nullifier: prepared.nullifier.toString(),
       pass: prepared.pass,
-      sentAt: Date.now(),
+      body: {
+        tx: toBase64Url(fromHex(prepared.txHex)),
+        nullifier: prepared.nullifier.toString(),
+        answerKey: toBase64Url(prepared.answerKey.publicKey),
+        box: toBase64Url(sealed.box),
+        signature: toBase64Url(sealed.signature),
+        fileIds: fileIds.length ? fileIds : undefined,
+      },
+      savedAt: Date.now(),
     };
-    await rememberAnswer(sent);
-    return result;
+    // Saved before sending: if the reply is lost or the tab closes, the next
+    // try (or the next visit) sends the same answer and gets its receipt.
+    await savePending(pending);
+    const { receiptId, status } = await sendPending(form.slug, pending);
+    return { receiptId, status };
   }
 
   /**
    * Follows a receipt until it is recorded (or refused). When the sponsor asks
-   * for a new proof, makes one with the same answer key and pass.
+   * for a new proof, makes one with the same answer key and pass, signed with
+   * that key. Only one tab rebuilds a given answer at a time; errors are
+   * retried with a growing pause rather than ending the loop.
    */
-  async function follow(receiptId: string, keep: { answerKey: AnswerKeyPair; pass?: WirePass }, onStatus: (s: ReceiptStatus) => void, signal: AbortSignal) {
+  async function follow(
+    receiptId: string,
+    keep: { answerKey: AnswerKeyPair; pass?: WirePass; nullifier?: string },
+    onStatus: (s: ReceiptStatus | 'stuck') => void,
+    signal: AbortSignal,
+  ) {
     let last: ReceiptStatus | undefined;
+    let pause = RECEIPT_POLL_MS;
     while (!signal.aborted) {
-      const { receipt } = await post<{ receipt: Receipt }>(`/api/public/receipts/${receiptId}`, { method: 'GET', signal }).catch(() => ({ receipt: undefined }));
-      if (receipt && receipt.status !== last) {
-        last = receipt.status;
-        onStatus(receipt.status);
+      try {
+        const { receipt } = await publicApi<{ receipt: Receipt }>(`/api/public/receipts/${receiptId}`, { signal });
+        if (receipt.status !== last) {
+          last = receipt.status;
+          onStatus(receipt.status);
+        }
+        if (receipt.status === 'recorded' || receipt.status === 'rejected') return receipt.status;
+        if (receipt.status === 'rebuild') await rebuildOnce(receiptId, keep);
+        pause = RECEIPT_POLL_MS;
+      } catch (err) {
+        if (signal.aborted) break;
+        if (err instanceof RebuildRefused) {
+          onStatus('stuck');
+          return last;
+        }
+        // 409: another tab already sent the new proof. Anything else: try again later.
+        pause = err instanceof ApiError && err.status === 409 ? RECEIPT_POLL_MS : Math.min(pause * 2, MAX_PAUSE_MS);
       }
-      if (receipt?.status === 'recorded' || receipt?.status === 'rejected') return receipt.status;
-      if (receipt?.status === 'rebuild') {
-        const fresh = await prove(keep.pass, keep.answerKey);
-        await post(`/api/public/receipts/${receiptId}`, {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ tx: toBase64Url(fromHex(fresh.txHex)) }),
-        });
-        continue;
-      }
-      await new Promise((r) => setTimeout(r, RECEIPT_POLL_MS));
+      await new Promise((r) => setTimeout(r, pause));
     }
     return last;
+  }
+
+  async function rebuildOnce(receiptId: string, keep: { answerKey: AnswerKeyPair; pass?: WirePass; nullifier?: string }) {
+    const work = async () => {
+      const fresh = await prove(keep.pass, keep.answerKey);
+      // Same secret, same nullifier: anything else would be a different answer.
+      if (keep.nullifier && fresh.nullifier !== keep.nullifier) throw new RebuildRefused();
+      const tx = fromHex(fresh.txHex);
+      const signature = signRebuild({ formAddress: instance, answerKey: keep.answerKey, receiptId, tx });
+      await publicApi(`/api/public/receipts/${receiptId}`, { method: 'PUT', body: { tx: toBase64Url(tx), signature: toBase64Url(signature) } });
+    };
+    // One tab at a time: the others keep polling and see the result.
+    if (navigator.locks) await navigator.locks.request(`mitome-rebuild:${receiptId}`, { ifAvailable: true }, (lock) => (lock ? work() : undefined));
+    else await work();
   }
 
   return { subject: BigInt(subject), hasAnswered, prepare, send, follow, stop: worker.stop };

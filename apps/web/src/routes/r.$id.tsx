@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckIcon, CopyIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
-import { fromHex, signDeletion, toBase64Url } from '@mitome/crypto';
 import { Button } from '@mitome/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@mitome/ui/components/dialog';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
 import { Spinner } from '@mitome/ui/components/spinner';
 import { cn } from '@mitome/ui/lib/utils';
-import { api, ApiError } from '@/lib/api';
 import { recallAnswer, type SentAnswer } from '@/features/respond/local-store';
+import { deleteMyAnswer } from '@/features/respond/delete';
 import { FormPending, ReceiptMissing, publicFormQuery, receiptQuery } from '@/features/respond/queries';
 import type { Receipt } from '@/features/respond/types';
 
@@ -146,13 +145,11 @@ function DeleteAnswer({ receipt, mine, onDeleted }: { receipt: Receipt; mine: Se
     setBusy(true);
     setError(undefined);
     try {
-      const at = Math.floor(Date.now() / 1000);
-      const signature = signDeletion({ formAddress: fromHex(receipt.form.contractAddress), answerKey: { secretKey: mine.answerSecretKey, publicKey: mine.answerPublicKey }, at });
-      await api(`/api/public/receipts/${receipt.id}`, { method: 'DELETE', body: { at, signature: toBase64Url(signature) } });
+      await deleteMyAnswer(receipt.id, receipt.form.contractAddress);
       setOpen(false);
       onDeleted();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Couldn’t delete it. Try again.');
+      setError(err instanceof Error ? err.message : 'Couldn’t delete it. Try again.');
     } finally {
       setBusy(false);
     }
@@ -208,7 +205,7 @@ function useFinishIfStale(receipt: Receipt | undefined, mine: SentAnswer | undef
       const form = await queryClient.fetchQuery(publicFormQuery(slug));
       const { openEngine } = await import('@/features/respond/engine');
       const engine = await openEngine(form);
-      await engine.follow(id, { answerKey: { secretKey: mine.answerSecretKey, publicKey: mine.answerPublicKey }, pass: mine.pass }, () => {
+      await engine.follow(id, { answerKey: { secretKey: mine.answerSecretKey, publicKey: mine.answerPublicKey }, pass: mine.pass, nullifier: mine.nullifier }, () => {
         void queryClient.invalidateQueries({ queryKey: receiptQuery(id).queryKey });
       }, abort.signal);
       engine.stop();

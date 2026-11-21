@@ -14,6 +14,7 @@ import { MAX_SEALED_FILE_BYTES, publicRoutes } from './routes/public.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { meRoutes } from './routes/me.js';
 import { listRoutes } from './routes/lists.js';
+import { domainRoutes } from './routes/domains.js';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -30,7 +31,9 @@ app.use('/api/*', (c, next) => (c.req.method === 'POST' && /^\/api\/public\/form
 // Better Auth: sign-in links, passkeys, sessions, workspaces and invitations.
 app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
-app.use('/api/*', withSession);
+// People answering forms are never looked up: public routes don't read sessions,
+// so an answer can't be tied to a Mitome account even if a cookie comes along.
+app.use('/api/*', (c, next) => (c.req.path.startsWith('/api/public/') ? next() : withSession(c, next)));
 
 const routes = app
   .basePath('/api')
@@ -39,6 +42,7 @@ const routes = app
   .route('/', formRoutes)
   .route('/', webhookRoutes)
   .route('/', listRoutes)
+  .route('/', domainRoutes)
   .route('/', publicRoutes);
 
 app.get('/health', (c) => c.json({ ok: true }));

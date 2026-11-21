@@ -11,11 +11,12 @@
  *
  * Options (attributes on the same element):
  *   data-mitome-hidden="ref=launch,team=growth"  values for the form's hidden fields
- *   data-mitome-autoresize                       inline only: grow with the form
  *   data-mitome-auto-close="3000"                popup/slider: close N ms after the answer is recorded
  *
- * Events, dispatched on the element and on window (event.detail = { slug, receiptId? }):
+ * Events, dispatched on the element and bubbling to window (event.detail = { slug }):
  *   mitome:ready  mitome:started  mitome:submitted  mitome:recorded  mitome:close
+ * They say what happened, never who answered or what: no receipt ids, and no
+ * auto-resize (a height that follows the answers would describe them).
  * Or from script: Mitome.open(slug, { mode: 'popup' | 'slider' }), Mitome.close(),
  *   Mitome.on('submitted', fn).
  */
@@ -161,6 +162,8 @@
 
   function closeForm() {
     if (!open) return;
+    // Mid-send, closing could leave the answer unfinished: ask first.
+    if (open.iframe.__mitomeBusy && !window.confirm('Your answer is still being recorded. Close the form anyway?')) return;
     var o = open;
     open = null;
     o.overlay.classList.remove('mitome-in');
@@ -192,13 +195,20 @@
     if (!source) return;
     var name = e.data.type.slice(7);
     var host = open && open.iframe === source ? open.el : source.parentElement;
-    if (name === 'height') {
-      if (host && host.hasAttribute && host.hasAttribute('data-mitome-autoresize')) host.style.height = Math.max(200, Number(e.data.height) || 0) + 'px';
+    if (name === 'busy') {
+      source.__mitomeBusy = !!e.data.busy;
       return;
     }
-    var detail = { slug: e.data.slug };
-    if (e.data.receiptId) detail.receiptId = e.data.receiptId;
-    emit(name, detail, host);
+    if (name === 'redirect') {
+      // The form's redirect ending: web links only.
+      try {
+        var target = new URL(String(e.data.url));
+        if (target.protocol === 'https:' || target.protocol === 'http:') location.assign(target.href);
+      } catch (err) {}
+      return;
+    }
+    if (['ready', 'started', 'submitted', 'recorded'].indexOf(name) === -1) return;
+    emit(name, { slug: e.data.slug }, host);
     // Only once Midnight has the answer: until then the form may need to finish it.
     if (name === 'recorded' && open && open.iframe === source && open.autoClose > 0) setTimeout(closeForm, open.autoClose);
   });

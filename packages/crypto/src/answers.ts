@@ -21,6 +21,7 @@ import { open, seal } from './sealed-box.js';
 const ANSWER_INFO = 'mitome:answer:v1';
 const SIGNATURE_DOMAIN = utf8.encode('mitome:answer-signature:v1');
 const DELETION_DOMAIN = utf8.encode('mitome:answer-deletion:v1');
+const REBUILD_DOMAIN = utf8.encode('mitome:answer-rebuild:v1');
 /** Plaintexts are padded to a multiple of this, so stored size hides answer length. */
 export const PAD_TO = 256;
 /** How long a signed deletion request stays valid. */
@@ -142,6 +143,28 @@ export function verifyDeletion(opts: { formAddress: Uint8Array; answerPublicKey:
   if (Math.abs(now - opts.at) > DELETION_WINDOW_SECONDS) return false;
   try {
     return ed25519.verify(opts.signature, deletionMessage(opts.formAddress, opts.answerPublicKey, opts.at), opts.answerPublicKey);
+  } catch {
+    return false;
+  }
+}
+
+// --- Rebuilt proofs ------------------------------------------------------------
+
+const rebuildMessage = (formAddress: Uint8Array, answerPublicKey: Uint8Array, receiptId: string, tx: Uint8Array) =>
+  concat(REBUILD_DOMAIN, bytes32('formAddress', formAddress), bytes32('answerPublicKey', answerPublicKey), sha256(utf8.encode(receiptId)), sha256(tx));
+
+/**
+ * A new proof for an answer whose first proof went stale, signed with the same
+ * answer key. Only the browser that sent the answer holds that key, so a
+ * receipt id alone can't be used to swap in someone else's transaction.
+ */
+export function signRebuild(opts: { formAddress: Uint8Array; answerKey: AnswerKeyPair; receiptId: string; tx: Uint8Array }): Uint8Array {
+  return ed25519.sign(rebuildMessage(opts.formAddress, opts.answerKey.publicKey, opts.receiptId, opts.tx), opts.answerKey.secretKey);
+}
+
+export function verifyRebuild(opts: { formAddress: Uint8Array; answerPublicKey: Uint8Array; receiptId: string; tx: Uint8Array; signature: Uint8Array }): boolean {
+  try {
+    return ed25519.verify(opts.signature, rebuildMessage(opts.formAddress, opts.answerPublicKey, opts.receiptId, opts.tx), opts.answerPublicKey);
   } catch {
     return false;
   }

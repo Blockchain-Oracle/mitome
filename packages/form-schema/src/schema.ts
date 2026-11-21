@@ -7,6 +7,11 @@ import { z } from 'zod';
 import { FORM_DOCUMENT_VERSION, LIMITS } from './constants.js';
 
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,40}$/, "Not a valid id");
+/**
+ * Links in a form: http(s) only. A redirect ending runs in the person's browser
+ * on Mitome's origin, so a javascript: or data: URL there would be an attack.
+ */
+export const webUrl = z.url({ protocol: /^https?$/, error: 'Use a web address starting with https://' });
 const text = (max: number) => z.string().trim().max(max);
 const optionalText = (max: number) => text(max).optional();
 
@@ -18,7 +23,7 @@ const questionBase = {
   description: optionalText(LIMITS.descriptionLength),
   required: z.boolean().default(false),
   /** Optional image or video shown with the question. */
-  mediaUrl: z.url().optional(),
+  mediaUrl: webUrl.optional(),
 };
 
 const choice = z.object({ id, label: text(LIMITS.choiceLabelLength).min(1) });
@@ -150,7 +155,7 @@ export const WelcomeSchema = z.object({
 
 export const EndingSchema = z.discriminatedUnion('type', [
   z.object({ id, type: z.literal('thank_you'), title: text(LIMITS.questionTitleLength).min(1), description: optionalText(LIMITS.descriptionLength) }),
-  z.object({ id, type: z.literal('redirect'), url: z.url() }),
+  z.object({ id, type: z.literal('redirect'), url: webUrl }),
 ]);
 export type Ending = z.infer<typeof EndingSchema>;
 
@@ -241,8 +246,8 @@ export const ThemeSchema = z.object({
     .object({ background: hexColor, text: hexColor, accent: hexColor, buttonText: hexColor })
     .default({ background: '#ffffff', text: '#171717', accent: '#171717', buttonText: '#ffffff' }),
   font: z.string().max(60).default('Geist'),
-  logoUrl: z.url().optional(),
-  backgroundImageUrl: z.url().optional(),
+  logoUrl: webUrl.optional(),
+  backgroundImageUrl: webUrl.optional(),
   radius: z.enum(['none', 'small', 'medium', 'large', 'full']).default('medium'),
 });
 export type Theme = z.infer<typeof ThemeSchema>;

@@ -133,3 +133,14 @@ describe('logic', () => {
     expect(pathFor(doc, { answers: { q_role: 'dev', q_nps: 1 }, hidden: {} })).toEqual(['q_role', 'q_lang', 'q_nps']);
   });
 });
+
+describe('links in a form', () => {
+  it('accept only http(s): a javascript: redirect would run on Mitome’s origin', () => {
+    const base = emptyForm('Links');
+    const withEnding = (url: string) => FormDocumentSchema.safeParse({ ...base, endings: [{ id: 'e1', type: 'redirect', url }] }).success;
+    expect(withEnding('https://example.com/thanks')).toBe(true);
+    expect(withEnding('javascript:alert(document.domain)')).toBe(false);
+    expect(withEnding('data:text/html,<script>alert(1)</script>')).toBe(false);
+    expect(FormDocumentSchema.safeParse({ ...base, theme: { ...base.theme, logoUrl: 'javascript:void(0)' } }).success).toBe(false);
+  });
+});

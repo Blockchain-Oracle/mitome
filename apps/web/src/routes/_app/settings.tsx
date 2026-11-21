@@ -3,6 +3,7 @@ import { cn } from '@mitome/ui/lib/utils';
 import { useTheme, type ThemeChoice } from '@mitome/ui/hooks/use-theme';
 import { Page, PageHeader, Section } from '@/components/page';
 import { THEME_OPTIONS } from '@/components/shell/theme-menu';
+import { DomainSection } from '@/features/account/domain-section';
 
 export const Route = createFileRoute('/_app/settings')({
   staticData: { title: 'Settings' },
@@ -15,6 +16,9 @@ function SettingsPage() {
       <PageHeader title="Settings" />
       <Section title="Appearance" description="How Mitome looks on this device. Your forms use their own theme.">
         <ThemePicker />
+      </Section>
+      <Section title="Verified domain" description="Prove your workspace owns a domain, and your forms show “Published by” it. People answering see who runs the form.">
+        <DomainSection />
       </Section>
     </Page>
   );

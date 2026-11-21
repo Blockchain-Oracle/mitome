@@ -118,7 +118,7 @@ export function VerificationStep({ block, r, active }: { block: VerificationBloc
       {done ? (
         <div className="space-y-3">
           <Verified label={passportDoneEarlier ? 'Verified with your passport scan' : 'Verified'} />
-          {r.checks.passError && <Problem>{r.checks.passError}</Problem>}
+          {r.checks.passError && <Problem onRetry={r.checks.retryPass}>{r.checks.passError}</Problem>}
         </div>
       ) : preview ? (
         <div className="space-y-2">
@@ -134,7 +134,7 @@ export function VerificationStep({ block, r, active }: { block: VerificationBloc
       ) : (
         <PassportStep r={r} active={active} />
       )}
-      {!done && r.checks.passError && <Problem>{r.checks.passError}</Problem>}
+      {!done && r.checks.passError && <Problem onRetry={r.checks.retryPass}>{r.checks.passError}</Problem>}
     </div>
   );
 }

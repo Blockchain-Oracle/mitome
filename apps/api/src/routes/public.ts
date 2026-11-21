@@ -12,6 +12,7 @@ import { LIMITS, checksOf, formHasChecks, needsPassport } from '@mitome/form-sch
 import { base64url, fieldText } from '../lib/encoding.js';
 import { fail, type AppEnv } from '../lib/http.js';
 import { acceptAnswer, deleteAnswer, publishedForm, receipt, recordedCount, resubmitAnswer, storeFile } from '../services/answers.js';
+import { ownerBadge } from '../services/domains.js';
 
 const MAX_TX_BYTES = 64 * 1024;
 const MAX_BOX_BYTES = 256 * 1024;
@@ -29,7 +30,8 @@ export const publicRoutes = new Hono<AppEnv>()
     const { row, document } = await publishedForm(c.req.param('slug'));
     const limit = document.settings.responseLimit;
     const limitReached = limit !== undefined && row.status === 'live' && (await recordedCount(row.id)) >= limit;
-    const etag = `"${row.id}.${row.publishedVersion}.${row.status}.${limitReached ? 1 : 0}"`;
+    const owner = await ownerBadge(row.organizationId);
+    const etag = `"${row.id}.${row.publishedVersion}.${row.status}.${limitReached ? 1 : 0}.${owner?.domain ?? ''}"`;
     if (c.req.header('if-none-match') === etag) return c.body(null, 304);
     c.header('etag', etag);
     c.header('cache-control', 'public, max-age=0, must-revalidate');
@@ -47,6 +49,8 @@ export const publicRoutes = new Hono<AppEnv>()
         needsPass: formHasChecks(document),
         needsPassport: needsPassport(document),
         limitReached,
+        /** The workspace's verified domain, if any: "Published by acme.xyz". */
+        owner,
       },
     });
   })
@@ -76,9 +80,10 @@ export const publicRoutes = new Hono<AppEnv>()
     return c.json(await storeFile(c.req.param('slug'), bytes, clientIp(c)), 201);
   })
   .get('/public/receipts/:id', async (c) => c.json({ receipt: await receipt(c.req.param('id')) }))
-  .put('/public/receipts/:id', zValidator('json', z.object({ tx: base64url(MAX_TX_BYTES) })), async (c) =>
-    c.json(await resubmitAnswer(c.req.param('id'), c.req.valid('json').tx), 202),
-  )
+  .put('/public/receipts/:id', zValidator('json', z.object({ tx: base64url(MAX_TX_BYTES), signature: base64url(64) })), async (c) => {
+    const { tx, signature } = c.req.valid('json');
+    return c.json(await resubmitAnswer(c.req.param('id'), tx, signature), 202);
+  })
   .delete('/public/receipts/:id', zValidator('json', z.object({ at: z.number().int(), signature: base64url(64) })), async (c) => {
     const { at, signature } = c.req.valid('json');
     await deleteAnswer(c.req.param('id'), at, signature);

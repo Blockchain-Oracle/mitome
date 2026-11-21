@@ -18,8 +18,10 @@ import {
   sealVault,
   sealWorkspaceSecret,
   signDeletion,
+  signRebuild,
   verifyAnswer,
   verifyDeletion,
+  verifyRebuild,
   keyFingerprint,
   sealFile,
   openFile,
@@ -134,5 +136,18 @@ describe('recovery key and vault', () => {
     expect(openWorkspaceSecret(box, b.secretKey, 'ws_1')).toEqual(secret);
     expect(() => openWorkspaceSecret(box, c.secretKey, 'ws_1')).toThrow();
     expect(() => openWorkspaceSecret(box, a.secretKey, 'ws_2')).toThrow();
+  });
+});
+
+describe('rebuilt proofs', () => {
+  it('only the answer key can replace a stale proof, for that receipt and that transaction', () => {
+    const formAddress = new Uint8Array(32).fill(7);
+    const answerKey = newAnswerKeyPair();
+    const tx = new Uint8Array([1, 2, 3]);
+    const signature = signRebuild({ formAddress, answerKey, receiptId: 'sub_a', tx });
+    expect(verifyRebuild({ formAddress, answerPublicKey: answerKey.publicKey, receiptId: 'sub_a', tx, signature })).toBe(true);
+    expect(verifyRebuild({ formAddress, answerPublicKey: answerKey.publicKey, receiptId: 'sub_b', tx, signature })).toBe(false);
+    expect(verifyRebuild({ formAddress, answerPublicKey: answerKey.publicKey, receiptId: 'sub_a', tx: new Uint8Array([1, 2, 4]), signature })).toBe(false);
+    expect(verifyRebuild({ formAddress, answerPublicKey: newAnswerKeyPair().publicKey, receiptId: 'sub_a', tx, signature })).toBe(false);
   });
 });

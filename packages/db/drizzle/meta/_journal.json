@@ -22,6 +22,20 @@
       "when": 1795214690207,
       "tag": "0002_checker",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795220064188,
+      "tag": "0003_live_nullifier",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795220570669,
+      "tag": "0004_verified_domain",
+      "breakpoints": true
     }
   ]
 }

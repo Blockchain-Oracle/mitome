@@ -18,6 +18,8 @@ export interface PublicForm {
   needsPass: boolean;
   needsPassport: boolean;
   limitReached: boolean;
+  /** The workspace's verified domain, if any. */
+  owner?: { domain: string; verifiedAt: string } | null;
 }
 
 export type ReceiptStatus = 'sponsoring' | 'submitted' | 'recorded' | 'rebuild' | 'rejected';

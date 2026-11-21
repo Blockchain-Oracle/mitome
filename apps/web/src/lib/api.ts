@@ -19,12 +19,23 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+type RequestInit_ = { method?: string; body?: unknown; signal?: AbortSignal };
+
+/** The owner app's calls: they carry the signed-in session. */
+export const api = <T>(path: string, init: RequestInit_ = {}) => request<T>(path, init, 'include');
+
+/**
+ * Calls from people answering forms (`/api/public/*`): never with cookies, so an
+ * answer, a receipt or a deletion can't be tied to a Mitome account.
+ */
+export const publicApi = <T>(path: string, init: RequestInit_ = {}) => request<T>(path, init, 'omit');
+
+async function request<T>(path: string, init: RequestInit_, credentials: RequestCredentials): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-      credentials: 'include',
+      credentials,
       headers: init.body === undefined ? undefined : { 'content-type': 'application/json' },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: init.signal,
