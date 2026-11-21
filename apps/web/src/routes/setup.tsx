@@ -10,13 +10,17 @@ import { meQuery, refreshMe } from '@/features/account/queries';
 import { createKeys, createWorkspaceKey, saveKeys, type NewKeys } from '@/features/keys/setup';
 import { setUnlockedKeys } from '@/features/keys/unlocked';
 
+/** Where to continue after setting up keys (an invitation, say); local paths only. */
+const localPath = (v: unknown) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : undefined);
+
 export const Route = createFileRoute('/setup')({
-  beforeLoad: async ({ context }) => {
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({ redirect: localPath(s['redirect']) }),
+  beforeLoad: async ({ context, search }) => {
     const me = await context.queryClient.ensureQueryData(meQuery);
     if (!me) throw redirect({ to: '/sign-in', search: { redirect: '/setup' } });
     if (me.setup.vault) {
       const { unlockedKeys } = await import('@/features/keys/unlocked');
-      throw redirect({ to: (await unlockedKeys(me.user.id)) ? '/forms' : '/unlock' });
+      throw redirect({ to: (await unlockedKeys(me.user.id)) ? (search.redirect ?? '/forms') : '/unlock' });
     }
     return { me };
   },
@@ -32,6 +36,7 @@ export const Route = createFileRoute('/setup')({
 function Setup() {
   const { me } = Route.useRouteContext();
   const navigate = useNavigate();
+  const { redirect: next } = Route.useSearch();
   const queryClient = useQueryClient();
   const [keys, setKeys] = useState<NewKeys | null>(null);
   const [saved, setSaved] = useState(false);
@@ -70,7 +75,7 @@ function Setup() {
         await createWorkspaceKey(workspace.id, me.user.id, keys.contents);
       }
       await refreshMe(queryClient);
-      await navigate({ to: '/forms' });
+      await navigate({ to: next ?? '/forms' });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Setting up your keys failed. Try again.');
       setBusy(false);

@@ -5,6 +5,7 @@ import { Page, PageHeader, Section } from '@/components/page';
 import { THEME_OPTIONS } from '@/components/shell/theme-menu';
 import { DomainSection } from '@/features/account/domain-section';
 import { WebhooksSection } from '@/features/account/webhooks-section';
+import { TeamSection } from '@/features/account/team-section';
 
 export const Route = createFileRoute('/_app/settings')({
   staticData: { title: 'Settings' },
@@ -17,6 +18,9 @@ function SettingsPage() {
       <PageHeader title="Settings" />
       <Section title="Appearance" description="How Mitome looks on this device. Your forms use their own theme.">
         <ThemePicker />
+      </Section>
+      <Section title="Team" description="Everyone here can build forms and read their answers. Each person’s own key opens answers; Mitome can’t.">
+        <TeamSection />
       </Section>
       <Section title="Verified domain" description="Prove your workspace owns a domain, and your forms show “Published by” it. People answering see who runs the form.">
         <DomainSection />

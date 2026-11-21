@@ -19,6 +19,7 @@ import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
 import { Route as EmbedSlugRouteImport } from './routes/embed.$slug'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
+import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as RIdRouteImport } from './routes/r.$id'
 import { Route as AppFormsIndexRouteImport } from './routes/_app/forms.index'
 import { Route as AppFormsFormIdRouteImport } from './routes/_app/forms.$formId'
@@ -72,6 +73,11 @@ const FSlugRoute = FSlugRouteImport.update({
   path: '/f/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InviteIdRoute = InviteIdRouteImport.update({
+  id: '/invite/$id',
+  path: '/invite/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RIdRoute = RIdRouteImport.update({
   id: '/r/$id',
   path: '/r/$id',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/templates': typeof AppTemplatesRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
+  '/invite/$id': typeof InviteIdRoute
   '/r/$id': typeof RIdRoute
   '/forms/$formId': typeof AppFormsFormIdRoute
   '/forms/': typeof AppFormsIndexRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/templates': typeof AppTemplatesRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
+  '/invite/$id': typeof InviteIdRoute
   '/r/$id': typeof RIdRoute
   '/forms/$formId': typeof AppFormsFormIdRoute
   '/forms': typeof AppFormsIndexRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/_app/templates': typeof AppTemplatesRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
+  '/invite/$id': typeof InviteIdRoute
   '/r/$id': typeof RIdRoute
   '/_app/forms/$formId': typeof AppFormsFormIdRoute
   '/_app/forms/': typeof AppFormsIndexRoute
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/templates'
     | '/embed/$slug'
     | '/f/$slug'
+    | '/invite/$id'
     | '/r/$id'
     | '/forms/$formId'
     | '/forms/'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/templates'
     | '/embed/$slug'
     | '/f/$slug'
+    | '/invite/$id'
     | '/r/$id'
     | '/forms/$formId'
     | '/forms'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/_app/templates'
     | '/embed/$slug'
     | '/f/$slug'
+    | '/invite/$id'
     | '/r/$id'
     | '/_app/forms/$formId'
     | '/_app/forms/'
@@ -187,6 +199,7 @@ export interface RootRouteChildren {
   UnlockRoute: typeof UnlockRoute
   EmbedSlugRoute: typeof EmbedSlugRoute
   FSlugRoute: typeof FSlugRoute
+  InviteIdRoute: typeof InviteIdRoute
   RIdRoute: typeof RIdRoute
 }
 
@@ -262,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invite/$id': {
+      id: '/invite/$id'
+      path: '/invite/$id'
+      fullPath: '/invite/$id'
+      preLoaderRoute: typeof InviteIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/r/$id': {
       id: '/r/$id'
       path: '/r/$id'
@@ -311,6 +331,7 @@ const rootRouteChildren: RootRouteChildren = {
   UnlockRoute: UnlockRoute,
   EmbedSlugRoute: EmbedSlugRoute,
   FSlugRoute: FSlugRoute,
+  InviteIdRoute: InviteIdRoute,
   RIdRoute: RIdRoute,
 }
 export const routeTree = rootRouteImport

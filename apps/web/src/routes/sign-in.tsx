@@ -59,7 +59,8 @@ function SignIn() {
     const { error: failed } = await authClient.signIn.magicLink({
       email,
       callbackURL: `${origin}${next ?? '/forms'}`,
-      newUserCallbackURL: `${origin}/setup`,
+      // Someone new sets up their keys first, then carries on (to an invitation, say).
+      newUserCallbackURL: `${origin}/setup${next ? `?redirect=${encodeURIComponent(next)}` : ''}`,
       errorCallbackURL: `${origin}/sign-in`,
     });
     if (failed) {
