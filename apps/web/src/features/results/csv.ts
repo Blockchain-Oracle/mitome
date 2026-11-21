@@ -12,7 +12,7 @@ function cell(value: string): string {
 
 export function toCsv(doc: FormDocument, responses: Response[]): string {
   const questions = questionsOf(doc);
-  const header = ['Receipt', 'Sent at', 'Recorded on Midnight', 'Integrity', ...questions.map((q) => q.title), ...doc.hiddenFields.map((h) => h.name), 'Seconds to answer'];
+  const header = ['Receipt', 'Sent at', 'Recorded on Midnight', 'Integrity', ...questions.map((q) => q.title), ...doc.hiddenFields.map((h) => h.name), ...doc.variables.map((v) => v.name), 'Seconds to answer'];
   const lines = responses.map((r) => {
     const p = r.payload;
     return [
@@ -22,6 +22,7 @@ export function toCsv(doc: FormDocument, responses: Response[]): string {
       r.integrity,
       ...questions.map((q) => (p ? answerText(q, p.answers[q.id], p.other[q.id]) : '')),
       ...doc.hiddenFields.map((h) => p?.hidden[h.name] ?? ''),
+      ...doc.variables.map((v) => p?.variables[v.name]?.toString() ?? ''),
       p?.seconds?.toString() ?? '',
     ];
   });

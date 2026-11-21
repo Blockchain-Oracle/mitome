@@ -93,12 +93,18 @@ export function ResponseSheet({ doc, formId, contractAddress, secretKey, respons
                     </div>
                   );
                 })}
-              {p && (Object.keys(p.hidden).length > 0 || p.seconds !== undefined) && (
+              {p && (Object.keys(p.hidden).length > 0 || Object.keys(p.variables).length > 0 || p.seconds !== undefined) && (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
                   {Object.entries(p.hidden).map(([k, v]) => (
-                    <div key={k} className="contents">
+                    <div key={`hidden-${k}`} className="contents">
                       <dt className="text-muted-foreground">{k}</dt>
                       <dd className="font-mono text-xs">{v}</dd>
+                    </div>
+                  ))}
+                  {Object.entries(p.variables).map(([k, v]) => (
+                    <div key={`variable-${k}`} className="contents">
+                      <dt className="text-muted-foreground">{k}</dt>
+                      <dd className="tabular-nums">{Number.isInteger(v) ? v : v.toFixed(2)}</dd>
                     </div>
                   ))}
                   {p.seconds !== undefined && (
