@@ -18,9 +18,9 @@ export function PageHeader({ title, description, actions }: { title: string; des
   );
 }
 
-export function Section({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+export function Section({ title, description, children, id }: { title: string; description?: ReactNode; children: ReactNode; id?: string }) {
   return (
-    <section className="grid gap-6 border-t py-8 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <section id={id} className="grid scroll-mt-16 gap-6 border-t py-8 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <div className="space-y-1">
         <h2 className="text-[15px] font-medium">{title}</h2>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}

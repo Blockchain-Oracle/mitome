@@ -256,7 +256,7 @@ function ListPicker({ kind, value, onChange }: { kind: ListKind; value?: { listI
       {mine.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No {kind} lists yet.{' '}
-          <Link to="/settings" className="text-foreground underline underline-offset-4">
+          <Link to="/settings" hash="lists" className="text-foreground underline underline-offset-4">
             Upload one
           </Link>
         </p>
