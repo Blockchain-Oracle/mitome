@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <style>
+    .ink { fill: #171717 } .cut { stroke: #ffffff }
+    @media (prefers-color-scheme: dark) { .ink { fill: #ededed } .cut { stroke: #0a0a0a } }
+  </style>
+  <circle class="ink" cx="12" cy="12" r="11" />
+  <circle class="cut" cx="12" cy="12" r="8.25" stroke-width="1.5" />
+  <path class="cut" d="M8.25 12.25 10.75 14.75 15.75 9.25" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

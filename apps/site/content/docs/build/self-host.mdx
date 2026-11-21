@@ -1,0 +1,112 @@
+---
+title: "Run it yourself"
+description: "Run all of Mitome on your machine against a local Midnight network, then point it at Preview."
+icon: Server
+---
+
+Mitome is open source under Apache-2.0. Everything below runs on one machine with Docker.
+
+## You need
+
+- Node 22 and npm 11 (the repo pins npm `11.21.0`)
+- Docker
+- The Compact compiler 0.36.1, to compile the contract
+
+## Start it
+
+<Steps>
+<Step>
+
+**Install** from the repository root.
+
+```bash
+npm ci
+```
+
+</Step>
+<Step>
+
+**Start the local Midnight network** (node, indexer, proof server 9.0.2) and Postgres.
+
+```bash
+npm run env:up -w @mitome/contract
+docker compose -f infra/compose.yml up -d --wait
+```
+
+</Step>
+<Step>
+
+**Compile the contract.**
+
+```bash
+npm run compile -w @mitome/contract
+```
+
+</Step>
+<Step>
+
+**Make the development secrets**: the session secret and the checker's key pair, written to git-ignored env files.
+
+```bash
+npm run setup:dev -w @mitome/api
+```
+
+</Step>
+<Step>
+
+**Run the three apps**, each in its own terminal.
+
+```bash
+npm run dev -w @mitome/api
+```
+
+```bash
+npm run dev -w @mitome/verify
+```
+
+```bash
+npm run dev -w @mitome/web
+```
+
+Open the web app (it prints its address), sign in with any email: without a Resend key, sign-in links and email codes are written to the `.mail/` folder at the repository root.
+
+</Step>
+</Steps>
+
+The API migrates the database when it starts. On the local network the sponsor wallet is funded from the network's genesis, so publishing and answering work at once.
+
+## Check it end to end
+
+```bash
+npm run e2e -w @mitome/api
+npm run test:sim -w @mitome/contract
+```
+
+The first runs the whole flow against your local stack: sign in, keys, publish a checked form, a walletless answer recorded and matched to its receipt, pause, a refused second answer, delete, a signed webhook. The second runs the contract's 32 simulator tests.
+
+## Settings
+
+| App | Variable | What |
+|---|---|---|
+| API, checker | `DATABASE_URL` | Postgres (local default `postgres://mitome:mitome@127.0.0.1:5433/mitome`) |
+| API, checker | `APP_ORIGINS` | Where the web app runs |
+| API | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` | The API's address; the session secret (32+ characters) |
+| API | `PASSKEY_RP_ID` | Your domain, for passkeys |
+| API | `MIDNIGHT_NETWORK` | `local`, `preview` or `preprod` (the web app knows local and Preview) |
+| API | `MIDNIGHT_<NETWORK>_SPONSOR_SEED` | The wallet that pays fees (in `.env.<network>`) |
+| API | `MIDNIGHT_PROOF_SERVER` | For deploys and owner actions (default `http://127.0.0.1:6300`) |
+| API | `CHECKER_VERIFYING_KEY` | The checker's public key, sealed into forms with checks |
+| API | `SPONSOR_PER_IP_PER_HOUR`, `SPONSOR_PER_FORM_PER_MINUTE` | Answer rate limits (30, 60) |
+| API, checker | `TRUST_PROXY_HOPS` | How many proxies to trust in `X-Forwarded-For` (1 behind one reverse proxy) |
+| API, checker | `RESEND_API_KEY`, `EMAIL_FROM` | Sending email |
+| Checker | `MITOME_CHECKER_SIGNING_KEY` | Signs passes |
+| Checker | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (and `DISCORD_…`, `X_…`), `PUBLIC_URL` | Account checks; callbacks go to `PUBLIC_URL` |
+| Checker | `ETHEREUM_RPC_URLS`, `BASE_RPC_URLS` | Token balances (public nodes by default) |
+| Checker | `ZKPASSPORT_DOMAIN` | The domain ZKPassport shows people |
+| Web | `VITE_API_URL`, `VITE_CHECKER_URL`, `VITE_DOCS_URL` | Where the API, the checker and these docs are |
+
+## On Preview
+
+Not yet run end to end: Mitome runs on a local network today.
+
+Set `MIDNIGHT_NETWORK=preview` and run `npm run sponsor:wallet -w @mitome/contract`. The first run makes the sponsor wallet's seed (kept in the git-ignored `.env.preview`) and prints its address; send it tNIGHT from the [Preview faucet](https://faucet.preview.midnight.network/). The script registers that NIGHT to generate DUST and waits until there's DUST to spend: that's what pays for publishing and answers.

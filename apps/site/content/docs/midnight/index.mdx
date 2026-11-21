@@ -1,0 +1,65 @@
+---
+title: "Why Midnight"
+description: "Each form is its own Midnight contract. People prove they may answer, once, with a zero-knowledge proof made in their own browser, and pay nothing."
+icon: MoonStar
+---
+
+[Midnight](https://midnight.network) is a blockchain built for privacy: its contracts take private inputs that are proven with zero-knowledge proofs and never published. Mitome uses it for the one thing a form tool can't do on its own server: make "this person passed the checks, and answered once" true for everyone, without the form's team or anyone on Midnight learning who they are.
+
+## What's on Midnight
+
+<Layers
+  label="What lives where. Only the middle row is on chain, and none of it says who answered or what they wrote."
+  rows={[
+    { name: "Person's browser", parts: ["their secret key", "their pass", "the zero-knowledge proof", "answers, sealed"] },
+    { name: "On Midnight", accent: true, parts: ["the form's rules hash", "open and close times", "paused or closed", "team encryption keys", "receipts: nullifier → one-time key", "answer count"] },
+    { name: "Mitome", parts: ["sealed answers and files", "the form's wording", "your workspace"] },
+  ]}
+/>
+
+- **One contract per form.** Publishing deploys it with the form's checks (as a hash), its open and close times, your workspace's key and your own encryption key. Teammates' keys are added afterwards, with signed actions, from Settings → Team. [The form contract](/docs/midnight/contract).
+- **An answer is a call to it**, proven in the person's browser. The contract checks the pass from Mitome's checker inside the proof, that the form is open, and that this person hasn't answered; then it records a receipt. [Proofs in the browser](/docs/midnight/proofs).
+- **The receipt says nothing about the person.** It's a nullifier, a number made from their secret (or, on a form with checks, from a seed Mitome's checker derives from their verified identity) for this form only, and a one-time key that signs their sealed answer. [One answer per person](/docs/midnight/one-answer).
+- **Pause, close and who can read** are changed by actions the workspace signs; the contract checks the signature.
+
+## One answer, start to finish
+
+<Diagram name="answer" alt="Sequence of one answer: checks and a pass from the checker, a proof made in the person's browser, the sealed answer sent to Mitome, the DUST fee added and the receipt recorded on Midnight, then the owner's browser verifying it" caption="The proof and the sealing happen in the person's browser. Only the check itself (here, the email address) goes to Mitome's checker." />
+
+## Why it matters
+
+| Without Midnight | With it |
+|---|---|
+| You trust the form tool that each answer passed the checks | The contract only records answers whose proof includes a valid pass for this form's rules |
+| You trust it to stop double answers | The contract refuses a second receipt with the same nullifier |
+| You trust it not to edit or quietly drop answers | Your browser checks every stored answer against its on-chain receipt |
+| Closing a form is a setting on someone's server | A paused or closed contract refuses answers, whatever any server does |
+
+## No wallet to answer
+
+People answering have no wallet, no tokens and no fees. Their browser makes throwaway keys, builds and proves the call, and seals it so it can't be changed; Mitome adds the network fee (DUST) and submits it. Mitome can only pay for it: it can't change what was proven. Mitome only pays for calls that answer one of its own forms. [How](/docs/midnight/proofs#paid-by-mitome).
+
+## Numbers
+
+Measured on a local Midnight network (compiler 0.36.1, midnight-js 5.0.1) on 2026-11-20 and 21; the runs are written up in `packages/contract/MEASUREMENTS.md`.
+
+<Stats
+  items={[
+    { value: "≈12 s", label: "proof in the browser, warm (14.8 s the first time)" },
+    { value: "0.15 s", label: "from Submit to thank-you when the proof is ready" },
+    { value: "16–20 s", label: "Mitome pays the fee, Midnight includes it" },
+    { value: "4 MB", label: "the answer's proving key, cached after the first form" },
+  ]}
+/>
+
+## Built with Midnight's own tools
+
+| Midnight piece | Where Mitome uses it |
+|---|---|
+| Compact 0.36.1 (language 0.28) | The form contract: answers, owner actions, privacy checks |
+| `jubjubSchnorrVerify` in the circuit, `jubjubSchnorrSign` in the runtime | The checker's pass and every owner action |
+| Witnesses and private state | The person's secret and pass never leave their browser |
+| `kernel.self()`-scoped nullifiers (from the voting example) | One answer per person per form, unlinkable across forms |
+| midnight-js 5.0.1 and the indexer | Deploys, calls, and results read straight from the chain |
+| zkir-v3 and the ledger's proof provider | Proving in a browser worker, no proof server |
+| DUST sponsorship (from the private-party example) | Mitome pays every answer's fee |

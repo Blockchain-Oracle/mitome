@@ -1,0 +1,7 @@
+{
+  "title": "Build",
+  "description": "Architecture, APIs and running it yourself",
+  "icon": "Wrench",
+  "root": true,
+  "pages": ["index", "encryption", "checker", "embed", "webhooks", "api", "self-host", "security"]
+}

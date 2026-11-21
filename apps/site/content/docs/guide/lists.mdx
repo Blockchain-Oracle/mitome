@@ -1,0 +1,23 @@
+---
+title: "Lists"
+description: "Emails, account handles or wallet addresses for \"on my list\" checks, hashed in your browser so Mitome never sees them."
+icon: ListChecks
+---
+
+<Shot src="/shots/wide/settings-lists.webp" url="/settings#lists" alt="Settings, Lists section: a Beta testers list with 8 emails, and the New list form with a name, the kind Emails, a box for entries and Load a CSV or text file" />
+
+A list is what an "on my list" check compares against: the **Email** check with **My list**, an **Online account** check with a list of handles, or the **Wallet list** check.
+
+## Make one
+
+Under **Settings → Lists**, name it, choose **Emails**, **Account handles** or **Wallet addresses**, and paste one entry per line, or **Load a CSV or text file** (its first column is used). The counter shows how many entries are valid and how many were skipped. **Save list**.
+
+Each list has a random salt. Your browser cleans up each entry (lower case, handles without `@` or a profile link, wallets as `0x` addresses) and hashes it with that salt before anything is sent, 5,000 at a time. Mitome stores only the hashes. When someone proves an email, account or wallet, the checker hashes it the same way and looks for a match.
+
+## Change one
+
+A list's **⋯** menu has **Add entries**, **Remove entries** (paste the ones to take out; they're hashed the same way), **Rename** and **Delete**. Each list shows how many forms use it. Deleting a list a form uses asks first and names those forms: until you pick another list and publish again, nobody can pass that check.
+
+## Limits and trade-offs
+
+A list holds up to 100,000 entries. Hashing hides the list from Mitome, but someone holding Mitome's database and a list's salt could test guesses against it (a known email, say). For lists that must stay secret even then, use a domain check instead of a list where you can.

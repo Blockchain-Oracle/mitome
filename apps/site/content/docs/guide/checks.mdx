@@ -1,0 +1,50 @@
+---
+title: "Checks"
+description: "Eight facts a person can prove instead of typing, what your form learns from each, and what it never sees."
+icon: ShieldCheck
+---
+
+<Shot src="/shots/wide/editor-check.webp" url="/forms/frm_b4v1…" alt="A Minimum age check selected in the editor: the canvas shows 'The form learns: You are 18 or older' and 'Never shared: Your date of birth, name and document', with a Verify with ZKPassport button; the inspector shows Minimum age 18" />
+
+A check is a step in your form, placed wherever you like. People pass it by proving a fact, and the form records "passed", nothing else. Each kind of check can be on a form once. People must pass every check before they can send, even if a [logic jump](/docs/guide/logic) skips over one: they're taken back to it first.
+
+## The eight checks
+
+| Check | Settings | The form learns | Never shared |
+|---|---|---|---|
+| **Minimum age** | Age, 13 to 99 | You are N or older | Date of birth, name, document |
+| **Country** | **Only these** or **Everyone except**, from 250 countries | You are (not) from these | Nationality, name, document |
+| **Real person** | none | You are a real person, answering once | Who you are |
+| **Identity check** | Check sanctions lists; face match | Your document is valid and not on sanctions lists | Name, document number, photo |
+| **Email** | **Addresses at a domain** (e.g. `acme.com, acme.co.uk`) or **My list** | Your email is at acme.com / on "Beta testers" | The email address |
+| **Online account** | GitHub, Discord, X; optionally **on my list** | You have a GitHub account (on "Contributors") | Which account |
+| **Holds a token** | Ethereum or Base; ERC-20 or NFT (ERC-721); contract; minimum | You hold USDC | Wallet address and balance |
+| **Wallet list** | Your list | Your wallet is on "Allowlist" | Which wallet |
+
+People see the same two lines, **The form learns** and **Never shared**, on the check itself, before they start.
+
+## Passport checks: one scan
+
+Minimum age, Country, Real person and Identity check are proven with [ZKPassport](https://zkpassport.id), a free app that reads the chip in a passport or ID card on the person's phone and makes a zero-knowledge proof of only what your form asks. However many passport checks a form has, it's one scan.
+
+- **Country** is the nationality on the document, not where someone lives.
+- **Identity check** confirms a valid document; with **Check sanctions lists** on it also proves the person isn't on a sanctions list, and **Face match** asks for a live selfie that must match the document photo.
+- On a desktop the person scans a QR code with their phone; on a phone, the form opens the app and they come back when it says done.
+
+## Email, accounts and wallets
+
+- **Email**: the person types their address, gets a 6-digit code (valid 10 minutes, 5 tries) and types it back. With **My list**, membership is checked only after the code is right.
+- **Online account**: a small window opens to sign in to GitHub, Discord or X. Each provider needs an OAuth app set up on the Mitome server you use; until then its button reads "Not available yet".
+- **Holds a token** and **Wallet list**: the person signs a free message with a wallet already in their browser (any wallet extension, or the browser inside a wallet app). Nothing moves. One signature covers both checks. Mitome reads the balance on Ethereum or Base through public nodes, then forgets the address.
+
+The **Minimum** for a token is in its smallest unit: USDC has 6 decimals, so 1 USDC is `1000000`.
+
+## One answer per person
+
+A form with checks takes one answer per verified identity, across every browser and device. If a form has several checks, the identity is the first of: passport, account, email, wallet. A second try with the same one is refused before anything is sent ("You've already answered this form").
+
+A form without checks takes one answer per browser. Clearing the browser's data allows another, so rate limits are the defence there. [How this works on Midnight](/docs/midnight/one-answer).
+
+## Lists
+
+"On my list" checks use lists you upload under **Settings → Lists**: emails, account handles or wallet addresses. They're hashed in your browser with a salt before upload, so Mitome never receives the list itself. [Lists](/docs/guide/lists).

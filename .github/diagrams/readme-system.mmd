@@ -1,0 +1,31 @@
+flowchart LR
+  phone["<b>Their phone</b><br/>ZKPassport app"]
+  person["<b>Person answering</b><br/>browser: proves and seals<br/>no wallet, no account"]
+  owner["<b>Form owner</b><br/>browser: builds forms<br/>opens answers with their key"]
+
+  checker["<b>Mitome checker</b><br/>verifies a fact<br/>signs a pass"]
+  api["<b>Mitome API</b><br/>publishes, pays fees<br/>stores sealed answers"]
+
+  ext["<b>Checked against</b><br/>ZKPassport<br/>GitHub · Discord · X<br/>Ethereum and Base · Resend"]
+  db[("<b>Postgres</b><br/>sealed answers<br/>hashed lists")]
+  prover["<b>Proof server</b><br/>deploys, owner actions"]
+
+  subgraph midnight["Midnight"]
+    contract["<b>Form contract</b><br/>one per form<br/>rules, times, team keys, receipts"]
+    indexer["<b>Indexer</b><br/>the contract's state"]
+  end
+
+  phone -- "zero-knowledge proof" --> person
+  person <-- "checks, then a pass" --> checker
+  checker --- ext
+  person -- "sealed answer + proven call" --> api
+  owner <-- "forms, sealed answers" --> api
+  api --- db
+  api --- prover
+  api -- "adds the DUST fee, submits" --> contract
+  contract --- indexer
+  person -. "reads team keys, its receipt" .- indexer
+  owner -. "reads every receipt" .- indexer
+
+  classDef chain stroke:#0070F3,stroke-width:1.5px
+  class contract chain

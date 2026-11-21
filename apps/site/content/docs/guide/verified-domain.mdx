@@ -1,0 +1,35 @@
+---
+title: "Verified domain"
+description: "Prove your workspace runs a domain, and your forms show \"Published by\" it, so people know who is asking."
+icon: BadgeCheck
+---
+
+<Shot src="/shots/wide/settings-domain.webp" url="/settings" alt="Settings, Verified domain section waiting for the DNS record: Type TXT, Name _mitome.northwind.example, Value mitome-verify=…, with copy buttons and Check the record" />
+
+People are more likely to answer a form that checks their passport when they know who is asking. A verified domain puts a **Published by acme.xyz** pill at the top of every form in your workspace. Tapping it says that the people behind the domain proved they run the form with a DNS record, since when, and shows the form's contract on Midnight.
+
+## Verify a domain
+
+<Steps>
+<Step>
+
+Under **Settings → Verified domain**, type your domain and press **Add domain**.
+
+</Step>
+<Step>
+
+Add the TXT record it shows where you manage the domain's DNS:
+
+| Type | Name | Value |
+|---|---|---|
+| TXT | `_mitome.acme.xyz` | `mitome-verify=<your token>` |
+
+</Step>
+<Step>
+
+Press **Check the record**. Once DNS has it, the section reads **Verified** and the badge appears on your forms.
+
+</Step>
+</Steps>
+
+Mitome checks the record again at most once a day, when one of your forms is opened. If the record is gone, the badge goes too. Owners and admins can add or remove the domain.

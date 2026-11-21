@@ -1,0 +1,36 @@
+---
+title: "Theme and settings"
+description: "Make the form yours, decide when it's open and how it feels, and write its buttons in any language."
+icon: Palette
+---
+
+<Shot src="/shots/wide/editor-theme.webp" url="/forms/frm_e3w3…" alt="The Theme tab: presets Mitome, Midnight, Paper, Forest, Ocean and Grape, colour fields, Light and Dark, font, corners and image links, beside a live preview of the form" />
+
+## Theme
+
+| Setting | Choices |
+|---|---|
+| Preset | Mitome, Midnight (dark), Paper, Forest, Ocean, Grape; every colour stays editable |
+| Colours | Background, Text, Buttons and highlights, Button text |
+| Scheme | Light or Dark |
+| Font | Geist, Geist Mono or the person's system font |
+| Corners | None, small, medium, large, full |
+| Images | A logo and a background image, as https links you host |
+
+If the text and background are hard to read together (under the WCAG 4.5:1 contrast ratio), the panel says so. The preview beside the controls is the real form; switch it between desktop and phone, or **Restart** it.
+
+## Settings
+
+<Shot src="/shots/wide/editor-settings.webp" url="/forms/frm_e3w3…" alt="The Settings tab with Answers (Pause answers, Close for good), When it's open (Opens, Closes, response limit, message when closed), How it feels (layout, progress bar, let people go back) and Words" />
+
+**Answers** (once published): **Pause answers** and **Resume answers**, and **Close for good**. Each is signed in your browser with your workspace key and recorded on Midnight, where the form's contract enforces it: a paused or closed form refuses answers on chain, not just on the page. Closing can't be undone; the answers you have stay yours.
+
+**When it's open**: **Opens** and **Closes** times are sealed into the form's contract when you publish, and Midnight checks them against each answer. A **response limit** stops the form after that many answers (Mitome enforces it before paying the fee; it isn't on chain). **Message when closed** is what people see after it closes.
+
+**How it feels**: **One question at a time** or **All on one page**; a progress bar; **Let people go back**.
+
+**Words**: the Next and Submit buttons, the "required" message and the "Other" choice, so the whole form can be in your language.
+
+## What needs a new contract
+
+Changing questions, words, theme or logic publishes instantly as a new version. Changing **checks** or **open and close times** needs a new contract, which is only allowed before the first answer arrives; after that, duplicate the form.

@@ -1,0 +1,34 @@
+---
+title: "Team, keys and recovery"
+description: "Up to 8 people build forms and read answers together, each with their own key. Mitome holds none of them."
+icon: Users
+---
+
+<Shot src="/shots/wide/settings-team.webp" url="/settings" alt="Settings, Team section: maya@northwind.example as owner with Can read every form, sam@northwind.example invited, and the invite field with a role picker set to Member" />
+
+## Your keys
+
+When you first sign in, your browser makes two things:
+
+- **Your answer key**, an X25519 key pair. Answers to your forms are sealed to its public half.
+- **A recovery key**, 14 groups of 4 characters, shown once. It encrypts a copy of your keys (your "vault") that Mitome stores but can't open.
+
+On this device the keys are kept in the browser's storage, encrypted with a key the browser won't hand out. On a new device you sign in, then type your recovery key once (**Unlock on this device**). Signing out forgets this device's copy.
+
+If you lose the recovery key and every device, your answers can't be opened, by you or by Mitome. That's the point of it; keep it in a password manager.
+
+**Passkeys** (Settings → Passkeys) sign you in with Face ID, Touch ID, Windows Hello or a security key instead of an email link. They sign you in; the recovery key is still what opens answers on a new device.
+
+## Inviting people
+
+Owners and admins invite by email as a **Member** or an **Admin**. The invitation expires in 7 days. A new person signs in, saves their own recovery key, and joins. Everyone in the workspace builds forms and reads their answers; admins also manage webhooks and the verified domain. A team holds at most 8 people, because a form's contract holds at most 8 answer keys.
+
+## Giving them access on chain
+
+Each form's contract lists the keys answers are sealed to. A form starts with the key of whoever published it, so a teammate's key isn't on a form until someone gives them access, including forms published after they joined. The Team section says "Can't read N forms yet" and offers **Update access**: one action per form, signed in your browser with the workspace key and recorded on Midnight (about 20 seconds each). Removing someone works the same way, and takes their key off every form.
+
+From then on, new answers are sealed to them too. Answers sent before stay sealed to the keys that existed then.
+
+## The workspace key
+
+Pausing, closing and changing who can read a form are signed with the **workspace key**, a key your team shares. The first admin makes it in their browser; every member gets their own copy, sealed to their answer key, and anyone holding it passes it on to new members when they open the app. Its public half is every form's owner key on chain. Mitome relays these actions but can't sign them.

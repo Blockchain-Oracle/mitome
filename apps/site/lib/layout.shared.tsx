@@ -1,0 +1,53 @@
+import type { BaseLayoutProps, LinkItemType } from "fumadocs-ui/layouts/shared"
+import { Mark, MidnightMark } from "@/components/mark"
+import { DOCS, SITE } from "./site"
+
+/** The one filled action in the bar, ink like the app's own primary buttons. */
+const openApp: LinkItemType = {
+  type: "custom",
+  secondary: true,
+  children: (
+    <a
+      href={SITE.app}
+      className="inline-flex h-8 items-center rounded-md bg-fd-primary px-3 text-[13px] font-medium whitespace-nowrap text-fd-primary-foreground transition-opacity hover:opacity-85"
+    >
+      Open Mitome
+    </a>
+  ),
+}
+
+/** The bar on every page: Mitome's seal and name, "on Midnight", GitHub, and the app. */
+export function baseOptions(): BaseLayoutProps {
+  return {
+    githubUrl: SITE.repo,
+    nav: {
+      title: (
+        <span className="flex items-center gap-2.5">
+          <Mark size={20} />
+          <span className="text-[16px] font-semibold tracking-[-0.02em]">{SITE.name}</span>
+          <span aria-hidden className="h-4 w-px bg-fd-border" />
+          <span className="flex items-center gap-1.5 text-[12px] font-medium text-fd-muted-foreground">
+            on <MidnightMark size={14} /> Midnight
+          </span>
+        </span>
+      ),
+      url: "/",
+    },
+    links: [openApp],
+  }
+}
+
+/** The home page's bar also names the docs' sections (inside the docs they're the tabs). */
+export function homeOptions(): BaseLayoutProps {
+  const base = baseOptions()
+  return {
+    ...base,
+    links: [
+      { text: "Guide", url: DOCS.start, active: "nested-url" },
+      { text: "Answering", url: DOCS.answering, active: "nested-url" },
+      { text: "Midnight", url: DOCS.midnight, active: "nested-url" },
+      { text: "Build", url: DOCS.build, active: "nested-url" },
+      openApp,
+    ],
+  }
+}

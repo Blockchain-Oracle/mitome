@@ -1,0 +1,7 @@
+{
+  "title": "Midnight",
+  "description": "Contracts, proofs and receipts on Midnight",
+  "icon": "MoonStar",
+  "root": true,
+  "pages": ["index", "contract", "proofs", "one-answer"]
+}

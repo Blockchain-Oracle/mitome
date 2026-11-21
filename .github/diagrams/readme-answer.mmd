@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  actor P as Person's browser
+  participant W as Answer worker
+  participant C as Checker
+  participant A as Mitome API
+  participant M as Midnight
+  actor O as Owner's browser
+
+  P->>C: Start the checks with my subject key
+  P->>C: lin@northwind.example
+  C-->>P: 6-digit code, by email
+  P->>C: The code
+  C-->>P: Pass: signed for this form and this subject key
+  P->>W: The pass
+  W->>M: Answered before? (nullifier from the pass) No
+  Note over W: Proves submitChecked<br/>(about 12 s, while they answer)
+  P->>W: Submit
+  W-->>P: Sealed call, answers encrypted to the team's keys
+  P->>A: Sealed answer + proven call, no cookies
+  A-->>P: Sent, receipt sub_…
+  A->>M: Adds the DUST fee, submits
+  M-->>A: Included: receipt nullifier → one-time key
+  A-->>P: Recorded on Midnight
+  O->>A: The sealed answers
+  O->>M: The receipts, read from the indexer
+  Note over O: Opens each answer<br/>All verified on Midnight

@@ -1,0 +1,40 @@
+---
+title: "Receipts and deleting an answer"
+description: "Every answer leaves a receipt on Midnight that proves it was counted without saying who sent it. Its sender can delete the answer."
+icon: Receipt
+---
+
+<Shot src="/shots/wide/receipt.webp" url="/r/sub_…" alt="The public receipt page: Mitome receipt, An answer to Product feedback, Sent and Recorded on Midnight with times, then Receipt, Network, Form contract and Transaction, and What this proves" />
+
+## The receipt
+
+After sending, the thank-you screen shows a receipt card: **Recording on Midnight…**, then **Recorded on Midnight**. **View receipt** opens its page, which anyone with the link can see:
+
+| On the page | What it is |
+|---|---|
+| Sent, Recorded on Midnight | When each happened |
+| Receipt | Its id |
+| Network | Midnight (local network) or Midnight Preview |
+| Form contract | The form's contract address |
+| Transaction | The Midnight transaction that recorded it |
+
+What it proves, in the page's own words: "Midnight counted one answer to this form under this receipt. It doesn't say who sent it or what it said: the answer is sealed, and only the form's team can open it. Nobody, Mitome included, can change it without the change showing."
+
+On chain, a receipt is two values in the form's contract: a **nullifier** (a number unique to this person and this form, which reveals nothing about them) and a **one-time public key** made for this answer. The stored answer is signed by that key, which is how the form's team, and anyone else, can tell it's exactly what was sent. [How](/docs/midnight/one-answer).
+
+## Deleting an answer
+
+The browser that sent an answer can delete it: **Delete my answer** on the thank-you screen or the receipt page, once it's recorded. The thank-you screen asks first: "The form's team won't be able to read it any more. This can't be undone, and you can't answer this form again."
+
+The request is signed with the answer's one-time key, which only that browser holds, so it proves the answer is theirs without saying who they are. Mitome deletes the sealed answer and its files. The receipt stays on Midnight, so the count doesn't change, and results show "Deleted by its sender".
+
+Inside an embed on another site, delete from the thank-you screen: the key lives in that frame.
+
+## When the receipt can't finish
+
+| Shows | Meaning |
+|---|---|
+| The network refused this answer | Midnight rejected it; it isn't counted |
+| This browser can't finish recording this answer | A rebuilt proof would have changed who it counts as, so the browser stopped |
+
+A receipt for an answer that never reached Midnight is removed after a day ("No such receipt").

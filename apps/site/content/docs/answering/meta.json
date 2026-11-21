@@ -1,0 +1,7 @@
+{
+  "title": "Answering",
+  "description": "What the people who answer see and keep",
+  "icon": "UserCheck",
+  "root": true,
+  "pages": ["index", "proving", "receipts", "who-sees-what"]
+}

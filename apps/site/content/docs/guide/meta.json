@@ -1,0 +1,7 @@
+{
+  "title": "Guide",
+  "description": "Make forms, share them, read the answers",
+  "icon": "BookOpen",
+  "root": true,
+  "pages": ["index", "quickstart", "---Build a form---", "building", "checks", "logic", "design", "---Share it---", "publishing", "results", "---Your workspace---", "team", "lists", "verified-domain"]
+}
