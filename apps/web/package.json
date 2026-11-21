@@ -29,6 +29,8 @@
     "@mitome/ui": "*",
     "@tanstack/react-query": "^5.80.0",
     "@tanstack/react-router": "^1.120.0",
+    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-virtual": "3.14.26",
     "@zkpassport/sdk": "0.20.1",
     "better-auth": "1.7.23",
     "class-variance-authority": "^0.7.1",

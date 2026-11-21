@@ -16,12 +16,14 @@ import { PublishDialog } from '@/features/editor/publish-dialog';
 import { PreviewDialog } from '@/features/editor/preview-dialog';
 import { SettingsPanel } from '@/features/editor/settings-panel';
 import { SharePanel } from '@/features/editor/share-panel';
+import { ResultsPanel } from '@/features/results/results-panel';
 import { cn } from '@mitome/ui/lib/utils';
 
 const TABS = [
   { id: 'content', label: 'Content' },
   { id: 'settings', label: 'Settings' },
   { id: 'share', label: 'Share' },
+  { id: 'results', label: 'Results' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -88,6 +90,7 @@ function Editor() {
       </div>
       {tab === 'settings' && <SettingsPanel form={form} doc={doc} update={update} />}
       {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} />}
+      {tab === 'results' && <ResultsPanel form={form} />}
       <div className={cn('flex min-h-0 flex-1', tab !== 'content' && 'hidden')}>
         <aside className="hidden w-64 shrink-0 border-r bg-sidebar/40 md:block">
           <BlockList doc={doc} selection={selection} onSelect={setSelection} update={update} problems={problemIds} />
