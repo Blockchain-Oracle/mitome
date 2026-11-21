@@ -11,7 +11,7 @@ import type { Context } from 'hono';
 import { LIMITS, checksOf, formHasChecks, needsPassport } from '@mitome/form-schema';
 import { base64url, fieldText } from '../lib/encoding.js';
 import { fail, type AppEnv } from '../lib/http.js';
-import { acceptAnswer, deleteAnswer, publishedForm, receipt, resubmitAnswer, storeFile } from '../services/answers.js';
+import { acceptAnswer, deleteAnswer, publishedForm, receipt, recordedCount, resubmitAnswer, storeFile } from '../services/answers.js';
 
 const MAX_TX_BYTES = 64 * 1024;
 const MAX_BOX_BYTES = 256 * 1024;
@@ -27,7 +27,9 @@ function clientIp(c: Context): string {
 export const publicRoutes = new Hono<AppEnv>()
   .get('/public/forms/:slug', async (c) => {
     const { row, document } = await publishedForm(c.req.param('slug'));
-    const etag = `"${row.id}.${row.publishedVersion}.${row.status}"`;
+    const limit = document.settings.responseLimit;
+    const limitReached = limit !== undefined && row.status === 'live' && (await recordedCount(row.id)) >= limit;
+    const etag = `"${row.id}.${row.publishedVersion}.${row.status}.${limitReached ? 1 : 0}"`;
     if (c.req.header('if-none-match') === etag) return c.body(null, 304);
     c.header('etag', etag);
     c.header('cache-control', 'public, max-age=0, must-revalidate');
@@ -36,6 +38,7 @@ export const publicRoutes = new Hono<AppEnv>()
         id: row.id,
         slug: row.slug,
         status: row.status,
+        version: row.publishedVersion,
         network: row.network,
         contractAddress: row.contractAddress,
         rulesHash: row.rulesHash,
@@ -43,6 +46,7 @@ export const publicRoutes = new Hono<AppEnv>()
         checks: checksOf(document).map((x) => x.kind),
         needsPass: formHasChecks(document),
         needsPassport: needsPassport(document),
+        limitReached,
       },
     });
   })

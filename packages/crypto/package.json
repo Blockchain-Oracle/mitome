@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "license": "Apache-2.0",
   "description": "End-to-end encryption and signatures for Mitome answers, plus the owner key vault. Browser-safe.",
   "exports": {

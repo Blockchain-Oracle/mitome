@@ -8,7 +8,6 @@ import { AppHeader } from '@/components/shell/app-header';
 import { CommandMenu } from '@/components/shell/command-menu';
 import { useGoToHotkeys } from '@/components/shell/use-go-to-hotkeys';
 import { meQuery } from '@/features/account/queries';
-import { unlockedKeys } from '@/features/keys/unlocked';
 import { shareWithNewMembers } from '@/features/keys/setup';
 
 /**
@@ -21,6 +20,8 @@ export const Route = createFileRoute('/_app')({
     const me = await context.queryClient.ensureQueryData(meQuery);
     if (!me) throw redirect({ to: '/sign-in', search: { redirect: location.href } });
     if (!me.setup.vault) throw redirect({ to: '/setup' });
+    // Loaded here, not at the top: this guard is in the main bundle, which respondent pages share.
+    const { unlockedKeys } = await import('@/features/keys/unlocked');
     const keys = await unlockedKeys(me.user.id);
     if (!keys) throw redirect({ to: '/unlock' });
     return { me, keys };

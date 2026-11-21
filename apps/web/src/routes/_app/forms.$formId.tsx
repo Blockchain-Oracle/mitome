@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { AlertTriangleIcon, CheckIcon, CloudOffIcon, RefreshCwIcon, RocketIcon } from 'lucide-react';
+import { AlertTriangleIcon, CheckIcon, CloudOffIcon, EyeIcon, RefreshCwIcon, RocketIcon } from 'lucide-react';
 import { FormDocumentSchema } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
 import { Skeleton } from '@mitome/ui/components/skeleton';
@@ -13,6 +13,7 @@ import { BlockList, type Selection } from '@/features/editor/block-list';
 import { Canvas } from '@/features/editor/canvas';
 import { Inspector } from '@/features/editor/inspector';
 import { PublishDialog } from '@/features/editor/publish-dialog';
+import { PreviewDialog } from '@/features/editor/preview-dialog';
 import { SettingsPanel } from '@/features/editor/settings-panel';
 import { SharePanel } from '@/features/editor/share-panel';
 import { cn } from '@mitome/ui/lib/utils';
@@ -37,6 +38,7 @@ function Editor() {
   const { doc, update, state, reload, flush } = useDraft(form);
   const [selection, setSelection] = useState<Selection>(() => (doc.welcome?.enabled ? { kind: 'welcome' } : doc.blocks[0] ? { kind: 'block', id: doc.blocks[0].id } : { kind: 'ending', id: doc.endings[0]!.id }));
   const [publishing, setPublishing] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [tab, setTab] = useState<Tab>(form.contractAddress ? 'share' : 'content');
 
   // Live validation: what would stop this form from publishing, by block.
@@ -75,6 +77,10 @@ function Editor() {
         </nav>
         <FormStatusLabel status={form.status} className="hidden lg:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
+        <Button variant="outline" onClick={() => setPreviewing(true)} disabled={noQuestions}>
+          <EyeIcon />
+          <span className="hidden sm:inline">Preview</span>
+        </Button>
         <Button onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
           <RocketIcon />
           {form.contractAddress ? 'Publish changes' : 'Publish'}
@@ -93,6 +99,7 @@ function Editor() {
           <Inspector doc={doc} selection={selection} update={update} />
         </aside>
       </div>
+      <PreviewDialog form={form} doc={doc} open={previewing} onOpenChange={setPreviewing} />
       <PublishDialog
         formId={form.id}
         open={publishing}

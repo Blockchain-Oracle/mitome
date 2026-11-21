@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { z } from 'zod';
 import { ArrowLeftIcon, FingerprintIcon, MailIcon } from 'lucide-react';
 import { Button } from '@mitome/ui/components/button';
 import { Input } from '@mitome/ui/components/input';
@@ -12,7 +11,11 @@ import { authClient } from '@/lib/auth-client';
 import { meQuery, refreshMe } from '@/features/account/queries';
 
 export const Route = createFileRoute('/sign-in')({
-  validateSearch: z.object({ redirect: z.string().startsWith('/').optional(), error: z.string().optional() }),
+  // A plain validator rather than zod: this file's route options are in the main bundle.
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; error?: string } => ({
+    redirect: typeof s['redirect'] === 'string' && s['redirect'].startsWith('/') && !s['redirect'].startsWith('//') ? s['redirect'] : undefined,
+    error: typeof s['error'] === 'string' ? s['error'].slice(0, 100) : undefined,
+  }),
   beforeLoad: async ({ context, search }) => {
     if (await context.queryClient.ensureQueryData(meQuery)) throw redirect({ to: search.redirect ?? '/forms' });
   },

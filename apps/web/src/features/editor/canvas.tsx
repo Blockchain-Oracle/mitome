@@ -1,24 +1,11 @@
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import { ArrowRightIcon, CalendarIcon, CheckIcon, PlusIcon, ShieldCheckIcon, StarIcon, UploadIcon, XIcon } from 'lucide-react';
-import { countryName, type Block, type Check, type FormDocument, type Theme } from '@mitome/form-schema';
+import { useLayoutEffect, useRef } from 'react';
+import { ArrowRightIcon, CalendarIcon, CheckIcon, PlusIcon, StarIcon, UploadIcon, XIcon } from 'lucide-react';
+import type { Block, FormDocument } from '@mitome/form-schema';
 import { cn } from '@mitome/ui/lib/utils';
+import { themeStyle } from '@/features/respond/theme';
+import { CheckFacts, checkCopy } from '@/features/respond/check-copy';
 import { newBlockId, specOf } from './blocks';
 import type { Selection } from './block-list';
-
-const RADIUS: Record<Theme['radius'], string> = { none: '0px', small: '4px', medium: '8px', large: '14px', full: '999px' };
-
-/** The form's own colours, so the canvas looks like the page people will see. */
-export function themeStyle(theme: Theme): CSSProperties {
-  return {
-    '--form-bg': theme.colors.background,
-    '--form-text': theme.colors.text,
-    '--form-accent': theme.colors.accent,
-    '--form-button-text': theme.colors.buttonText,
-    '--form-radius': RADIUS[theme.radius],
-    background: theme.colors.background,
-    color: theme.colors.text,
-  } as CSSProperties;
-}
 
 /** A textarea that grows with its text and looks like the text it edits. */
 function Editable({ value, onChange, placeholder, className, label }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string; label: string }) {
@@ -238,46 +225,11 @@ function Answer({ block: b, setBlock }: { block: Block; setBlock: (patch: Partia
     case 'statement':
       return <FormButton>{b.buttonLabel || 'Continue'}</FormButton>;
     case 'verification':
-      return <CheckPreview check={b.check} />;
+      return (
+        <div className="max-w-md space-y-4">
+          <CheckFacts check={b.check} />
+          <FormButton>{checkCopy(b.check).action}</FormButton>
+        </div>
+      );
   }
-}
-
-const SHARED: Record<Check['kind'], (c: Check) => { shared: string; kept: string; action: string }> = {
-  age: (c) => ({ shared: `You are ${(c as { minAge: number }).minAge} or older`, kept: 'Your date of birth, name and document', action: 'Verify with ZKPassport' }),
-  country: (c) => {
-    const cc = c as { mode: 'allow' | 'block'; countries: string[] };
-    const names = cc.countries.slice(0, 3).map((x) => countryName(x)).join(', ') + (cc.countries.length > 3 ? ` and ${cc.countries.length - 3} more` : '');
-    return { shared: cc.mode === 'allow' ? `You are from ${names}` : `You are not from ${names}`, kept: 'Your nationality, name and document', action: 'Verify with ZKPassport' };
-  },
-  person: () => ({ shared: 'You are a real person, answering once', kept: 'Who you are', action: 'Verify with ZKPassport' }),
-  identity: () => ({ shared: 'Your document is valid and you passed the checks', kept: 'Your name, document number and photo', action: 'Verify with ZKPassport' }),
-  email: (c) => {
-    const e = c as { mode: string; domains?: string[]; list?: { name: string } };
-    return { shared: e.mode === 'domain' ? `Your email is at ${e.domains?.join(', ') || '…'}` : `Your email is on "${e.list?.name ?? '…'}"`, kept: 'Your email address', action: 'Send me a code' };
-  },
-  account: (c) => ({ shared: `You have a ${(c as { providers: string[] }).providers.map((p) => (p === 'x' ? 'X' : p[0]!.toUpperCase() + p.slice(1))).join(' or ')} account`, kept: 'Which account it is', action: 'Connect account' }),
-  token: (c) => ({ shared: `You hold ${(c as { label: string }).label}`, kept: 'Your wallet address and balance', action: 'Connect wallet' }),
-  wallet: (c) => ({ shared: `Your wallet is on "${(c as { list?: { name: string } }).list?.name ?? '…'}"`, kept: 'Which wallet it is', action: 'Connect wallet' }),
-};
-
-function CheckPreview({ check }: { check: Check }) {
-  const s = SHARED[check.kind](check);
-  return (
-    <div className="max-w-md space-y-4">
-      <div className="space-y-2 rounded-[var(--form-radius)] border border-current/15 p-4 text-sm">
-        <p className="flex items-start gap-2">
-          <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-[#0070f3]" />
-          <span>
-            <span className="opacity-60">The form learns: </span>
-            {s.shared}
-          </span>
-        </p>
-        <p className="flex items-start gap-2 opacity-60">
-          <XIcon className="mt-0.5 size-4 shrink-0" />
-          <span>Never shared: {s.kept}</span>
-        </p>
-      </div>
-      <FormButton>{s.action}</FormButton>
-    </div>
-  );
 }

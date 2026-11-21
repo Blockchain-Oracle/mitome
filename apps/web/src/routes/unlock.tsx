@@ -8,7 +8,7 @@ import { Spinner } from '@mitome/ui/components/spinner';
 import { AuthHeading, AuthLayout } from '@/components/auth-layout';
 import { meQuery } from '@/features/account/queries';
 import { restoreKeys } from '@/features/keys/setup';
-import { setUnlockedKeys, unlockedKeys } from '@/features/keys/unlocked';
+import { setUnlockedKeys } from '@/features/keys/unlocked';
 import { authClient } from '@/lib/auth-client';
 
 export const Route = createFileRoute('/unlock')({
@@ -16,6 +16,7 @@ export const Route = createFileRoute('/unlock')({
     const me = await context.queryClient.ensureQueryData(meQuery);
     if (!me) throw redirect({ to: '/sign-in', search: { redirect: '/unlock' } });
     if (!me.setup.vault) throw redirect({ to: '/setup' });
+    const { unlockedKeys } = await import('@/features/keys/unlocked');
     if (await unlockedKeys(me.user.id)) throw redirect({ to: '/forms' });
     return { me };
   },

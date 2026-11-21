@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "license": "Apache-2.0",
   "description": "The Mitome form document: fields, verification blocks, logic, settings and theme; the rules hash; the logic evaluator. Browser-safe.",
   "exports": {

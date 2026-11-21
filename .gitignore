@@ -28,3 +28,4 @@ apps/api/.files/
 
 # Development mailbox (sign-in links and codes when no email provider is set)
 .mail/
+apps/web/public/managed/

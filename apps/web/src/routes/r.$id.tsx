@@ -1,0 +1,218 @@
+import { useEffect, useState } from 'react';
+import { createFileRoute } from '@tanstack/react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckIcon, CopyIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
+import { fromHex, signDeletion, toBase64Url } from '@mitome/crypto';
+import { Button } from '@mitome/ui/components/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@mitome/ui/components/dialog';
+import { MitomeMark } from '@mitome/ui/components/mitome-mark';
+import { Spinner } from '@mitome/ui/components/spinner';
+import { cn } from '@mitome/ui/lib/utils';
+import { api, ApiError } from '@/lib/api';
+import { recallAnswer, type SentAnswer } from '@/features/respond/local-store';
+import { FormPending, ReceiptMissing, publicFormQuery, receiptQuery } from '@/features/respond/queries';
+import type { Receipt } from '@/features/respond/types';
+
+// A public receipt: proof an answer was counted on Midnight, without who sent
+// it or what it said. The browser that sent it can also delete the answer.
+export const Route = createFileRoute('/r/$id')({
+  staticData: { title: 'Receipt', standalone: true },
+  loader: async ({ context, params }) => {
+    const receipt = await context.queryClient.ensureQueryData(receiptQuery(params.id));
+    return { crumb: `Receipt · ${receipt.form.title}` };
+  },
+  pendingComponent: FormPending,
+  errorComponent: ReceiptMissing,
+  component: ReceiptPage,
+});
+
+const NETWORK_NAMES: Record<string, string> = { local: 'Midnight (local network)', preview: 'Midnight Preview' };
+const FINAL = new Set(['recorded', 'rejected']);
+
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : null);
+
+function ReceiptPage() {
+  const { id } = Route.useParams();
+  const queryClient = useQueryClient();
+  const { data: receipt } = useQuery({ ...receiptQuery(id), refetchInterval: (q) => (q.state.data && FINAL.has(q.state.data.status) ? false : 2_000) });
+  const [mine, setMine] = useState<SentAnswer | undefined>();
+  useEffect(() => {
+    void recallAnswer(id).then(setMine);
+  }, [id]);
+  useFinishIfStale(receipt, mine);
+
+  if (!receipt) return <FormPending />;
+  const recorded = receipt.status === 'recorded';
+  const deleted = !!receipt.deletedAt;
+
+  return (
+    <main className="min-h-svh bg-sidebar px-4 py-10 md:py-20">
+      <div className="mx-auto w-full max-w-lg space-y-6">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <MitomeMark className="size-5 text-foreground" />
+          Mitome receipt
+        </div>
+        <section className="overflow-hidden rounded-xl border bg-background shadow-window">
+          <div className="space-y-2 border-b p-6">
+            <p className="text-sm text-muted-foreground">An answer to</p>
+            <h1 className="text-2xl font-title tracking-tight text-balance">{receipt.form.title}</h1>
+          </div>
+          <ol className="space-y-4 p-6">
+            <Step done label="Sent" detail={when(receipt.createdAt)} />
+            <Step
+              done={recorded}
+              active={!recorded && receipt.status !== 'rejected'}
+              failed={receipt.status === 'rejected'}
+              label={receipt.status === 'rejected' ? 'The network refused this answer' : recorded ? 'Recorded on Midnight' : 'Recording on Midnight…'}
+              detail={recorded ? when(receipt.recordedAt) : receipt.status === 'rejected' ? receipt.error : 'Usually under a minute'}
+            />
+            {deleted && <Step done label="Answer deleted by its sender" detail={when(receipt.deletedAt)} />}
+          </ol>
+          <dl className="space-y-3 border-t bg-muted/30 p-6 text-sm">
+            <Detail label="Receipt" value={receipt.id} />
+            <Detail label="Network" value={NETWORK_NAMES[receipt.form.network] ?? receipt.form.network} plain />
+            <Detail label="Form contract" value={receipt.form.contractAddress} />
+            {receipt.txId && <Detail label="Transaction" value={receipt.txId} />}
+          </dl>
+        </section>
+
+        <section className="flex gap-3 rounded-xl border bg-background p-5 text-sm">
+          <ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-verified" />
+          <div className="space-y-1">
+            <p className="font-medium">What this proves</p>
+            <p className="text-muted-foreground">
+              Midnight counted one answer to this form under this receipt. It doesn’t say who sent it or what it said: the answer is sealed, and only the form’s team can open
+              it. Nobody, Mitome included, can change it without the change showing.
+            </p>
+          </div>
+        </section>
+
+        {mine && !deleted && recorded && <DeleteAnswer receipt={receipt} mine={mine} onDeleted={() => void queryClient.invalidateQueries({ queryKey: receiptQuery(id).queryKey })} />}
+      </div>
+    </main>
+  );
+}
+
+function Step({ label, detail, done, active, failed }: { label: string; detail?: string | null; done?: boolean; active?: boolean; failed?: boolean }) {
+  return (
+    <li className="flex gap-3">
+      <span
+        className={cn(
+          'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full',
+          done ? 'bg-verified text-white' : failed ? 'bg-destructive text-white' : 'border border-border-strong',
+        )}
+      >
+        {done ? <CheckIcon className="size-3" strokeWidth={3} /> : active ? <Spinner className="size-3" /> : null}
+      </span>
+      <div>
+        <p className={cn('text-sm font-medium', !done && !failed && 'text-muted-foreground')}>{label}</p>
+        {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+      </div>
+    </li>
+  );
+}
+
+function Detail({ label, value, plain }: { label: string; value: string; plain?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="flex min-w-0 items-center gap-1">
+        <span className={cn('truncate', !plain && 'font-mono text-xs')}>{value}</span>
+        {!plain && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Copy ${label.toLowerCase()}`}
+            onClick={() => {
+              void navigator.clipboard.writeText(value);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            }}
+          >
+            {copied ? <CheckIcon /> : <CopyIcon />}
+          </Button>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function DeleteAnswer({ receipt, mine, onDeleted }: { receipt: Receipt; mine: SentAnswer; onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const remove = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const at = Math.floor(Date.now() / 1000);
+      const signature = signDeletion({ formAddress: fromHex(receipt.form.contractAddress), answerKey: { secretKey: mine.answerSecretKey, publicKey: mine.answerPublicKey }, at });
+      await api(`/api/public/receipts/${receipt.id}`, { method: 'DELETE', body: { at, signature: toBase64Url(signature) } });
+      setOpen(false);
+      onDeleted();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t delete it. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="flex items-center justify-between gap-4 rounded-xl border bg-background p-5 text-sm">
+      <div className="space-y-1">
+        <p className="font-medium">You sent this answer from this browser</p>
+        <p className="text-muted-foreground">You can delete it. The receipt stays, so the count doesn’t change.</p>
+      </div>
+      <Button variant="outline" className="shrink-0 text-destructive" onClick={() => setOpen(true)}>
+        <Trash2Icon />
+        Delete my answer
+      </Button>
+      <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete your answer?</DialogTitle>
+            <DialogDescription>
+              The form’s team won’t be able to read it any more, and it can’t be brought back. Midnight keeps the receipt that an answer was counted, so you can’t answer this
+              form again.
+            </DialogDescription>
+          </DialogHeader>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+              Keep it
+            </Button>
+            <Button variant="destructive" onClick={() => void remove()} disabled={busy}>
+              {busy && <Spinner />}
+              Delete for good
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
+/**
+ * If this browser sent the answer and its proof went stale while the person was
+ * away, make the new proof now (the secret and pass are only here).
+ */
+function useFinishIfStale(receipt: Receipt | undefined, mine: SentAnswer | undefined) {
+  const queryClient = useQueryClient();
+  const stale = receipt?.status === 'rebuild' && !!mine;
+  const id = receipt?.id;
+  const slug = receipt?.form.slug;
+  useEffect(() => {
+    if (!stale || !id || !slug || !mine) return;
+    const abort = new AbortController();
+    void (async () => {
+      const form = await queryClient.fetchQuery(publicFormQuery(slug));
+      const { openEngine } = await import('@/features/respond/engine');
+      const engine = await openEngine(form);
+      await engine.follow(id, { answerKey: { secretKey: mine.answerSecretKey, publicKey: mine.answerPublicKey }, pass: mine.pass }, () => {
+        void queryClient.invalidateQueries({ queryKey: receiptQuery(id).queryKey });
+      }, abort.signal);
+      engine.stop();
+    })().catch(() => undefined);
+    return () => abort.abort();
+  }, [stale, id, slug, mine, queryClient]);
+}

@@ -8,13 +8,16 @@ import { Spinner } from '@mitome/ui/components/spinner';
 import { AuthHeading, AuthLayout } from '@/components/auth-layout';
 import { meQuery, refreshMe } from '@/features/account/queries';
 import { createKeys, createWorkspaceKey, saveKeys, type NewKeys } from '@/features/keys/setup';
-import { setUnlockedKeys, unlockedKeys } from '@/features/keys/unlocked';
+import { setUnlockedKeys } from '@/features/keys/unlocked';
 
 export const Route = createFileRoute('/setup')({
   beforeLoad: async ({ context }) => {
     const me = await context.queryClient.ensureQueryData(meQuery);
     if (!me) throw redirect({ to: '/sign-in', search: { redirect: '/setup' } });
-    if (me.setup.vault) throw redirect({ to: (await unlockedKeys(me.user.id)) ? '/forms' : '/unlock' });
+    if (me.setup.vault) {
+      const { unlockedKeys } = await import('@/features/keys/unlocked');
+      throw redirect({ to: (await unlockedKeys(me.user.id)) ? '/forms' : '/unlock' });
+    }
     return { me };
   },
   staticData: { title: 'Set up your keys' },

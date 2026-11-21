@@ -63,7 +63,8 @@ export async function publishedForm(slug: string): Promise<{ row: FormRow; docum
   return { row, document: version.document };
 }
 
-const recordedCount = async (formId: string) =>
+/** Answers that count toward the response limit (sent and not refused). */
+export const recordedCount = async (formId: string) =>
   ((await db.select({ n: count() }).from(submission).where(and(eq(submission.formId, formId), inArray(submission.status, ['sponsoring', 'submitted', 'recorded', 'rebuild']))))[0]?.n ?? 0);
 
 function checkTx(bytes: Uint8Array, row: FormRow, document: FormDocument) {

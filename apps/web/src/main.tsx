@@ -34,6 +34,8 @@ declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
     /** Shown in the header breadcrumb and the browser tab. */
     title?: string;
+    /** A page people reach from outside (a form, a receipt): the tab shows its own title alone. */
+    standalone?: boolean;
   }
 }
 

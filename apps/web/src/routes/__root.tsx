@@ -19,15 +19,16 @@ function Root() {
 
 /** "Forms · Mitome": the deepest route that names itself wins. */
 function useDocumentTitle() {
-  const title = useMatches({
+  const { title, standalone } = useMatches({
     select: (matches) => {
       const m = matches.findLast((x) => x.staticData.title);
-      return (m?.loaderData as { crumb?: string } | undefined)?.crumb ?? m?.staticData.title;
+      return { title: (m?.loaderData as { crumb?: string } | undefined)?.crumb ?? m?.staticData.title, standalone: !!m?.staticData.standalone };
     },
+    structuralSharing: true,
   });
   useEffect(() => {
-    document.title = title ? `${title} · Mitome` : 'Mitome';
-  }, [title]);
+    document.title = title ? (standalone ? title : `${title} · Mitome`) : 'Mitome';
+  }, [title, standalone]);
 }
 
 function NotFound() {
