@@ -28,7 +28,18 @@ import { verifyWallet, walletChallenge } from './checks/wallet.js';
 
 const HOUR = 60 * 60_000;
 
-const clientIp = (c: Context) => c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || getConnInfo(c).remote.address || 'unknown';
+/**
+ * The caller's address, for rate limits only (kept in memory, never stored).
+ * X-Forwarded-For is only trusted for the TRUST_PROXY_HOPS proxies in front of
+ * this server, read from the right: each proxy appends the address it saw, so
+ * the entries further left are whatever the client sent and can be forged.
+ */
+function clientIp(c: Context): string {
+  const hops = env.TRUST_PROXY_HOPS;
+  const chain = (c.req.header('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (hops > 0 && chain.length >= hops) return chain[chain.length - hops]!;
+  return getConnInfo(c).remote.address || 'unknown';
+}
 const limit = (c: Context, bucket: string, max: number) => {
   if (!allow(`${bucket}:${clientIp(c)}`, max, HOUR)) fail(429, 'Too many tries from your network. Try again later.');
 };

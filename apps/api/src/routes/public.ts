@@ -11,6 +11,7 @@ import type { Context } from 'hono';
 import { LIMITS, checksOf, formHasChecks, needsPassport } from '@mitome/form-schema';
 import { base64url, fieldText } from '../lib/encoding.js';
 import { fail, type AppEnv } from '../lib/http.js';
+import { env } from '../env.js';
 import { acceptAnswer, deleteAnswer, publishedForm, receipt, recordedCount, resubmitAnswer, storeFile } from '../services/answers.js';
 import { ownerBadge } from '../services/domains.js';
 
@@ -19,10 +20,17 @@ const MAX_BOX_BYTES = 256 * 1024;
 /** The file itself plus padding and the sealed box's headers. */
 export const MAX_SEALED_FILE_BYTES = LIMITS.fileBytes + 64 * 1024;
 
-/** The caller's address, for rate limits only (kept in memory, never stored). */
+/**
+ * The caller's address, for rate limits only (kept in memory, never stored).
+ * X-Forwarded-For is only trusted for the TRUST_PROXY_HOPS proxies in front of
+ * this server, read from the right: each proxy appends the address it saw, so
+ * the entries further left are whatever the client sent and can be forged.
+ */
 function clientIp(c: Context): string {
-  const forwarded = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || getConnInfo(c).remote.address || 'unknown';
+  const hops = env.TRUST_PROXY_HOPS;
+  const chain = (c.req.header('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (hops > 0 && chain.length >= hops) return chain[chain.length - hops]!;
+  return getConnInfo(c).remote.address || 'unknown';
 }
 
 export const publicRoutes = new Hono<AppEnv>()

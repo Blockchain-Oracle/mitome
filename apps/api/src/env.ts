@@ -29,6 +29,8 @@ const Env = z.object({
   SPONSOR_PER_IP_PER_HOUR: z.coerce.number().int().default(30),
   /** Answers sponsored per form per minute (bot floods). */
   SPONSOR_PER_FORM_PER_MINUTE: z.coerce.number().int().default(60),
+  /** Reverse proxies in front of the API (Coolify's Traefik: 1). 0 ignores X-Forwarded-For. */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 const parsed = Env.safeParse(process.env);

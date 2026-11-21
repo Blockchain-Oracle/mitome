@@ -12,6 +12,8 @@ const Env = z.object({
   APP_ORIGINS: list.default(['http://localhost:5174']),
   /** This service's public URL (OAuth callbacks). X only accepts 127.0.0.1 (not localhost) in development. */
   PUBLIC_URL: z.url().default('http://127.0.0.1:8788'),
+  /** Reverse proxies in front of the checker (Coolify's Traefik: 1). 0 ignores X-Forwarded-For. */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   /** The service name ZKPassport binds proofs to; the browser uses the same one. */
   ZKPASSPORT_DOMAIN: z.string().default('mitome.io'),
   /** Accept ZKPassport's mock documents (local testing only; never in production). */
