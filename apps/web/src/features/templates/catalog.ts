@@ -47,7 +47,7 @@ export const TEMPLATES: readonly Template[] = [
   template('beta', 'Beta testers', 'Recruit testers from your GitHub or Discord community.', FlaskConicalIcon),
   template('application', 'Application', 'Grants, ambassadors and fellowships, with one application per person.', FilePenLineIcon),
   template('rsvp', 'Event RSVP', 'Guest lists for over-18 events, with nobody’s birthday shared.', CalendarCheckIcon),
-  template('team-feedback', 'Anonymous team feedback', 'Only your team can answer, and nobody learns who said what.', MessageSquareLockIcon),
+  template('team-feedback', 'Anonymous team feedback', 'Only your team can answer, and you never learn who said what.', MessageSquareLockIcon),
   template('survey', 'Community survey', 'One answer per holder of your token.', ChartBarIcon),
   template('airdrop', 'Airdrop eligibility', 'Real, unique people from allowed countries who aren’t on sanctions lists.', GiftIcon),
 ];

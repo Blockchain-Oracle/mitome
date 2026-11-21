@@ -33,7 +33,7 @@ const check = {
   age: (minAge = 18): Block => ({ id: id('v'), type: 'verification', title: `Confirm you are ${minAge} or older`, description: 'Only "yes" is shared, never your date of birth.', check: { kind: 'age', minAge } }),
   country: (): Block => ({ id: id('v'), type: 'verification', title: 'Confirm where you are from', description: 'Only whether your country is allowed is shared.', check: { kind: 'country', mode: 'block', countries: ['PRK', 'IRN', 'SYR', 'CUB'] } }),
   identity: (): Block => ({ id: id('v'), type: 'verification', title: 'Confirm your identity', description: 'A valid document, checked against sanctions lists. Your name and number stay with you.', check: { kind: 'identity', sanctions: true, faceMatch: false } }),
-  workEmail: (domain = 'yourcompany.com'): Block => ({ id: id('v'), type: 'verification', title: 'Confirm your work email', description: "We'll send you a code. The answer isn't linked to your address.", check: { kind: 'email', mode: 'domain', domains: [domain] } }),
+  workEmail: (domain = 'yourcompany.com'): Block => ({ id: id('v'), type: 'verification', title: 'Confirm your work email', description: "We'll send you a code. The form's team never sees your address.", check: { kind: 'email', mode: 'domain', domains: [domain] } }),
   account: (): Block => ({ id: id('v'), type: 'verification', title: 'Connect your GitHub or Discord', description: 'Only that you have an account is shared.', check: { kind: 'account', providers: ['github', 'discord'] } }),
   token: (): Block => ({
     id: id('v'),
@@ -99,7 +99,7 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
       check.age(18),
     ]),
   'team-feedback': () =>
-    form('Anonymous team feedback', 'Only your team can answer, and nobody can tell who said what.', [
+    form('Anonymous team feedback', 'Only the team can answer. The team reads your answer, never your email address.', [
       q.rating('How was this month?'),
       q.long('What should we start doing?'),
       q.long('What should we stop doing?'),

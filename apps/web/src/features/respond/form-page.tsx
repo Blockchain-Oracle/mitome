@@ -89,6 +89,16 @@ export function FormPage({ form, mode = 'live', embedded = false }: Props) {
           )}
         </main>
         <Footer r={r} single={single} />
+        {r.engineError && !r.blocker && r.screen.kind !== 'ending' && (
+          <div role="alert" className="absolute inset-x-0 bottom-20 z-20 flex justify-center px-4">
+            <div className="flex max-w-md items-center gap-3 rounded-[var(--form-radius)] border border-current/15 bg-[var(--form-bg)] px-4 py-3 text-sm shadow-lg">
+              <span className="opacity-80">{r.engineError}</span>
+              <button onClick={r.retryEngine} className="shrink-0 font-medium underline underline-offset-4">
+                Try again
+              </button>
+            </div>
+          </div>
+        )}
         <AnimatePresence>{sealing && <SealingMoment r={r} onRetry={() => (r.retrySend(), single ? r.submitAll() : r.next())} />}</AnimatePresence>
       </div>
     </LazyMotion>
@@ -204,7 +214,7 @@ function TimeAndPrivacy({ r }: { r: Respondent }) {
       </span>
       <span className="inline-flex items-center gap-1.5">
         <LockIcon className="size-4" />
-        Only the form owner can read your answers
+        Only the form’s team can read your answers
       </span>
     </div>
   );
@@ -374,10 +384,10 @@ const SEAL_STEPS: { key: string; label: string; stages: string[] }[] = [
   { key: 'proof', label: 'Making your private proof', stages: ['proving'] },
   {
     key: 'seal',
-    label: 'Sealing it so only the form owner can read it',
+    label: 'Locking the proof to your answer',
     stages: ['sealing', 'ready'],
   },
-  { key: 'send', label: 'Sending it to Midnight', stages: ['sending'] },
+  { key: 'send', label: 'Encrypting it for the form’s team and sending it to Midnight', stages: ['sending'] },
 ];
 
 function SealingMoment({ r, onRetry }: { r: Respondent; onRetry: () => void }) {
@@ -541,7 +551,7 @@ function ReceiptCard({ r, receiptId, status }: { r: Respondent; receiptId: strin
       </div>
       {confirming && (
         <div className="space-y-2 border-t border-current/10 pt-3 text-sm">
-          <p className="opacity-80">The form owner won’t be able to read it any more. This can’t be undone, and you can’t answer this form again.</p>
+          <p className="opacity-80">The form’s team won’t be able to read it any more. This can’t be undone, and you can’t answer this form again.</p>
           <div className="flex gap-2">
             <FormButton onClick={() => void remove()} busy={busy} className="h-9 bg-[#cb2a2f] px-3 text-white">
               Delete for good
@@ -566,8 +576,8 @@ function BlockerScreen({ blocker, r }: { blocker: Blocker; r: Respondent }) {
       icon: <CheckIcon className="size-5" />,
       title: 'You’ve already answered this form',
       text: r.form.needsPass
-        ? 'Each person can answer once. Your answer is sealed and only the form owner can read it.'
-        : 'This browser has already sent an answer. It is sealed and only the form owner can read it.',
+        ? 'Each person can answer once. Your answer is sealed and only the form’s team can read it.'
+        : 'This browser has already sent an answer. It is sealed and only the form’s team can read it.',
     },
     paused: {
       icon: <PauseIcon className="size-5" />,

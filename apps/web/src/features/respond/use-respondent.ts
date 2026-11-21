@@ -121,6 +121,7 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
   const getEngine = useCallback(() => {
     engineRef.current ??= import('./engine')
       .then((m) => m.openEngine(form))
+      .then((engine) => (setEngineError(undefined), engine))
       .catch((err: unknown) => {
         engineRef.current = null;
         if (String((err as Error)?.message).includes('NO_STORAGE')) setBlocker({ kind: 'unsupported' });
@@ -537,6 +538,11 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
     },
     receipt,
     engineError,
+    /** Tries loading the engine again after a network failure. */
+    retryEngine: () => {
+      setEngineError(undefined);
+      getEngine().catch(() => undefined);
+    },
   };
 }
 
