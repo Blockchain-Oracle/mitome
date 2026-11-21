@@ -10,7 +10,7 @@ import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { LIMITS } from '@mitome/form-schema';
 import { newListSalt, toBase64Url } from '@mitome/crypto';
 import { db } from '../db/client.js';
-import { ownerList, ownerListEntry } from '../db/schema.js';
+import { form, formVersion, ownerList, ownerListEntry } from '../db/schema.js';
 import { base64url } from '../lib/encoding.js';
 import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
 import { newId } from '../lib/ids.js';
@@ -34,7 +34,20 @@ export const listRoutes = new Hono<AppEnv>()
   .get('/lists', async (c) => {
     const { organizationId } = await requireWorkspace(c);
     const lists = await db.select().from(ownerList).where(eq(ownerList.organizationId, organizationId)).orderBy(desc(ownerList.updatedAt));
-    return c.json({ lists: lists.map(view) });
+    // Which of the workspace's forms name each list (list ids are random, so a text match is exact enough).
+    // The draft and the live version both count: a form keeps checking its live list until it's published again.
+    const forms = await db
+      .select({
+        id: form.id,
+        title: form.title,
+        status: form.status,
+        draft: sql<string>`${form.draft}::text || coalesce((select ${formVersion.document}::text from ${formVersion} where ${formVersion.formId} = ${form.id} and ${formVersion.version} = ${form.publishedVersion}), '')`,
+      })
+      .from(form)
+      .where(eq(form.organizationId, organizationId));
+    return c.json({
+      lists: lists.map((l) => ({ ...view(l), usedBy: forms.filter((f) => f.draft.includes(`"${l.id}"`)).map(({ id, title, status }) => ({ id, title, status })) })),
+    });
   })
   .post('/lists', zValidator('json', z.object({ kind: z.enum(['email', 'account', 'wallet']), name: z.string().trim().min(1).max(80) })), async (c) => {
     const { user, organizationId } = await requireWorkspace(c);
