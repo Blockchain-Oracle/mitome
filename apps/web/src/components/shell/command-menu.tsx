@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { FileTextIcon, PlusIcon } from 'lucide-react';
+import { BookOpenIcon, FileTextIcon, PlusIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { formsQuery } from '@/features/forms/queries';
 import {
@@ -15,7 +15,7 @@ import {
   CommandShortcut,
 } from '@mitome/ui/components/command';
 import { setTheme } from '@mitome/ui/hooks/use-theme';
-import { GO_TO_PREFIX, NAV_ITEMS } from '@/lib/constants';
+import { DOCS_URL, GO_TO_PREFIX, NAV_ITEMS } from '@/lib/constants';
 import { THEME_OPTIONS } from './theme-menu';
 import { isModKey } from './platform';
 
@@ -95,6 +95,10 @@ export function CommandMenu() {
                 </CommandShortcut>
               </CommandItem>
             ))}
+            <CommandItem value="docs help guide" onSelect={run(() => window.open(DOCS_URL, '_blank', 'noreferrer'))}>
+              <BookOpenIcon />
+              Docs
+            </CommandItem>
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Theme">

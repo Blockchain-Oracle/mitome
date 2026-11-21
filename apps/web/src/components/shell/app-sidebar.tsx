@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { SearchIcon } from 'lucide-react';
+import { BookOpenIcon, SearchIcon } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -15,7 +15,7 @@ import {
 } from '@mitome/ui/components/sidebar';
 import { Kbd, KbdGroup } from '@mitome/ui/components/kbd';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
-import { NAV_ITEMS } from '@/lib/constants';
+import { DOCS_URL, NAV_ITEMS } from '@/lib/constants';
 import { openCommandMenu } from './command-menu';
 import { AccountMenu } from './account-menu';
 import type { Me } from '@/lib/api';
@@ -81,6 +81,14 @@ export function AppSidebar({ me }: { me: Me }) {
 
       <SidebarFooter>
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Docs" className="text-muted-foreground">
+              <a href={DOCS_URL} target="_blank" rel="noreferrer">
+                <BookOpenIcon />
+                <span>Docs</span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <AccountMenu me={me} />
           </SidebarMenuItem>

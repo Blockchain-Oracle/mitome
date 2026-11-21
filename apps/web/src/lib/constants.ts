@@ -12,3 +12,6 @@ export const GO_TO_PREFIX = 'g';
 export const GO_TO_WINDOW_MS = 1_000;
 
 export const QUERY_STALE_MS = 30_000;
+
+/** Mitome's documentation (the apps/site docs); set VITE_DOCS_URL where the site lives elsewhere. */
+export const DOCS_URL = (import.meta.env['VITE_DOCS_URL'] as string | undefined) ?? 'https://mitome.io/docs';
