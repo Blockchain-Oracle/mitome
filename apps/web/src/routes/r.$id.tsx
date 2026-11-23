@@ -11,6 +11,7 @@ import { recallAnswer, type SentAnswer } from '@/features/respond/local-store';
 import { deleteMyAnswer } from '@/features/respond/delete';
 import { FormPending, ReceiptMissing, publicFormQuery, receiptQuery } from '@/features/respond/queries';
 import type { Receipt } from '@/features/respond/types';
+import { networkOf } from '@/lib/networks';
 
 // A public receipt: proof an answer was counted on Midnight, without who sent
 // it or what it said. The browser that sent it can also delete the answer.
@@ -25,7 +26,6 @@ export const Route = createFileRoute('/r/$id')({
   component: ReceiptPage,
 });
 
-const NETWORK_NAMES: Record<string, string> = { local: 'Midnight (local network)', preview: 'Midnight Preview' };
 const FINAL = new Set(['recorded', 'rejected']);
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : null);
@@ -69,8 +69,15 @@ function ReceiptPage() {
           </ol>
           <dl className="space-y-3 border-t bg-muted/30 p-6 text-sm">
             <Detail label="Receipt" value={receipt.id} />
-            <Detail label="Network" value={NETWORK_NAMES[receipt.form.network] ?? receipt.form.network} plain />
+            <Detail label="Network" value={networkOf(receipt.form.network).label} plain />
             <Detail label="Form contract" value={receipt.form.contractAddress} />
+            {networkOf(receipt.form.network).explorer && (
+              <div className="flex justify-end">
+                <a className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" href={networkOf(receipt.form.network).explorer!(receipt.form.contractAddress)} target="_blank" rel="noreferrer">
+                  See the form’s contract on a Midnight explorer
+                </a>
+              </div>
+            )}
             {receipt.txId && <Detail label="Transaction" value={receipt.txId} />}
           </dl>
         </section>

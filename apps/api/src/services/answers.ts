@@ -21,7 +21,7 @@ import { fail } from '../lib/http.js';
 import { newId } from '../lib/ids.js';
 import { log } from '../lib/log.js';
 import { allow } from '../lib/rate-limit.js';
-import { chain, isStaleProof } from '../midnight/chain.js';
+import { chainFor, isStaleProof } from '../midnight/chain.js';
 import { enqueueAnswerRecorded } from './webhooks.js';
 
 const HOUR = 60 * 60_000;
@@ -125,7 +125,7 @@ export async function acceptAnswer(slug: string, incoming: IncomingAnswer, ip: s
     return fail(409, 'You have already answered this form');
   }
   // Paying and sending waits for a block; the person sees "Sent" now and follows the receipt.
-  void send(id, inspected.tx);
+  void send(id, inspected.tx, row.network);
   return { receiptId: id, status: 'sponsoring' as const };
 }
 
@@ -169,26 +169,28 @@ export async function resubmitAnswer(receiptId: string, tx: Uint8Array, signatur
   const version = await db.select({ document: formVersion.document }).from(formVersion).where(and(eq(formVersion.formId, row.formId), eq(formVersion.version, f!.publishedVersion!)));
   const inspected = checkTx(tx, f!, version[0]!.document);
   await db.update(submission).set({ status: 'sponsoring', attempts: row.attempts + 1, error: null }).where(eq(submission.id, receiptId));
-  void send(receiptId, inspected.tx);
+  void send(receiptId, inspected.tx, f!.network);
   return { receiptId, status: 'sponsoring' as const };
 }
 
-async function send(id: string, tx: Parameters<typeof chain.sponsorAnswer>[0]) {
+type SealedTx = Parameters<ReturnType<typeof chainFor>['sponsorAnswer']>[0];
+
+async function send(id: string, tx: SealedTx, network: string | null) {
   try {
-    const txId = await chain.sponsorAnswer(tx);
+    const txId = await chainFor(network).sponsorAnswer(tx);
     await db.update(submission).set({ status: 'submitted', txId }).where(eq(submission.id, id));
     await follow(id);
   } catch (err) {
     // Inclusion can race the error: trust the chain's receipt first.
     if ((await confirmReceipt(id).catch(() => 'missing')) === 'recorded') return;
-    await settleFailure(id, err);
+    await settleFailure(id, err, network);
   }
 }
 
-async function settleFailure(id: string, err: unknown) {
+async function settleFailure(id: string, err: unknown, network: string | null) {
   if (isStaleProof(err)) {
     // Let the indexer catch up, so the browser's rebuild reads current state.
-    await chain.waitForIndexerTip().catch(() => undefined);
+    await chainFor(network).waitForIndexerTip().catch(() => undefined);
     await db.update(submission).set({ status: 'rebuild', error: null }).where(eq(submission.id, id));
     return;
   }
@@ -198,29 +200,35 @@ async function settleFailure(id: string, err: unknown) {
 
 /** Waits for the block, then checks the chain's receipt against the stored row. */
 async function follow(id: string) {
-  const [row] = await db.select().from(submission).where(eq(submission.id, id)).limit(1);
+  const [found] = await db
+    .select({ txId: submission.txId, network: form.network })
+    .from(submission)
+    .innerJoin(form, eq(form.id, submission.formId))
+    .where(eq(submission.id, id))
+    .limit(1);
+  const row = found;
   if (!row?.txId) return;
   try {
-    const result = await chain.watch(row.txId);
+    const result = await chainFor(row.network).watch(row.txId);
     if ((result as { status?: string }).status !== 'SucceedEntirely') throw new Error(`transaction ${String((result as { status?: string }).status)}`);
     await confirmReceipt(id);
   } catch (err) {
     // A proof that went stale can also be refused when its block is applied.
     if ((await confirmReceipt(id)) === 'recorded') return;
-    await settleFailure(id, err);
+    await settleFailure(id, err, row.network);
   }
 }
 
 /** Compares the chain's receipt with the row; records it when they match. */
 async function confirmReceipt(id: string): Promise<'recorded' | 'missing' | 'mismatch'> {
   const [row] = await db
-    .select({ s: submission, contractAddress: form.contractAddress, organizationId: form.organizationId })
+    .select({ s: submission, contractAddress: form.contractAddress, organizationId: form.organizationId, network: form.network })
     .from(submission)
     .innerJoin(form, eq(form.id, submission.formId))
     .where(eq(submission.id, id))
     .limit(1);
   if (!row) return 'missing';
-  const ledger = await chain.ledgerOf(row.contractAddress!);
+  const ledger = await chainFor(row.network).ledgerOf(row.contractAddress!);
   const nullifier = BigInt(row.s.nullifier);
   if (!ledger || !ledger.receipts.member(nullifier)) return 'missing';
   if (!equalBytes(ledger.receipts.lookup(nullifier), fromHex(row.s.answerKey))) {
@@ -236,9 +244,13 @@ async function confirmReceipt(id: string): Promise<'recorded' | 'missing' | 'mis
   return 'recorded';
 }
 
-/** On start: keep following answers that were in flight when the server stopped. */
-export async function resumeInFlightAnswers() {
-  const inFlight = await db.select({ id: submission.id, status: submission.status }).from(submission).where(inArray(submission.status, ['sponsoring', 'submitted']));
+/** Once a network is ready: keep following its answers that were in flight when the server stopped. */
+export async function resumeInFlightAnswers(network: string) {
+  const inFlight = await db
+    .select({ id: submission.id, status: submission.status })
+    .from(submission)
+    .innerJoin(form, eq(form.id, submission.formId))
+    .where(and(inArray(submission.status, ['sponsoring', 'submitted']), eq(form.network, network)));
   for (const s of inFlight) {
     if (s.status === 'submitted') void follow(s.id);
     else if ((await confirmReceipt(s.id)) !== 'recorded') await db.update(submission).set({ status: 'rebuild' }).where(eq(submission.id, s.id));

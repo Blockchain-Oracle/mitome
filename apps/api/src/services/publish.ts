@@ -11,14 +11,14 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { FormDocumentSchema, formHasChecks, rulesHash, type FormDocument } from '@mitome/form-schema';
 import { equalBytes, toHex } from '@mitome/crypto';
 import { formConstructorArgs } from '@mitome/contract/form-args';
+import { env, networks, type Network } from '../env.js';
 import { db } from '../db/client.js';
 import { form, formVersion, publishJob, submission, vault, workspaceKey } from '../db/schema.js';
-import { env } from '../env.js';
 import { newId } from '../lib/ids.js';
 import { log } from '../lib/log.js';
 import { fail } from '../lib/http.js';
 import { pointToBigints } from '../lib/encoding.js';
-import { chain, type PublishStep } from '../midnight/chain.js';
+import { chainFor, NETWORK_NAMES, type PublishStep } from '../midnight/chain.js';
 
 export type PublishEvent = { step: PublishStep | 'failed'; contractAddress?: string; error?: string };
 
@@ -60,7 +60,7 @@ function checkerKeys() {
 
 export type PublishResult = { kind: 'version'; version: number } | { kind: 'deploy'; jobId: string; version: number };
 
-export async function publishForm(formId: string, organizationId: string, userId: string): Promise<PublishResult> {
+export async function publishForm(formId: string, organizationId: string, userId: string, requested?: Network): Promise<PublishResult> {
   const [row] = await db.select().from(form).where(and(eq(form.id, formId), eq(form.organizationId, organizationId))).limit(1);
   if (!row || row.archivedAt) return fail(404, 'No such form');
   if (row.status === 'publishing') return fail(409, 'This form is already being published');
@@ -73,6 +73,11 @@ export async function publishForm(formId: string, organizationId: string, userId
 
   const rules = rulesHash(doc);
   const nextVersion = ((await db.select({ v: max(formVersion.version) }).from(formVersion).where(eq(formVersion.formId, formId)))[0]?.v ?? 0) + 1;
+
+  // A form stays on the network it was first published to; a new one goes where the owner picked.
+  const network = (row.contractAddress ? row.network : requested ?? networks[0]) as Network;
+  const chain = chainFor(network);
+  if (chain.status !== 'ready') return fail(503, `Midnight ${NETWORK_NAMES[network]} isn't ready on this server yet. Try again in a few minutes.`);
 
   // Already deployed: only a new contract if what the contract enforces changed.
   if (row.contractAddress) {
@@ -135,7 +140,7 @@ export async function publishForm(formId: string, organizationId: string, userId
           .set({
             status: 'live',
             contractAddress: deployed.contractAddress,
-            network: chain.network,
+            network,
             rulesHash: toHex(rules),
             publishedVersion: nextVersion,
             publishedAt: new Date(),

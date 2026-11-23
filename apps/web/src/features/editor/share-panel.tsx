@@ -5,6 +5,7 @@ import { Button } from '@mitome/ui/components/button';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@mitome/ui/components/input-group';
 import { ToggleGroup, ToggleGroupItem } from '@mitome/ui/components/toggle-group';
 import type { FormDetail } from '@/lib/api';
+import { networkOf } from '@/lib/networks';
 
 type EmbedMode = 'standard' | 'popup' | 'slider' | 'fullpage';
 const MODES: { mode: EmbedMode; label: string; hint: string }[] = [
@@ -124,7 +125,15 @@ export function SharePanel({ form, onPublish }: { form: FormDetail; onPublish: (
         <Block title="On Midnight" description="Anyone can check this form’s rules and count its answers on chain.">
           <dl className="grid gap-3 text-sm sm:grid-cols-[140px_minmax(0,1fr)]">
             <dt className="text-muted-foreground">Network</dt>
-            <dd className="capitalize">{form.network}</dd>
+            <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {networkOf(form.network).label}
+              {networkOf(form.network).explorer && (
+                <a className="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-4 hover:text-foreground" href={networkOf(form.network).explorer!(form.contractAddress!)} target="_blank" rel="noreferrer">
+                  Open in explorer
+                  <ExternalLinkIcon className="size-3.5" />
+                </a>
+              )}
+            </dd>
             <dt className="text-muted-foreground">Contract</dt>
             <dd className="flex min-w-0 items-center gap-2">
               <span className="truncate font-mono text-xs">{form.contractAddress}</span>

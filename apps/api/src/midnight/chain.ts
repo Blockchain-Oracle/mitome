@@ -1,21 +1,26 @@
 // This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
 //
-// The API's one connection to Midnight: Mitome's sponsor wallet and the
-// providers built on it. Everything that spends DUST (deploys, owner actions,
-// sponsored answers) goes through `exclusive`, so two transactions never try
-// to pay with the same DUST at once; reads and waits run freely.
+// The API's connections to Midnight, one per network it publishes to (for
+// example Preview and Preprod): each holds Mitome's sponsor wallet on that
+// network and the providers built on it. A form lives on one network for good,
+// so every call goes to `chainFor(form.network)`. Everything that spends DUST
+// (deploys, owner actions, sponsored answers) goes through that network's
+// `exclusive`, so two transactions never try to pay with the same DUST at
+// once; reads and waits run freely.
 import { WebSocket } from 'ws';
 import { deployContract, submitCallTx } from '@midnight-ntwrk/midnight-js-contracts';
 import { createLedger9MidnightProvider, createLedger9WalletProvider } from '@midnight-ntwrk/midnight-js-types';
 import type { EnvironmentConfiguration } from '@midnight-ntwrk/testkit-js';
 import { CompiledFormContract, ledger, zkConfigPath, type Ledger } from '@mitome/contract';
 import { createFormPrivateState } from '@mitome/contract/witnesses';
-import { getConfig, type NetworkConfig } from '@mitome/contract/config';
+import { configFor, type NetworkConfig } from '@mitome/contract/config';
 import { MidnightWalletProvider, resolveWallet, saveWalletState, syncWallet, waitForDust } from '@mitome/contract/wallet';
 import { buildProviders, ledgerState, type VotingProviders as Providers } from '@mitome/contract/providers';
 import type { FormConstructorArgs } from '@mitome/contract/form-args';
 import type { SealedTransaction } from '@mitome/contract/inspect';
-import { log } from '../lib/log.js';
+import { env, networks, type Network } from '../env.js';
+import { fail } from '../lib/http.js';
+import { log as rootLog } from '../lib/log.js';
 
 globalThis.WebSocket ??= WebSocket as never;
 
@@ -47,15 +52,21 @@ function tap<T extends object>(target: T, method: string, before: () => void): T
   });
 }
 
+/** How often a synced sponsor wallet's state is saved, so a restart syncs only the gap. */
+const SAVE_STATE_EVERY_MS = 10 * 60_000;
+
 class Chain {
   status: ChainStatus = 'starting';
-  readonly config: NetworkConfig = getConfig();
+  readonly config: NetworkConfig;
+  private readonly log;
   private sponsor!: MidnightWalletProvider;
   private providers!: Providers;
   private lock: Promise<unknown> = Promise.resolve();
+  private saver?: NodeJS.Timeout;
 
-  get network() {
-    return process.env['MIDNIGHT_NETWORK'] ?? 'local';
+  constructor(readonly network: Network) {
+    this.config = configFor(network);
+    this.log = rootLog.child({ network });
   }
 
   /** The sponsor's address, for topping it up from a faucet. */
@@ -65,16 +76,19 @@ class Chain {
 
   async start(): Promise<void> {
     const envConfig: EnvironmentConfiguration = { walletNetworkId: this.config.networkId, ...this.config };
+    const log = this.log;
     try {
       this.sponsor = await MidnightWalletProvider.build(log, envConfig, resolveWallet(this.network, 'SPONSOR').secret);
       await this.sponsor.start();
-      await syncWallet(log, this.sponsor.wallet, this.network === 'local' ? 10 * 60_000 : 120 * 60_000);
+      await syncWallet(log, this.sponsor.wallet, this.network === 'local' ? 10 * 60_000 : 180 * 60_000);
       this.providers = buildProviders(this.sponsor, zkConfigPath, this.config, 'memory');
       // A fresh local devnet's genesis DUST is worth nothing until the first block.
       if (this.network === 'local') await waitForDust(log, this.sponsor.wallet, 1, 10 * 60_000, this.config.indexer);
       this.status = 'ready';
       log.info(`Midnight (${this.network}) ready; sponsor ${this.sponsorAddress}`);
       await saveWalletState(log, this.sponsor.wallet).catch(() => undefined);
+      this.saver = setInterval(() => void saveWalletState(log, this.sponsor.wallet).catch(() => undefined), SAVE_STATE_EVERY_MS);
+      this.saver.unref();
     } catch (err) {
       this.status = 'error';
       log.error({ err }, 'Midnight connection failed');
@@ -82,14 +96,15 @@ class Chain {
   }
 
   async stop(): Promise<void> {
+    clearInterval(this.saver);
     if (this.sponsor) {
-      await saveWalletState(log, this.sponsor.wallet).catch(() => undefined);
+      if (this.status === 'ready') await saveWalletState(this.log, this.sponsor.wallet).catch(() => undefined);
       await this.sponsor.stop();
     }
   }
 
   private requireReady() {
-    if (this.status !== 'ready') throw new Error(`Midnight is not ready (${this.status})`);
+    if (this.status !== 'ready') fail(503, `Midnight ${NETWORK_NAMES[this.network]} isn't ready on this server yet. Try again in a few minutes.`);
   }
 
   /** Runs `fn` alone: nothing else spends the sponsor's DUST meanwhile. */
@@ -177,4 +192,18 @@ class Chain {
   }
 }
 
-export const chain = new Chain();
+export const NETWORK_NAMES: Record<Network, string> = { local: 'local network', preview: 'Preview', preprod: 'Preprod' };
+
+/** One connection per network this server publishes to, in the order configured (the first is the default). */
+export const chains = new Map<Network, Chain>(networks.map((n) => [n, new Chain(n)]));
+
+/** The connection for a form's network; a form on a network this server doesn't run is refused. */
+export function chainFor(network: string | null | undefined): Chain {
+  const chain = chains.get((network ?? env.MIDNIGHT_NETWORK) as Network);
+  if (!chain) return fail(409, `This server doesn't run Midnight ${network}.`);
+  return chain;
+}
+
+/** Starts every network's connection; each promise settles when that one is ready or has failed. */
+export const startChains = () => [...chains.values()].map((c) => c.start().then(() => c));
+export const stopChains = () => Promise.all([...chains.values()].map((c) => c.stop().catch(() => undefined)));

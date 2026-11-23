@@ -91,7 +91,7 @@ function Editor() {
             </button>
           ))}
         </nav>
-        <FormStatusLabel status={form.status} className="hidden shrink-0 xl:inline-flex" />
+        <FormStatusLabel status={form.status} network={form.network} className="hidden shrink-0 xl:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
         <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
           <HistoryIcon />
@@ -125,6 +125,7 @@ function Editor() {
       <HistorySheet form={form} open={history} onOpenChange={setHistory} flush={flush} reload={reload} />
       <PublishDialog
         formId={form.id}
+        deployedNetwork={form.contractAddress ? form.network : null}
         open={publishing}
         onOpenChange={setPublishing}
         flush={flush}

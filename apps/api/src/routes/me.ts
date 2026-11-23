@@ -7,7 +7,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { member, organization, vault, workspaceKey, workspaceKeyShare } from '../db/schema.js';
 import { requireUser, type AppEnv } from '../lib/http.js';
-import { chain } from '../midnight/chain.js';
+import { chains } from '../midnight/chain.js';
 
 export const meRoutes = new Hono<AppEnv>()
   .get('/me', async (c) => {
@@ -34,4 +34,5 @@ export const meRoutes = new Hono<AppEnv>()
       setup: { vault: Boolean(myVault), workspaceKey: Boolean(key), myShare: Boolean(share) },
     });
   })
-  .get('/status', (c) => c.json({ midnight: { network: chain.network, status: chain.status } }));
+  // The networks new forms can be published to, the first being the default, and whether each is ready.
+  .get('/status', (c) => c.json({ midnight: { networks: [...chains.values()].map((ch) => ({ network: ch.network, status: ch.status })) } }));

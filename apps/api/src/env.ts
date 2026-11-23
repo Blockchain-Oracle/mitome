@@ -9,6 +9,9 @@ const list = z
   .string()
   .transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean));
 
+export const NETWORKS = ['local', 'preview', 'preprod'] as const;
+export type Network = (typeof NETWORKS)[number];
+
 const Env = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().default(8787),
@@ -22,7 +25,13 @@ const Env = z.object({
   PASSKEY_RP_ID: z.string().default('localhost'),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default('Mitome <hello@mitome.io>'),
-  MIDNIGHT_NETWORK: z.enum(['local', 'preview', 'preprod']).default('local'),
+  MIDNIGHT_NETWORK: z.enum(NETWORKS).default('local'),
+  /**
+   * Every network this server publishes forms to, comma-separated, for example
+   * "preview,preprod". The first is the default for new forms. Unset: just
+   * MIDNIGHT_NETWORK.
+   */
+  MIDNIGHT_NETWORKS: list.pipe(z.array(z.enum(NETWORKS)).min(1)).optional(),
   /** Mitome's checker verifying key as "x,y" (decimal); its secret half lives in apps/verify. */
   CHECKER_VERIFYING_KEY: z.string().regex(/^\d+,\d+$/).optional(),
   /** Answers sponsored per IP address per hour, across all forms. */
@@ -40,6 +49,8 @@ if (!parsed.success) {
 }
 export const env = parsed.data;
 export const isProduction = env.NODE_ENV === 'production';
+/** The networks this server publishes to; the first is the default. */
+export const networks: Network[] = [...new Set(env.MIDNIGHT_NETWORKS ?? [env.MIDNIGHT_NETWORK])];
 
 if (isProduction && !env.BETTER_AUTH_SECRET) {
   console.error('BETTER_AUTH_SECRET must be set in production');

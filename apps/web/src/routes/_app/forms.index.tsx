@@ -105,7 +105,7 @@ function FormRow({ form, archived }: { form: FormSummary; archived: boolean }) {
           {form.title}
         </Link>
         <div className="mt-1 flex items-center gap-3">
-          <FormStatusLabel status={form.status} />
+          <FormStatusLabel status={form.status} network={form.network} />
           <span className="text-xs text-subtle-foreground">Edited {timeAgo(form.updatedAt)}</span>
         </div>
       </div>

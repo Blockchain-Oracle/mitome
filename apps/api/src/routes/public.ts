@@ -11,9 +11,14 @@ import type { Context } from 'hono';
 import { LIMITS, checksOf, formHasChecks, needsPassport } from '@mitome/form-schema';
 import { base64url, fieldText } from '../lib/encoding.js';
 import { fail, type AppEnv } from '../lib/http.js';
-import { env } from '../env.js';
+import { env, NETWORKS } from '../env.js';
 import { acceptAnswer, deleteAnswer, publishedForm, receipt, recordedCount, resubmitAnswer, storeFile } from '../services/answers.js';
 import { ownerBadge } from '../services/domains.js';
+import { relayIndexerQuery } from '../services/indexer-relay.js';
+import { allow } from '../lib/rate-limit.js';
+
+/** Indexer reads per address per minute: a person answering makes a handful. */
+const INDEXER_READS_PER_MINUTE = 240;
 
 const MAX_TX_BYTES = 64 * 1024;
 const MAX_BOX_BYTES = 256 * 1024;
@@ -96,4 +101,16 @@ export const publicRoutes = new Hono<AppEnv>()
     const { at, signature } = c.req.valid('json');
     await deleteAnswer(c.req.param('id'), at, signature);
     return c.json({ ok: true });
-  });
+  })
+  // Read-only GraphQL for a network whose indexer needs Mitome's key (Preprod).
+  .post(
+    '/public/indexer/:network',
+    zValidator('param', z.object({ network: z.enum(NETWORKS) })),
+    zValidator('json', z.object({ query: z.string().max(8_000), variables: z.record(z.string(), z.unknown()).optional(), operationName: z.string().max(100).optional() })),
+    async (c) => {
+      if (!allow(`indexer:${clientIp(c)}`, INDEXER_READS_PER_MINUTE, 60_000)) fail(429, 'Too many reads from your network. Try again in a minute.');
+      const reply = await relayIndexerQuery(c.req.valid('param').network, c.req.valid('json'));
+      c.header('cache-control', 'no-store');
+      return c.body(reply.body, reply.status as 200, { 'content-type': 'application/json' });
+    },
+  );

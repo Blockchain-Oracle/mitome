@@ -16,6 +16,7 @@ import { FormButton, VerificationStep } from './verify-step';
 import { postToHost, useRespondent, type Blocker, type Mode, type Respondent } from './use-respondent';
 import { deleteMyAnswer } from './delete';
 import type { PublicForm, ReceiptStatus } from './types';
+import { networkOf } from '@/lib/networks';
 
 interface Props {
   form: PublicForm;
@@ -648,8 +649,15 @@ function OwnerBadge({ owner, contractAddress, network }: { owner: { domain: stri
             {new Date(owner.verifiedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}.
           </p>
           <dl className="space-y-1 border-t border-current/10 pt-3 text-xs">
-            <dt className="opacity-60">Form contract on Midnight{network === 'local' ? ' (local network)' : network === 'preview' ? ' Preview' : ''}</dt>
+            <dt className="opacity-60">Form contract on {networkOf(network).label}</dt>
             <dd className="font-mono break-all">{contractAddress}</dd>
+            {networkOf(network).explorer && (
+              <dd>
+                <a className="underline underline-offset-4 opacity-70 hover:opacity-100" href={networkOf(network).explorer!(contractAddress)} target="_blank" rel="noreferrer">
+                  See it on a Midnight explorer
+                </a>
+              </dd>
+            )}
           </dl>
         </div>
       )}

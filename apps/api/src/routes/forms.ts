@@ -20,7 +20,8 @@ import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
 import { newId, newSlug } from '../lib/ids.js';
 import { latestPublishJob, onPublishEvent, publishForm, type PublishEvent } from '../services/publish.js';
 import { ownerActionStatus, relayOwnerAction } from '../services/owner-actions.js';
-import { chain } from '../midnight/chain.js';
+import { chainFor } from '../midnight/chain.js';
+import { NETWORKS } from '../env.js';
 
 const MAX_DRAFT_BYTES = 512 * 1024;
 const PAGE = 50;
@@ -152,9 +153,9 @@ export const formRoutes = new Hono<AppEnv>()
       .returning({ revision: form.revision });
     return c.json({ draft: v.document, revision: updated!.revision });
   })
-  .post('/forms/:id/publish', async (c) => {
+  .post('/forms/:id/publish', zValidator('json', z.object({ network: z.enum(NETWORKS).optional() }).optional()), async (c) => {
     const { user, organizationId } = await requireWorkspace(c);
-    return c.json(await publishForm(c.req.param('id'), organizationId, user.id), 202);
+    return c.json(await publishForm(c.req.param('id'), organizationId, user.id, c.req.valid('json')?.network), 202);
   })
   .get('/forms/:id/publish/latest', async (c) => {
     const { organizationId } = await requireWorkspace(c);
@@ -279,7 +280,7 @@ export const formRoutes = new Hono<AppEnv>()
     const { organizationId } = await requireWorkspace(c);
     const row = await ownForm(c.req.param('id'), organizationId);
     if (!row.contractAddress) return c.json({ chain: null });
-    const l = await chain.ledgerOf(row.contractAddress);
+    const l = await chainFor(row.network).ledgerOf(row.contractAddress);
     if (!l) return fail(503, "Couldn't read this form's contract");
     return c.json({
       chain: {

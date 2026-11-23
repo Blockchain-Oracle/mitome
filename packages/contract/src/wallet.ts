@@ -364,7 +364,8 @@ export async function syncWallet(
 // replaces the file. A version 1 file (from before stamping) is restored as
 // before and gets its stamp on the next save.
 
-const STATE_DIR = fileURLToPath(new URL('../../../.wallet-state/', import.meta.url));
+// A server keeps it on a persistent volume instead (MIDNIGHT_WALLET_STATE_DIR).
+const STATE_DIR = process.env['MIDNIGHT_WALLET_STATE_DIR'] ?? fileURLToPath(new URL('../../../.wallet-state/', import.meta.url));
 const stateFiles = new WeakMap<WalletFacade, { file: string; indexer: string }>();
 
 type SubWalletStates = { shielded: string; unshielded: string; dust: string };

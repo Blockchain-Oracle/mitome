@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangleIcon, CheckIcon, CircleIcon, CopyIcon, RocketIcon } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangleIcon, ArrowUpRightIcon, CheckIcon, CircleIcon, CopyIcon, RocketIcon } from 'lucide-react';
 import { Button } from '@mitome/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@mitome/ui/components/dialog';
+import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet, FieldTitle } from '@mitome/ui/components/field';
+import { RadioGroup, RadioGroupItem } from '@mitome/ui/components/radio-group';
 import { Spinner } from '@mitome/ui/components/spinner';
 import { cn } from '@mitome/ui/lib/utils';
 import { api, API_URL, ApiError } from '@/lib/api';
+import { NETWORK_HINTS, networkOf } from '@/lib/networks';
 import { formKeys } from '@/features/forms/queries';
 
 const STEPS = [
@@ -25,8 +28,15 @@ type Phase =
   | { kind: 'live'; contractAddress?: string; seconds?: number; updatedOnly?: boolean }
   | { kind: 'failed'; error: string };
 
+type MidnightStatus = { midnight: { networks: { network: string; status: 'starting' | 'ready' | 'unfunded' | 'error' }[] } };
+
+/** The networks this server publishes to (the first is its default) and whether each is ready. */
+const midnightStatus = { queryKey: ['midnight-status'], queryFn: () => api<MidnightStatus>('/api/status'), staleTime: 30_000 } as const;
+
 interface Props {
   formId: string;
+  /** Set once the form has a contract: it stays on that network. */
+  deployedNetwork: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Things to fix first, with a way to jump to each. */
@@ -37,9 +47,13 @@ interface Props {
   onShare: () => void;
 }
 
-export function PublishDialog({ formId, open, onOpenChange, problems, flush, onLive, onShare }: Props) {
+export function PublishDialog({ formId, deployedNetwork, open, onOpenChange, problems, flush, onLive, onShare }: Props) {
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
+  const { data: status } = useQuery({ ...midnightStatus, enabled: open && !deployedNetwork });
+  const offered = status?.midnight.networks ?? [];
+  const [picked, setPicked] = useState<string>();
+  const network = deployedNetwork ?? picked ?? (offered.find((n) => n.status === 'ready') ?? offered[0])?.network;
   const source = useRef<EventSource | null>(null);
   useEffect(() => () => source.current?.close(), []);
   useEffect(() => {
@@ -50,7 +64,10 @@ export function PublishDialog({ formId, open, onOpenChange, problems, flush, onL
     setPhase({ kind: 'starting' });
     try {
       await flush();
-      const res = await api<{ kind: 'version' | 'deploy'; jobId?: string; version: number }>(`/api/forms/${formId}/publish`, { method: 'POST' });
+      const res = await api<{ kind: 'version' | 'deploy'; jobId?: string; version: number }>(`/api/forms/${formId}/publish`, {
+        method: 'POST',
+        body: deployedNetwork || !network ? {} : { network },
+      });
       if (res.kind === 'version') {
         setPhase({ kind: 'live', updatedOnly: true });
         await queryClient.invalidateQueries({ queryKey: formKeys.all });
@@ -103,6 +120,26 @@ export function PublishDialog({ formId, open, onOpenChange, problems, flush, onL
           </DialogDescription>
         </DialogHeader>
 
+        {!deployedNetwork && offered.length > 1 && phase.kind === 'idle' && (
+          <FieldSet>
+            <FieldLegend variant="label">Network</FieldLegend>
+            <RadioGroup value={network} onValueChange={setPicked} className="grid-cols-2">
+              {offered.map((n) => (
+                <FieldLabel key={n.network} htmlFor={`network-${n.network}`}>
+                  <Field orientation="horizontal" data-disabled={n.status !== 'ready'}>
+                    <FieldContent>
+                      <FieldTitle>{networkOf(n.network).short}</FieldTitle>
+                      <FieldDescription className="text-xs">{n.status === 'ready' ? NETWORK_HINTS[n.network] : n.status === 'starting' ? 'Connecting…' : 'Not available right now'}</FieldDescription>
+                    </FieldContent>
+                    <RadioGroupItem value={n.network} id={`network-${n.network}`} disabled={n.status !== 'ready'} />
+                  </Field>
+                </FieldLabel>
+              ))}
+            </RadioGroup>
+            <FieldDescription className="text-xs">A form stays on the network it’s first published to.</FieldDescription>
+          </FieldSet>
+        )}
+
         {problems.length > 0 && phase.kind === 'idle' && (
           <div className="space-y-2 rounded-lg border border-warning/30 bg-warning/5 p-3">
             <p className="flex items-center gap-2 text-sm font-medium">
@@ -138,7 +175,7 @@ export function PublishDialog({ formId, open, onOpenChange, problems, flush, onL
           </ol>
         )}
 
-        {phase.kind === 'live' && phase.contractAddress && <ContractAddress address={phase.contractAddress} />}
+        {phase.kind === 'live' && phase.contractAddress && <ContractAddress address={phase.contractAddress} network={network} />}
         {phase.kind === 'failed' && <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{phase.error}</p>}
 
         <DialogFooter>
@@ -156,14 +193,22 @@ export function PublishDialog({ formId, open, onOpenChange, problems, flush, onL
   );
 }
 
-function ContractAddress({ address }: { address: string }) {
+function ContractAddress({ address, network }: { address: string; network?: string }) {
   const [copied, setCopied] = useState(false);
+  const net = networkOf(network);
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-lg border bg-muted/40 px-3 py-2">
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-muted-foreground">Contract address</p>
+        <p className="text-xs text-muted-foreground">Contract on {net.label}</p>
         <p className="truncate font-mono text-xs">{address}</p>
       </div>
+      {net.explorer && (
+        <Button variant="ghost" size="icon-sm" asChild>
+          <a href={net.explorer(address)} target="_blank" rel="noreferrer" aria-label="Open in a Midnight explorer">
+            <ArrowUpRightIcon />
+          </a>
+        </Button>
+      )}
       <Button
         variant="ghost"
         size="icon-sm"

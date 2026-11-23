@@ -1,0 +1,22 @@
+# Everything the images build from comes from git; nothing local, built or secret.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/.vite
+**/logs
+**/*.log
+apps/site/out
+apps/web/public/managed
+apps/lab/public/managed
+packages/contract/contract/managed
+packages/contract/midnight-level-db
+packages/contract/deployments
+apps/api/.files*
+.env
+.env.*
+.wallet-state
+.mail
+.git
+.github/assets
+.DS_Store

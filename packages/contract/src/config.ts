@@ -75,12 +75,12 @@ export function preprodConfig(): NetworkConfig {
     node: withBlockfrostKey('https://rpc.midnight-preprod.blockfrost.io', projectId),
     nodeWS: withBlockfrostKey('wss://rpc.midnight-preprod.blockfrost.io', projectId),
     proofServer: process.env['MIDNIGHT_PROOF_SERVER'] ?? 'http://127.0.0.1:6300',
-    faucet: 'https://midnight-tmnight-preprod.nethermind.dev/',
+    faucet: 'https://faucet.preprod.midnight.network/',
   };
 }
 
-export function getConfig(): NetworkConfig {
-  const network = process.env['MIDNIGHT_NETWORK'] ?? 'local';
+/** The settings for one network by name ('local', 'preview' or 'preprod'). */
+export function configFor(network: string): NetworkConfig {
   switch (network) {
     case 'local':
       return LOCAL_CONFIG;
@@ -93,4 +93,8 @@ export function getConfig(): NetworkConfig {
         `Unknown network: ${network}. Supported: 'local', 'preview', 'preprod'.`,
       );
   }
+}
+
+export function getConfig(): NetworkConfig {
+  return configFor(process.env['MIDNIGHT_NETWORK'] ?? 'local');
 }

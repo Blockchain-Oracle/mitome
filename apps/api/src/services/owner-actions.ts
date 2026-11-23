@@ -12,7 +12,7 @@ import { fail } from '../lib/http.js';
 import { newId } from '../lib/ids.js';
 import { log } from '../lib/log.js';
 import { pointToBigints, signatureFromJson, type signatureJson } from '../lib/encoding.js';
-import { chain } from '../midnight/chain.js';
+import { chainFor } from '../midnight/chain.js';
 import type { z } from 'zod';
 
 export type OwnerActionRequest =
@@ -27,7 +27,7 @@ export async function relayOwnerAction(formId: string, organizationId: string, u
   const [key] = await db.select().from(workspaceKey).where(eq(workspaceKey.organizationId, organizationId)).limit(1);
   if (!key) return fail(409, 'This workspace has no owner key');
 
-  const ledger = await chain.ledgerOf(row.contractAddress);
+  const ledger = await chainFor(row.network).ledgerOf(row.contractAddress);
   if (!ledger) return fail(503, "Couldn't read this form's contract; try again");
   if (ledger.ownerNonce.toString() !== req.nonce) return fail(409, 'Another change landed first; refresh and try again');
 
@@ -45,7 +45,7 @@ export async function relayOwnerAction(formId: string, organizationId: string, u
 
   void (async () => {
     try {
-      const { txId } = await chain.relayOwnerAction(row.contractAddress!, req.action, args);
+      const { txId } = await chainFor(row.network).relayOwnerAction(row.contractAddress!, req.action, args);
       await db.update(ownerAction).set({ status: 'done', txId }).where(eq(ownerAction.id, id));
       if (req.action === 'setPhase') await db.update(form).set({ status: STATUS_FOR_PHASE[req.phase] }).where(eq(form.id, formId));
     } catch (err) {
