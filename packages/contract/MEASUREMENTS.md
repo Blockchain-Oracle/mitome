@@ -57,3 +57,18 @@ Contracts: `fdea73d9f65623e8e7ae33e5686a8b1d1b046471679de816b41865cd1ee3839a` (d
 at block 235,161) and `d5c8596f083011dfe33784721405112e501f8923f85a38b7b55f254e0b2ffc6d` (deploy, then
 `submitChecked` at block 235,187). A second try with the same email from a new browser was refused before
 anything was sent.
+
+## Hosted, on Midnight Preview (2026-11-23)
+
+The same images that ship in this repository, on one Coolify server (the API, checker, app and site, with
+Midnight's proof server 9.0.2 and Postgres 17 beside them), answered from a phone-sized browser.
+
+| Measured | Result |
+|---|---|
+| Publish a form with an email check (server proves, pays, sends, waits for the block) | 20.0 s |
+| Submit → recorded on Midnight (`submitChecked`, proof made in the browser before Submit) | 19.1 s |
+| API memory with the Preview sponsor wallet synced | ≈390 MB |
+| API restart with the wallet's saved state | ready in ≈2 s (13 sync updates) |
+| Requests to Blockfrost for a full Preprod wallet sync | a few hundred: the sync streams over one WebSocket |
+
+Contract: `2a9c4593496cd15add056d842b77c910bfff472ca1fcac392c27ce37c441c877` (Preview).

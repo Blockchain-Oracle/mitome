@@ -275,7 +275,7 @@ function Faq() {
           <Accordion title="What does the passport check actually share?">Only what the form asks, as a yes: 18 or older, not from these countries, a unique real person, not on a sanctions list. The ZKPassport app reads the chip on the person's phone and proves those facts in zero knowledge; the document never leaves the phone.</Accordion>
           <Accordion title="Can someone answer twice?">Not on a form with checks: the contract refuses a second answer from the same passport, email, account or wallet, from any device. On a form without checks it's once per browser.</Accordion>
           <Accordion title="How do I know nobody changed the answers?">Every answer is signed by a one-time key recorded on Midnight. Your results page reads those receipts from Midnight directly and checks every stored answer against them.</Accordion>
-          <Accordion title="Is it live?">Forms run on Midnight Preview, Midnight's public test network: a deploy, an open answer and a work-email-checked answer are on chain there, with contract addresses in the docs. The screens on this site come from the same app on a local network. A hosted version for everyone comes next.</Accordion>
+          <Accordion title="Is it live?">Yes. Mitome runs on its own server: open the app, publish a form and answer it from your phone. Forms go to Midnight Preview, Midnight's public test network, and the server also connects to Preprod, the last stop before mainnet; contract addresses are in the docs. The screens on this site come from the same app on a local network.</Accordion>
         </Accordions>
       </div>
     </Section>
