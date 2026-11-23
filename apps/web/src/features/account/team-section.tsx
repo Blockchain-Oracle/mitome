@@ -220,7 +220,7 @@ export function TeamSection() {
       {progress && (
         <div className="space-y-2 rounded-xl border p-4 text-sm">
           <p className="flex items-center gap-2 font-medium">
-            {progress.current ? <Spinner className="size-4" /> : <CheckIcon className="size-4 text-verified" />}
+            {progress.current ? <Spinner className="size-4" /> : <CheckIcon className="size-4 text-foreground" />}
             {progress.current ? `Updating access (${progress.done} of ${progress.total})` : `Access updated (${progress.total - progress.failed.length} of ${progress.total})`}
           </p>
           {progress.current && <p className="text-muted-foreground">{progress.current}. Each change is signed here and recorded on Midnight; about 20 seconds each.</p>}

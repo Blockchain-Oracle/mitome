@@ -113,7 +113,7 @@ function FormRow({ form, archived }: { form: FormSummary; archived: boolean }) {
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="relative z-10 hidden items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
-              <ShieldCheckIcon className="size-3.5 text-verified" />
+              <ShieldCheckIcon className="size-3.5 text-muted-foreground" />
               {form.checks.length} {form.checks.length === 1 ? 'check' : 'checks'}
             </span>
           </TooltipTrigger>
@@ -174,7 +174,7 @@ function NoForms() {
       <PageHeader title="Forms" />
       <Empty className="min-h-[420px] border bg-sidebar/60">
         <EmptyHeader>
-          <EmptyMedia className="mb-3 [--mark-cut:var(--background)]">
+          <EmptyMedia className="mb-3">
             <MitomeMark className="size-10" />
           </EmptyMedia>
           <EmptyTitle className="text-base font-title tracking-tight">No forms yet</EmptyTitle>

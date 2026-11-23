@@ -32,7 +32,7 @@ export function AppSidebar({ me }: { me: Me }) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="h-9 gap-2.5 [--mark-cut:var(--sidebar)]">
+            <SidebarMenuButton asChild className="h-9 gap-2.5">
               <Link to="/forms" onClick={closeOnPhone}>
                 <MitomeMark className="size-5" />
                 <span className="text-[15px] font-semibold tracking-tight">Mitome</span>

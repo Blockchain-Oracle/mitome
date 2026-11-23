@@ -58,7 +58,7 @@ function TemplatesPage() {
                   <div className="mt-auto flex flex-wrap gap-1.5">
                     {t.checks.map((c) => (
                       <Badge key={c} variant="outline" className="gap-1 font-normal text-muted-foreground">
-                        <CheckIcon className="size-3 text-verified" />
+                        <CheckIcon className="size-3 text-muted-foreground" />
                         {CHECK_LABELS[c]}
                       </Badge>
                     ))}

@@ -96,7 +96,7 @@ export function BlockList({ doc, selection, onSelect, update, problems }: Props)
                       const taken = spec.kind.startsWith('check:') && usedChecks.has(spec.kind.slice(6) as never);
                       return (
                         <CommandItem key={spec.kind} value={`${spec.label} ${spec.hint}`} disabled={taken} onSelect={() => add(spec)} className="gap-3 py-2">
-                          <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-md border bg-background', spec.group === 'Checks' && 'text-verified')}>
+                          <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-md border bg-background', spec.group === 'Checks' && 'text-foreground')}>
                             <spec.icon className="size-3.5" />
                           </span>
                           <span className="min-w-0">
@@ -133,12 +133,12 @@ export function BlockList({ doc, selection, onSelect, update, problems }: Props)
                     active={selection.kind === 'block' && selection.id === b.id}
                     onClick={() => onSelect({ kind: 'block', id: b.id })}
                     number={i + 1}
-                    icon={<spec.icon className={cn('size-3.5', b.type === 'verification' && 'text-verified')} />}
+                    icon={<spec.icon className={cn('size-3.5', b.type === 'verification' && 'text-foreground')} />}
                     label={b.title || spec.label}
                     problem={problems.has(b.id)}
                     trailing={
                       <>
-                        {b.type === 'verification' && <ShieldCheckIcon className="size-3.5 shrink-0 text-verified group-hover/row:hidden" aria-label="Check" />}
+                        {b.type === 'verification' && <ShieldCheckIcon className="size-3.5 shrink-0 text-muted-foreground group-hover/row:hidden" aria-label="Check" />}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <button

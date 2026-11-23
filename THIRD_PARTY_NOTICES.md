@@ -11,6 +11,7 @@ Mitome is licensed under Apache-2.0. It builds on the work below; each keeps its
 | midnight-examples `packages/mnkit` UI template | Apache-2.0 | The browser private-state provider (`apps/web/src/features/respond/private-state.ts`) and the Vite setup for Midnight in the browser |
 | [midnight-cnight-to-dust-dapp](https://github.com/midnightntwrk/midnight-cnight-to-dust-dapp) | Apache-2.0 | The paths of Midnight's logo (`apps/site/components/mark.tsx`, `apps/site/public/logos/midnight.svg`) |
 | [shadcn/ui](https://ui.shadcn.com) | MIT | The base of the components in `packages/ui` |
+| [Noto Serif JP](https://fonts.google.com/noto/specimen/Noto+Serif+JP) | SIL Open Font License 1.1 | The outline of the character 認 in Mitome's seal (`packages/ui/src/components/seal.tsx`, the favicons and `apps/web/public/mitome-mark.png`) |
 
 ## Main dependencies
 

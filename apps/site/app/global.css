@@ -2,10 +2,10 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
-/* Mitome's look, the same tokens as the app (packages/ui/src/styles/globals.css): an off-white
-   frame, ink text, hairline borders, ink-filled actions, Geist Sans and Mono. Blue is never
-   decoration: `--verified` marks only what was checked (a passed check, a proof, a verified owner),
-   so it keeps its meaning here too. */
+/* Mitome's look: the same tokens as the app, imported from packages/ui so the two never drift:
+   white, ink text, faint hairlines, capsule actions, and vermilion only for the seal (`--seal`,
+   also called `--verified`): an entry recorded, a check passed, a winner, a verified owner. */
+@import "../../../packages/ui/src/styles/tokens.css";
 
 @source "../components/**/*.tsx";
 @source "../lib/**/*.tsx";
@@ -13,36 +13,12 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The site's quiet section ground. */
 :root {
-  --background: #ffffff;
-  --canvas: #fafafa;
-  --foreground: #171717;
-  --muted: #f2f2f2;
-  --muted-foreground: #666666;
-  --subtle-foreground: #8f8f8f;
-  --border: #ebebeb;
-  --border-strong: #c9c9c9;
-  --verified: #0070f3;
-  --success: #297a3a;
-  --warning: #ab6400;
-  --destructive: #cb2a2f;
-  --window-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 2px 2px 0 rgb(0 0 0 / 0.04), 0 8px 16px -4px rgb(0 0 0 / 0.04);
+  --canvas: #f8f8f7;
 }
-
 .dark {
-  --background: #0a0a0a;
-  --canvas: #000000;
-  --foreground: #ededed;
-  --muted: #1a1a1a;
-  --muted-foreground: #a1a1a1;
-  --subtle-foreground: #8f8f8f;
-  --border: #2e2e2e;
-  --border-strong: #454545;
-  --verified: #52aeff;
-  --success: #62c073;
-  --warning: #ffb224;
-  --destructive: #ff6166;
-  --window-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 2px 0 rgb(0 0 0 / 0.32), 0 8px 16px -4px rgb(0 0 0 / 0.24);
+  --canvas: #080809;
 }
 
 @theme {
@@ -55,12 +31,14 @@
   --color-line-strong: var(--border-strong);
   --color-text-2: var(--muted-foreground);
   --color-text-3: var(--subtle-foreground);
+  --color-seal: var(--seal);
   --color-verified: var(--verified);
   --color-success: var(--success);
   --color-warn: var(--warning);
   --color-danger: var(--destructive);
 
   --shadow-window: var(--window-shadow);
+  --shadow-float: var(--float-shadow);
 }
 
 /* Fumadocs' palette, mapped onto the app's tokens (which switch with the .dark class). */

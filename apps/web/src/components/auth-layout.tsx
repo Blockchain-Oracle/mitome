@@ -8,7 +8,7 @@ export function AuthLayout({ children, footer }: { children: ReactNode; footer?:
   return (
     <div className="flex min-h-svh flex-col bg-sidebar">
       <header className="flex h-16 items-center px-6">
-        <Link to="/" className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight [--mark-cut:var(--sidebar)]">
+        <Link to="/" className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight">
           <MitomeMark />
           Mitome
         </Link>

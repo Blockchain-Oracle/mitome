@@ -1,0 +1,110 @@
+/*
+ * Mitome's design tokens, shared by the app (globals.css) and the site and docs
+ * (apps/site/app/global.css). Plain custom properties only, so any stylesheet
+ * can import them. See globals.css for the direction and the rules.
+ */
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  --background: #ffffff;
+  --foreground: #151515;
+  --card: #ffffff;
+  --card-foreground: #151515;
+  --popover: #ffffff;
+  --popover-foreground: #151515;
+  --primary: #151515;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f4;
+  --secondary-foreground: #151515;
+  --muted: #f6f6f6;
+  --muted-foreground: #696969;
+  --subtle-foreground: #8f8f8f;
+  --accent: #f2f2f2;
+  --accent-foreground: #151515;
+  --border: #ececec;
+  --border-strong: #d4d4d4;
+  --input: #e2e2e2;
+  --ring: #9c9c9c;
+
+  --seal: #d8382b;
+  --seal-foreground: #ffffff;
+  --seal-soft: #fdf1ef;
+  --verified: var(--seal);
+  --verified-foreground: var(--seal-foreground);
+  --success: #1f7a3a;
+  --warning: #a35c00;
+  --destructive: #b42318;
+
+  --chart-1: #151515;
+  --chart-2: #696969;
+  --chart-3: #8f8f8f;
+  --chart-4: #d4d4d4;
+  --chart-5: #d8382b;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #151515;
+  --sidebar-primary: #151515;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4f4f4;
+  --sidebar-accent-foreground: #151515;
+  --sidebar-border: #ececec;
+  --sidebar-ring: #9c9c9c;
+
+  /* A hairline window with two soft drops, for popovers, dialogs and panes. */
+  --window-shadow: 0 0 0 1px rgb(21 21 21 / 0.08), 0 2px 3px 0 rgb(0 0 0 / 0.03), 0 12px 24px -6px rgb(0 0 0 / 0.08);
+  /* The long, layered lift under the main action and floating cards. */
+  --float-shadow: 0 3px 3px 0 rgb(0 0 0 / 0.03), 0 8px 7px 0 rgb(0 0 0 / 0.04), 0 17px 14px 0 rgb(0 0 0 / 0.05),
+    0 35px 29px 0 rgb(0 0 0 / 0.06), 0 96px 80px 0 rgb(0 0 0 / 0.07);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #0c0c0d;
+  --foreground: #f1f1f1;
+  --card: #131314;
+  --card-foreground: #f1f1f1;
+  --popover: #161617;
+  --popover-foreground: #f1f1f1;
+  --primary: #f1f1f1;
+  --primary-foreground: #0c0c0d;
+  --secondary: #1c1c1e;
+  --secondary-foreground: #f1f1f1;
+  --muted: #19191a;
+  --muted-foreground: #a3a3a3;
+  --subtle-foreground: #7a7a7a;
+  --accent: #212123;
+  --accent-foreground: #f1f1f1;
+  --border: #262628;
+  --border-strong: #3a3a3d;
+  --input: #2c2c2f;
+  --ring: #8a8a8a;
+
+  --seal: #ff5d47;
+  --seal-foreground: #160403;
+  --seal-soft: #2a1412;
+  --verified: var(--seal);
+  --verified-foreground: var(--seal-foreground);
+  --success: #5cc27a;
+  --warning: #ffb020;
+  --destructive: #ff6b5e;
+
+  --chart-1: #f1f1f1;
+  --chart-2: #a3a3a3;
+  --chart-3: #7a7a7a;
+  --chart-4: #3a3a3d;
+  --chart-5: #ff5d47;
+
+  --sidebar: #0c0c0d;
+  --sidebar-foreground: #f1f1f1;
+  --sidebar-primary: #f1f1f1;
+  --sidebar-primary-foreground: #0c0c0d;
+  --sidebar-accent: #1c1c1e;
+  --sidebar-accent-foreground: #f1f1f1;
+  --sidebar-border: #1f1f21;
+  --sidebar-ring: #8a8a8a;
+
+  --window-shadow: 0 0 0 1px #2a2a2d, 0 12px 24px -6px rgb(0 0 0 / 0.6);
+  --float-shadow: 0 0 0 1px #2a2a2d, 0 24px 48px -12px rgb(0 0 0 / 0.7);
+}

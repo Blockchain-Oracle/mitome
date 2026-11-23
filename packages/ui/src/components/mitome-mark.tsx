@@ -1,29 +1,24 @@
 import { cn } from "#lib/utils"
+import { Seal } from "#components/seal"
 
 /**
- * Mitome's mark: the impression of a mitome-in, the small round personal seal
- * used in Japan to approve a document without signing your full name. An ink
- * disc with the seal's border ring, drawn in currentColor so it follows the theme.
+ * Mitome's mark: the seal itself. Mitome is named after the mitome-in, the
+ * small personal seal used in Japan to approve a document without signing your
+ * full name; the mark is its impression, a vermilion disc with 認 ("approved")
+ * cut out. `tone="ink"` draws it in the text colour for places where vermilion
+ * would claim a meaning it doesn't have (a quiet footer, for example).
  */
-export function MitomeMark({ className, ...props }: React.ComponentProps<"svg">) {
+export function MitomeMark({
+  className,
+  tone = "seal",
+  ...props
+}: React.ComponentProps<"svg"> & { tone?: "seal" | "ink" }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={cn("size-5 shrink-0", className)}
+    <Seal
+      variant="solid"
+      className={cn("size-5", tone === "ink" ? "text-current" : "text-seal", className)}
       {...props}
-    >
-      <circle cx="12" cy="12" r="11" fill="currentColor" />
-      <circle cx="12" cy="12" r="8.25" stroke="var(--mark-cut, var(--background))" strokeWidth="1.5" />
-      <path
-        d="M8.25 12.25 10.75 14.75 15.75 9.25"
-        stroke="var(--mark-cut, var(--background))"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    />
   )
 }
 

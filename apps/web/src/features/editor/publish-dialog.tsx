@@ -174,7 +174,7 @@ export function PublishDialog({ formId, deployedNetwork, open, onOpenChange, pro
               return (
                 <li key={s.step} className={cn('flex items-center gap-3 text-sm', !done && !active && 'text-subtle-foreground')}>
                   <span className="flex size-5 items-center justify-center">
-                    {done ? <CheckIcon className="size-4 text-verified" /> : active ? <Spinner className="size-4" /> : <CircleIcon className="size-2 fill-current" />}
+                    {done ? <CheckIcon className="size-4 text-foreground" /> : active ? <Spinner className="size-4" /> : <CircleIcon className="size-2 fill-current" />}
                   </span>
                   <span className={cn(active && 'font-medium')}>{s.label}</span>
                 </li>

@@ -145,7 +145,7 @@ export function LogicPanel({ doc, update, link }: { doc: FormDocument; update: U
               <Icon className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">{b.title || specOf(b).label}</span>
               {n > 0 && (
-                <span className="flex items-center gap-0.5 text-xs text-verified tabular-nums">
+                <span className="flex items-center gap-0.5 text-xs text-foreground tabular-nums">
                   <GitBranchIcon className="size-3" />
                   {n}
                 </span>
