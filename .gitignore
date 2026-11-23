@@ -25,6 +25,7 @@ apps/lab/public/managed/
 
 # Sealed answer files in local development
 apps/api/.files/
+apps/api/.files-*/
 
 # Development mailbox (sign-in links and codes when no email provider is set)
 .mail/

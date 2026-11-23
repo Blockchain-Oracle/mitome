@@ -107,6 +107,24 @@ The first runs the whole flow against your local stack: sign in, keys, publish a
 
 ## On Preview
 
-Not yet run end to end: Mitome runs on a local network today.
+Preview is Midnight's public test network, and Mitome runs on it end to end. Preview's node and indexer are public and need no account; the proof server still runs on your machine.
 
-Set `MIDNIGHT_NETWORK=preview` and run `npm run sponsor:wallet -w @mitome/contract`. The first run makes the sponsor wallet's seed (kept in the git-ignored `.env.preview`) and prints its address; send it tNIGHT from the [Preview faucet](https://faucet.preview.midnight.network/). The script registers that NIGHT to generate DUST and waits until there's DUST to spend: that's what pays for publishing and answers.
+<Steps>
+<Step>
+
+**Make and fund the sponsor wallet.** Run `MIDNIGHT_NETWORK=preview npm run sponsor:wallet -w @mitome/contract`. The first run makes the wallet's seed (kept in the git-ignored `.env.preview`) and prints its address. Paste it into the [Preview faucet](https://faucet.preview.midnight.network/), pass its human check and request tNIGHT: 5,000 per request.
+
+</Step>
+<Step>
+
+**Wait for DUST.** The script registers that NIGHT to generate DUST and waits for 60 DUST, about 25 minutes. A form costs about 5.5 DUST to publish and an answer about 0.36 DUST, and the wallet keeps generating about 2.5 DUST a minute.
+
+</Step>
+<Step>
+
+**Run the API on Preview.** Start it with `MIDNIGHT_NETWORK=preview`; `/api/status` reports `"network":"preview","status":"ready"` once the wallet has synced. The checker and web app need no change: each form remembers its network, and people's browsers read Preview's indexer directly.
+
+</Step>
+</Steps>
+
+Publishing takes about 20 seconds on Preview, and an answer is recorded about 20 seconds after Submit ([measurements](https://github.com/Blockchain-Oracle/mitome/blob/main/packages/contract/MEASUREMENTS.md)).

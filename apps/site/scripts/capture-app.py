@@ -20,8 +20,12 @@ from pathlib import Path
 from playwright.sync_api import Page, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
-APP = "http://localhost:5174"
-API = "http://localhost:8787"
+# The local stack by default; MITOME_APP / MITOME_API point it at another (the Preview stack runs on
+# http://127.0.0.1:5176 and :8789). MITOME_KEY_VAR names the .env.local variable holding that
+# stack's demo owner's recovery key.
+APP = os.environ.get("MITOME_APP", "http://localhost:5174")
+API = os.environ.get("MITOME_API", "http://localhost:8787")
+KEY_VAR = os.environ.get("MITOME_KEY_VAR", "MITOME_DEMO_RECOVERY_KEY")
 HOST = "http://127.0.0.1:8090/northwind.html"  # a page on another origin that embeds a form
 OUT = ROOT / ".github/assets/captures"
 MAIL = ROOT / ".mail"
@@ -29,6 +33,14 @@ SETTLE = 900
 
 DESKTOP = {"viewport": {"width": 1920, "height": 1080}, "device_scale_factor": 1}
 PHONE = {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 3, "is_mobile": True, "has_touch": True}
+
+
+def remember(name: str, value: str):
+    """Adds a secret to the git-ignored .env.local (owner-only); never printed."""
+    path = ROOT / ".env.local"
+    with path.open("a") as f:
+        f.write(f"{name}={value}\n")
+    path.chmod(0o600)
 
 
 def env(name: str) -> str:
@@ -74,14 +86,24 @@ def sign_in(page: Page, email: str):
     page.get_by_role("textbox", name="Email").fill(email)
     started = time.time() - 1
     page.get_by_role("button", name="Continue with email").click()
-    link = newest_mail(email, started, r"http://localhost:(?:5174|8787)/[^\s\"<>]+")
+    link = newest_mail(email, started, r"http://(?:localhost|127\.0\.0\.1):\d+/[^\s\"<>]+")
     page.goto(link)
-    # The app decides where to go once it has loaded: the forms, or the unlock screen on a new browser.
+    # The app decides where to go once it has loaded: the forms, the unlock screen on a new browser,
+    # or, the first time, the recovery key to save.
     unlock = page.get_by_role("button", name="Unlock")
     forms = page.get_by_role("heading", name="Forms", exact=True)
-    expect(unlock.or_(forms)).to_be_visible(timeout=30_000)
-    if unlock.is_visible():
-        page.get_by_role("textbox").first.fill(env("MITOME_DEMO_RECOVERY_KEY"))
+    setup = page.get_by_role("heading", name="Save your recovery key")
+    expect(unlock.or_(forms).or_(setup)).to_be_visible(timeout=30_000)
+    if setup.is_visible():
+        page.wait_for_timeout(1500)  # the keys are made in the browser
+        groups = page.locator("main").get_by_text(re.compile(r"^[0-9A-Z]{4}$")).all_inner_texts()
+        assert len(groups) == 14, "expected 14 groups of the recovery key"
+        remember(KEY_VAR, "-".join(groups))
+        page.get_by_role("checkbox").check()
+        page.get_by_role("button", name="Continue").click()
+        expect(forms).to_be_visible(timeout=30_000)
+    elif unlock.is_visible():
+        page.get_by_role("textbox").first.fill(env(KEY_VAR))
         unlock.click()
         expect(forms).to_be_visible(timeout=30_000)
 
