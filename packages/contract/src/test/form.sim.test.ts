@@ -12,6 +12,7 @@ import {
 } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { Sim, assertNotInPublicState, expectRejects } from './sim.js';
 import { formConstructorArgs } from '../form-args.js';
+import { drawDigest, entryLabel, rankEntries, runDraw } from '../draw.js';
 import { Contract, ledger, Phase, OwnerAction, pureCircuits, type Ledger } from '../../contract/managed/form/contract/index.js';
 import { createFormPrivateState, withPass, witnesses, type FormPrivateState } from '../../contract/witnesses.js';
 import {
@@ -394,6 +395,78 @@ function publicFootprint(proofData: unknown, replace: Record<string, Uint8Array[
   }
   return json;
 }
+
+describe('fair draw', () => {
+  const closesAt = BigInt(NOW) + 600n;
+  const blockHash = random32();
+  const digest = () => drawDigest(blockHash, 2, [5n, 9n]);
+
+  it('records the draw once, after the closing time, with the owner\'s signature', async () => {
+    const s = await deployForm({ closesAt });
+    expect(s.sim.ledger().drawn).toBe(0n);
+    const value = ownerActionValue.draw(digest());
+    await expectRejects(() => s.sim.call('recordDraw', value, ownerSign(s, OwnerAction.RECORD_DRAW, value)), 'after the form closes');
+    s.sim.at(Number(closesAt));
+    await s.sim.call('recordDraw', value, ownerSign(s, OwnerAction.RECORD_DRAW, value));
+    expect(s.sim.ledger().drawn).toBe(value);
+    const again = ownerActionValue.draw(drawDigest(random32(), 2, [5n, 9n]));
+    await expectRejects(() => s.sim.call('recordDraw', again, ownerSign(s, OwnerAction.RECORD_DRAW, again)), 'already recorded');
+  });
+
+  it('needs a closing time, the owner, and a draw signature (not another action\'s)', async () => {
+    const open = await deployForm();
+    const value = ownerActionValue.draw(digest());
+    await expectRejects(() => open.sim.call('recordDraw', value, ownerSign(open, OwnerAction.RECORD_DRAW, value)), 'closing time');
+    const s = await deployForm({ closesAt });
+    s.sim.at(Number(closesAt) + 1);
+    const stranger = signOwnerAction(newSigningKey(), s.instance, OwnerAction.RECORD_DRAW, value, 0n);
+    await expectRejects(() => s.sim.call('recordDraw', value, stranger), 'Only the form owner');
+    const reused = ownerSign(s, OwnerAction.SET_PHASE, value);
+    await expectRejects(() => s.sim.call('recordDraw', value, reused), 'Only the form owner');
+  });
+
+  it('still takes answers until the closing time, and none after', async () => {
+    const s = await deployForm({ closesAt });
+    s.sim.privateState = personWithPass(s).state;
+    await s.sim.call('submitChecked', random32());
+    s.sim.at(Number(closesAt));
+    s.sim.privateState = personWithPass(s).state;
+    await expectRejects(() => s.sim.call('submitChecked', random32()), 'has closed');
+  });
+});
+
+describe('draw rules (src/draw.ts)', () => {
+  const address = random32();
+  const entries = Array.from({ length: 50 }, (_, i) => BigInt(i + 1) * 7919n);
+
+  it('gives everyone the same winners for the same block, and different winners for another block', () => {
+    const block = random32();
+    const a = runDraw(address, block, entries, 5);
+    const b = runDraw(address, block, [...entries].reverse(), 5);
+    expect(b.winners).toEqual(a.winners);
+    expect(a.winners).toHaveLength(5);
+    const c = runDraw(address, random32(), entries, 5);
+    expect(c.winners).not.toEqual(a.winners);
+  });
+
+  it('lets everyone win when there are fewer entries than spots, and ignores duplicates', () => {
+    const r = runDraw(address, random32(), [3n, 3n, 4n], 10);
+    expect(r.winners.sort()).toEqual([3n, 4n]);
+  });
+
+  it('ties the fingerprint to the block, the count and the winner set (not their order)', () => {
+    const block = random32();
+    expect(drawDigest(block, 2, [9n, 5n])).toEqual(drawDigest(block, 2, [5n, 9n]));
+    expect(drawDigest(block, 3, [5n, 9n])).not.toEqual(drawDigest(block, 2, [5n, 9n]));
+    expect(drawDigest(random32(), 2, [5n, 9n])).not.toEqual(drawDigest(block, 2, [5n, 9n]));
+  });
+
+  it('ranks every entry once, 1 being the lowest ticket', () => {
+    const ranked = rankEntries(random32(), entries);
+    expect(ranked.map((e) => e.rank)).toEqual(entries.map((_, i) => i + 1));
+    expect(entryLabel(entries[0]!)).toMatch(/^[0-9a-f]{8}$/);
+  });
+});
 
 describe('privacy invariants (SPEC.md "never on chain")', () => {
   it('keeps the secret, subject key, checker seed and pass out of public state', async () => {

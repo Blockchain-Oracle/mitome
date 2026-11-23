@@ -197,8 +197,26 @@ function Welcome({ r }: { r: Respondent }) {
         <FormButton onClick={r.start}>{w.buttonLabel}</FormButton>
         <EnterHint />
       </div>
+      <SpotsLine r={r} />
       <TimeAndPrivacy r={r} />
     </div>
+  );
+}
+
+/** For limited spots: how many are left, or when the winners are drawn, with a link to the public entries. */
+function SpotsLine({ r }: { r: Respondent }) {
+  const { draw, spots, slug } = r.form;
+  if (!draw && !spots) return null;
+  const text = draw
+    ? `${draw.winnerCount.toLocaleString()} ${draw.winnerCount === 1 ? 'spot' : 'spots'}, drawn ${new Date(draw.drawAt * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} by Midnight’s next block. One entry each.`
+    : `${Math.max(0, spots!.limit - spots!.taken).toLocaleString()} of ${spots!.limit.toLocaleString()} spots left. One entry each.`;
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--form-radius)] bg-current/[0.05] px-4 py-3 text-sm">
+      <span className="opacity-80">{text}</span>
+      <Link to="/f/$slug/entries" params={{ slug }} className="font-medium underline-offset-4 hover:underline" target={window.self !== window.top ? '_blank' : undefined}>
+        See entries
+      </Link>
+    </p>
   );
 }
 
@@ -598,7 +616,7 @@ function BlockerScreen({ blocker, r }: { blocker: Blocker; r: Respondent }) {
     full: {
       icon: <CheckIcon className="size-5" />,
       title: 'This form is full',
-      text: 'It has all the answers it needs. Thanks for stopping by.',
+      text: s.fullMessage,
     },
     unsupported: {
       icon: <XIcon className="size-5" />,

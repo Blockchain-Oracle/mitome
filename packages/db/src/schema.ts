@@ -226,6 +226,58 @@ export const answerFile = pgTable(
   (t) => [index().on(t.submissionId), index().on(t.createdAt)],
 );
 
+// --- Fair draw ------------------------------------------------------------
+
+/**
+ * A form's fair draw (packages/contract SPEC.md, "Fair draw"). The draw service
+ * finds the dice-roll block after the closing time and computes the winners by
+ * the public rules; the owner's browser then seals the fingerprint on chain
+ * (`recordDraw`). Everything here is public, and anyone can recompute it.
+ */
+export const formDraw = pgTable('form_draw', {
+  formId: text()
+    .primaryKey()
+    .references(() => form.id, { onDelete: 'cascade' }),
+  winnerCount: integer().notNull(),
+  /** The dice-roll block: the first at or after closesAt + 60 s. */
+  blockHeight: integer().notNull(),
+  /** Hex. */
+  blockHash: text().notNull(),
+  blockTime: timestamp({ withTimezone: true }).notNull(),
+  /** Receipts on chain when drawn. */
+  entries: integer().notNull(),
+  /** Winning nullifiers (decimal, as in `submission.nullifier`), lowest ticket first. */
+  winners: jsonb().$type<string[]>().notNull(),
+  /** Decimal field element `recordDraw` stores: keyField(drawDigest(...)). */
+  fingerprint: text().notNull(),
+  recordedTxId: text(),
+  recordedAt: timestamp({ withTimezone: true }),
+  ...timestamps,
+});
+
+/**
+ * A winner's claim: a short note sealed in their browser to the form's answer
+ * keys ("send the ticket to ..."), signed with the winning entry's one-time
+ * answer key, so the owner knows it comes from the winner and learns nothing
+ * about anyone else.
+ */
+export const claim = pgTable(
+  'claim',
+  {
+    id: text().primaryKey(),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    submissionId: text()
+      .notNull()
+      .references(() => submission.id, { onDelete: 'cascade' }),
+    box: bytea().notNull(),
+    signature: bytea().notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('claim_submission').on(t.submissionId), index().on(t.formId, t.createdAt)],
+);
+
 // --- Owner lists (emails, accounts, wallets a form accepts) ------------------
 
 export const listKind = pgEnum('list_kind', ['email', 'account', 'wallet']);

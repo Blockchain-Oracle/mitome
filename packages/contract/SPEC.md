@@ -40,6 +40,7 @@ one.
 | `count` | `Counter` | `submitChecked`, `submitOpen` | number of answers |
 | `answerKeys` | `Set<Bytes<32>>` | constructor, `addAnswerKey`, `removeAnswerKey` | X25519 keys answers are encrypted to (owner and teammates, at most 8). Read from the chain, so a server can't slip in its own key |
 | `ownerNonce` | `Counter` | owner actions | each owner signature names the current value, so none can be replayed |
+| `drawn` | `Field` | `recordDraw` | the fair draw's fingerprint, written once after the closing time; 0 until then. Declared last, so every earlier field and circuit compiled exactly as before (forms deployed before it keep their keys) |
 
 ## Private state
 
@@ -59,6 +60,7 @@ live in the owner's vault, never in contract private state.
 | `setPhase` | relayer, owner-signed | `next: Phase`, `signature` | `phase = next` | `Only the form owner can do this`; `This form is closed for good` |
 | `addAnswerKey` | relayer, owner-signed | `key: Bytes<32>`, `signature` | adds `key` to `answerKeys` | `Only the form owner can do this`; `Not a usable answer key`; `Answer key already added`; `Too many answer keys` |
 | `removeAnswerKey` | relayer, owner-signed | `key: Bytes<32>`, `signature` | removes `key` from `answerKeys` | `Only the form owner can do this`; `No such answer key`; `A form needs at least one answer key` |
+| `recordDraw` | relayer, owner-signed | `fingerprint: Field`, `signature` | `drawn = fingerprint` | `Only the form owner can do this`; `Only a form with a closing time can hold a draw`; `The draw happens after the form closes`; `The draw is already recorded`; `Not a draw fingerprint` |
 | `subjectKey` (pure) | browser, checker | `sk` | `transientHash([pad(32, "mitome:subject"), sk])`: the key a pass is bound to | — |
 | `nullifier` (pure) | browser | `seed`, `instance` (the contract address) | `transientHash([pad(32, "mitome:nullifier"), seed, instance])`; `seed` is the pass's nullifier seed, or the person's secret when that is all zeros | — |
 | `passMessage` (pure) | checker, browser | `instance`, `rules`, `subject`, `seed` | the 4 field elements a checker signs | — |
@@ -127,6 +129,34 @@ Each line ends with the label it is checked under in `src/test/form.sim.test.ts`
   node rejects it (error 104) and the browser rebuilds it against fresh state.
 - The response limit is not enforced on chain (a check that reads `count` would
   make proofs built moments earlier go stale). Mitome's sponsor enforces it.
+
+## Fair draw
+
+A form can hand out a fixed number of spots by draw (`settings.draw.winners`).
+Circuits have no randomness, can't read block hashes and can't loop over the
+receipts, so the draw is computed off chain by public rules (`src/draw.ts`)
+that anyone can rerun, and the contract records its fingerprint once:
+
+1. **Entries** are the nullifiers in `receipts`. None can be added from
+   `closesAt` on (`This form has closed`).
+2. **The dice roll** is block B: the first block whose timestamp is at least
+   `closesAt + 60` seconds. Nobody knows B's hash before it exists.
+   `seed = SHA-256("mitome:draw" ‖ contract address ‖ hash(B))`.
+3. **Tickets**: each entry gets `SHA-256(seed ‖ nullifier)`; the lowest
+   `winners` tickets win (everyone wins if there are fewer entries).
+4. **Record**: the owner signs `recordDraw(keyField(SHA-256("mitome:draw-result"
+   ‖ hash(B) ‖ winners as 4 bytes ‖ winning nullifiers sorted by value)))`.
+   It can only run once, and only from `closesAt` on.
+5. **Checking it**: anyone reads B (its predecessor must be older than
+   `closesAt + 60`), the receipts and `drawn`, reruns steps 2–4 and compares.
+   A person's browser holds its own nullifier, so it can tell "won" or "not
+   this time" without asking anyone.
+
+Accepted limits: a block producer could withhold block B to roll again (visible
+as a gap, and costly); Mitome, as the fee payer, could refuse to sponsor an
+entry before close (it can't add entries to a checked form without real
+passes). Closing a form early with `setPhase(CLOSED)` only shrinks the pool: B
+is still fixed by `closesAt`.
 
 ## Out of scope
 

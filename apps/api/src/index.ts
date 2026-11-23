@@ -20,6 +20,7 @@ const { startChains, stopChains } = await import('./midnight/chain.js');
 const { failInterruptedPublishes } = await import('./services/publish.js');
 const { pruneAbandoned, resumeInFlightAnswers } = await import('./services/answers.js');
 const { startWebhookWorker } = await import('./services/webhooks.js');
+const { startDrawService, stopDrawService } = await import('./services/draws.js');
 
 await migrateDatabase();
 await failInterruptedPublishes();
@@ -31,11 +32,13 @@ for (const started of startChains()) {
   void started.then((c) => (c.status === 'ready' ? resumeInFlightAnswers(c.network) : undefined)).catch((err) => log.error({ err }, 'resuming answers failed'));
 }
 startWebhookWorker();
+startDrawService();
 setInterval(() => void pruneAbandoned().catch(() => undefined), 60 * 60_000).unref();
 
 const shutdown = async () => {
   log.info('shutting down');
   server.close();
+  stopDrawService();
   await stopChains();
   await pool.end();
   process.exit(0);

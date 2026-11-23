@@ -23,6 +23,7 @@ import { log } from '../lib/log.js';
 import { allow } from '../lib/rate-limit.js';
 import { chainFor, isStaleProof } from '../midnight/chain.js';
 import { enqueueAnswerRecorded } from './webhooks.js';
+import { receiptDraw } from './draws.js';
 
 const HOUR = 60 * 60_000;
 const MINUTE = 60_000;
@@ -63,9 +64,14 @@ export async function publishedForm(slug: string): Promise<{ row: FormRow; docum
   return { row, document: version.document };
 }
 
+/** Answer states that take a spot (sent and not refused). */
+const COUNTED: (typeof submission.$inferSelect.status)[] = ['sponsoring', 'submitted', 'recorded', 'rebuild'];
+/** The message for a form whose spots are all taken; the browser shows the owner's own "full" text. */
+const FULL = 'This form has reached its response limit';
+
 /** Answers that count toward the response limit (sent and not refused). */
 export const recordedCount = async (formId: string) =>
-  ((await db.select({ n: count() }).from(submission).where(and(eq(submission.formId, formId), inArray(submission.status, ['sponsoring', 'submitted', 'recorded', 'rebuild']))))[0]?.n ?? 0);
+  ((await db.select({ n: count() }).from(submission).where(and(eq(submission.formId, formId), inArray(submission.status, COUNTED))))[0]?.n ?? 0);
 
 function checkTx(bytes: Uint8Array, row: FormRow, document: FormDocument) {
   try {
@@ -106,13 +112,13 @@ export async function acceptAnswer(slug: string, incoming: IncomingAnswer, ip: s
     fail(409, 'You have already answered this form');
   }
   const limit = document.settings.responseLimit;
-  if (limit !== undefined && (await recordedCount(row.id)) >= limit) fail(410, 'This form has reached its response limit');
+  if (limit !== undefined && (await recordedCount(row.id)) >= limit) fail(410, FULL);
   if (!allow(`ip:${ip}`, env.SPONSOR_PER_IP_PER_HOUR, HOUR)) fail(429, 'Too many answers from your network. Try again later.');
   if (!allow(`form:${row.id}`, env.SPONSOR_PER_FORM_PER_MINUTE, MINUTE)) fail(429, 'This form is very busy. Try again in a minute.');
 
   const id = newId('sub');
   try {
-    await insertAnswer(id, row.id, inspected.circuit, incoming);
+    await insertAnswer(id, row.id, inspected.circuit, incoming, limit);
   } catch (err) {
     // Two copies of one answer racing: the unique index lets one in; the other gets its receipt.
     if ((err as { code?: string; cause?: { code?: string } })?.code !== '23505' && (err as { cause?: { code?: string } })?.cause?.code !== '23505') throw err;
@@ -129,8 +135,15 @@ export async function acceptAnswer(slug: string, incoming: IncomingAnswer, ip: s
   return { receiptId: id, status: 'sponsoring' as const };
 }
 
-async function insertAnswer(id: string, formId: string, circuit: string, incoming: IncomingAnswer) {
+async function insertAnswer(id: string, formId: string, circuit: string, incoming: IncomingAnswer, limit?: number) {
   await db.transaction(async (tx) => {
+    if (limit !== undefined) {
+      // The last spot goes to one person: answers to a capped form queue on the
+      // form's row, so the count and the insert can't interleave.
+      await tx.select({ id: form.id }).from(form).where(eq(form.id, formId)).for('update');
+      const [taken] = await tx.select({ n: count() }).from(submission).where(and(eq(submission.formId, formId), inArray(submission.status, COUNTED)));
+      if ((taken?.n ?? 0) >= limit) fail(410, FULL);
+    }
     await tx.insert(submission).values({
       id,
       formId,
@@ -267,13 +280,23 @@ export async function receipt(id: string) {
       deletedAt: submission.deletedAt,
       createdAt: submission.createdAt,
       error: submission.error,
+      nullifier: submission.nullifier,
+      formId: form.id,
+      publishedVersion: form.publishedVersion,
       form: { title: form.title, slug: form.slug, contractAddress: form.contractAddress, network: form.network },
     })
     .from(submission)
     .innerJoin(form, eq(form.id, submission.formId))
     .where(eq(submission.id, id))
     .limit(1);
-  return row ?? fail(404, 'No such receipt');
+  if (!row) return fail(404, 'No such receipt');
+  const { nullifier, formId, publishedVersion, ...rest } = row;
+  const [version] = publishedVersion
+    ? await db.select({ document: formVersion.document }).from(formVersion).where(and(eq(formVersion.formId, formId), eq(formVersion.version, publishedVersion))).limit(1)
+    : [];
+  // A draw form's receipt says whether this entry won (the winners are public; the entries page lets anyone check).
+  const draw = version && rest.status === 'recorded' ? await receiptDraw(formId, version.document, nullifier) : null;
+  return { ...rest, draw };
 }
 
 /** "Delete my answer": the sealed box goes; the receipt stays on chain. */

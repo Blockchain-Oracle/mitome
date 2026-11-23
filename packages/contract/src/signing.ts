@@ -81,6 +81,8 @@ export function passIsValid(pass: Pass, instance: Uint8Array, subject: bigint, c
 export const ownerActionValue = {
   phase: (p: Phase): bigint => BigInt(p),
   key: (key: Uint8Array): bigint => pureCircuits.keyField(key),
+  /** The fair draw's fingerprint, from `drawDigest` (src/draw.ts); also what `recordDraw` stores. */
+  draw: (digest: Uint8Array): bigint => pureCircuits.keyField(digest),
 };
 
 /** Signs an owner action. Runs in the owner's browser; the server only relays it. */

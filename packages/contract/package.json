@@ -19,7 +19,8 @@
     "./wallet": "./src/wallet.ts",
     "./providers": "./src/providers.ts",
     "./config": "./src/config.ts",
-    "./deployments": "./src/deployments.ts"
+    "./deployments": "./src/deployments.ts",
+    "./draw": "./src/draw.ts"
   },
   "scripts": {
     "compile": "compact compile contract/form.compact contract/managed/form",

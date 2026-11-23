@@ -14,6 +14,7 @@ import { IntegrityBadge } from './integrity';
 import { ResponseSheet } from './response-sheet';
 import { ResponsesView } from './responses-view';
 import { SummaryView } from './summary-view';
+import { DrawPanel } from '@/features/draw/draw-panel';
 import { resultKeys, useResults, type Response } from './use-results';
 
 type View = 'summary' | 'responses';
@@ -63,6 +64,7 @@ export function ResultsPanel({ form }: { form: FormDetail }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-sidebar/40 p-4 md:p-6">
+      {published.data?.draw && <DrawPanel form={form} publicDraw={published.data.draw} />}
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-end gap-x-10 gap-y-4">
         <Stat label="Responses" value={results.loading && !results.responses.length ? null : String(results.integrity.verified)} />
         <Stat label="Recorded on Midnight" value={results.chain ? results.chain.count : null} />

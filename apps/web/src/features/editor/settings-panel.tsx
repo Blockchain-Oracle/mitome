@@ -63,19 +63,11 @@ export function SettingsPanel({ form, doc, update }: { form: FormDetail; doc: Fo
               <Input type="datetime-local" value={toLocalInput(s.closesAt)} onChange={(e) => set({ closesAt: fromLocalInput(e.target.value) })} />
             </Field>
           </div>
-          <Field label="Response limit" hint="Stop after this many answers. Leave empty for no limit.">
-            <Input
-              type="number"
-              min={1}
-              className="max-w-40"
-              value={s.responseLimit ?? ''}
-              onChange={(e) => set({ responseLimit: e.target.value ? Math.max(1, Number(e.target.value)) : undefined })}
-            />
-          </Field>
           <Field label="Message when closed">
             <Textarea rows={2} value={s.closedMessage} onChange={(e) => set({ closedMessage: e.target.value })} />
           </Field>
         </Section>
+        <FairEntry settings={s} set={set} sealed={sealed} />
         <Section title="How it feels" description="What people see while answering.">
           <Field label="Layout">
             <ToggleGroup type="single" variant="outline" value={s.layout} onValueChange={(layout) => layout && set({ layout: layout as Settings['layout'] })}>
@@ -181,3 +173,64 @@ function LiveControls({ form }: { form: FormDetail }) {
     </Section>
   );
 }
+
+type EntryMode = 'open' | 'first' | 'draw';
+
+/**
+ * How scarce spots are handed out. "First come": the first N answers get in.
+ * "Draw": anyone can enter until the closing time, then Midnight's next block
+ * picks the winners (packages/contract SPEC.md, "Fair draw").
+ */
+function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (patch: Partial<Settings>) => void; sealed: string }) {
+  const mode: EntryMode = s.draw ? 'draw' : s.responseLimit !== undefined ? 'first' : 'open';
+  const choose = (next: EntryMode) => {
+    if (next === 'open') set({ draw: undefined, responseLimit: undefined });
+    if (next === 'first') set({ draw: undefined, responseLimit: s.responseLimit ?? 100 });
+    if (next === 'draw') set({ responseLimit: undefined, draw: { winners: s.draw?.winners ?? 10 } });
+  };
+  return (
+    <Section title="Spots" description="For sign-ups with limited places: tickets, seats, beta invites, giveaways.">
+      <ToggleGroup type="single" variant="outline" value={mode} onValueChange={(v) => v && choose(v as EntryMode)} className="flex-wrap">
+        <ToggleGroupItem value="open">No limit</ToggleGroupItem>
+        <ToggleGroupItem value="first">First come</ToggleGroupItem>
+        <ToggleGroupItem value="draw">Draw winners</ToggleGroupItem>
+      </ToggleGroup>
+      {mode === 'first' && (
+        <>
+          <Field label="Spots" hint="The form stops taking answers once they're taken. People see how many are left.">
+            <Input
+              type="number"
+              min={1}
+              className="max-w-40"
+              value={s.responseLimit ?? ''}
+              onChange={(e) => set({ responseLimit: e.target.value ? Math.max(1, Number(e.target.value)) : undefined })}
+            />
+          </Field>
+          <Field label="Message when full">
+            <Textarea rows={2} value={s.fullMessage} onChange={(e) => set({ fullMessage: e.target.value })} />
+          </Field>
+        </>
+      )}
+      {mode === 'draw' && (
+        <>
+          <Field label="Winners" hint={sealed}>
+            <Input
+              type="number"
+              min={1}
+              max={10_000}
+              className="max-w-40"
+              value={s.draw?.winners ?? ''}
+              onChange={(e) => set({ draw: { winners: Math.min(10_000, Math.max(1, Number(e.target.value) || 1)) } })}
+            />
+          </Field>
+          <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
+            Everyone can enter until the closing time. A minute later, the next Midnight block is the dice roll: nobody, you included, can know it
+            in advance, and anyone can check the winners. Each person enters once.
+          </p>
+          {!s.closesAt && <p className="text-sm text-warning">Set a closing time above. The draw happens right after it.</p>}
+        </>
+      )}
+    </Section>
+  );
+}
+

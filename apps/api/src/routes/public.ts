@@ -15,6 +15,7 @@ import { env, NETWORKS } from '../env.js';
 import { acceptAnswer, deleteAnswer, publishedForm, receipt, recordedCount, resubmitAnswer, storeFile } from '../services/answers.js';
 import { ownerBadge } from '../services/domains.js';
 import { relayIndexerQuery } from '../services/indexer-relay.js';
+import { MAX_CLAIM_BYTES, claimSpot, publicDraw } from '../services/draws.js';
 import { allow } from '../lib/rate-limit.js';
 
 /** Indexer reads per address per minute: a person answering makes a handful. */
@@ -42,9 +43,11 @@ export const publicRoutes = new Hono<AppEnv>()
   .get('/public/forms/:slug', async (c) => {
     const { row, document } = await publishedForm(c.req.param('slug'));
     const limit = document.settings.responseLimit;
-    const limitReached = limit !== undefined && row.status === 'live' && (await recordedCount(row.id)) >= limit;
+    const taken = limit !== undefined ? await recordedCount(row.id) : undefined;
+    const limitReached = limit !== undefined && row.status === 'live' && taken! >= limit;
     const owner = await ownerBadge(row.organizationId);
-    const etag = `"${row.id}.${row.publishedVersion}.${row.status}.${limitReached ? 1 : 0}.${owner?.domain ?? ''}"`;
+    const draw = await publicDraw(row.id, document);
+    const etag = `"${row.id}.${row.publishedVersion}.${row.status}.${taken ?? '-'}.${draw?.state ?? '-'}.${owner?.domain ?? ''}"`;
     if (c.req.header('if-none-match') === etag) return c.body(null, 304);
     c.header('etag', etag);
     c.header('cache-control', 'public, max-age=0, must-revalidate');
@@ -62,6 +65,10 @@ export const publicRoutes = new Hono<AppEnv>()
         needsPass: formHasChecks(document),
         needsPassport: needsPassport(document),
         limitReached,
+        /** Spots taken out of the response limit ("37 of 100 left"). */
+        spots: limit !== undefined ? { limit, taken: taken! } : null,
+        /** The fair draw, for a form that hands out spots by draw. */
+        draw,
         /** The workspace's verified domain, if any: "Published by acme.xyz". */
         owner,
       },
@@ -92,7 +99,19 @@ export const publicRoutes = new Hono<AppEnv>()
     if (bytes.length > MAX_SEALED_FILE_BYTES) fail(413, 'That file is too large');
     return c.json(await storeFile(c.req.param('slug'), bytes, clientIp(c)), 201);
   })
+  // Everything public about a form's entries and draw: the entries page reads this, then checks it against Midnight.
+  .get('/public/forms/:slug/draw', async (c) => {
+    const { row, document } = await publishedForm(c.req.param('slug'));
+    const draw = await publicDraw(row.id, document);
+    if (!draw) return fail(404, 'This form has no draw');
+    c.header('cache-control', 'no-store');
+    return c.json({ draw });
+  })
   .get('/public/receipts/:id', async (c) => c.json({ receipt: await receipt(c.req.param('id')) }))
+  .post('/public/receipts/:id/claim', zValidator('json', z.object({ box: base64url(MAX_CLAIM_BYTES), signature: base64url(64) })), async (c) => {
+    const { box, signature } = c.req.valid('json');
+    return c.json(await claimSpot(c.req.param('id'), box, signature), 201);
+  })
   .put('/public/receipts/:id', zValidator('json', z.object({ tx: base64url(MAX_TX_BYTES), signature: base64url(64) })), async (c) => {
     const { tx, signature } = c.req.valid('json');
     return c.json(await resubmitAnswer(c.req.param('id'), tx, signature), 202);

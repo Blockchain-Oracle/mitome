@@ -222,6 +222,13 @@ export const SettingsSchema = z.object({
   /** Enforced by Mitome's sponsor (an on-chain check would make early proofs go stale). */
   responseLimit: z.number().int().min(1).max(1_000_000).optional(),
   closedMessage: text(LIMITS.descriptionLength).default('This form is no longer accepting answers.'),
+  /** Shown once `responseLimit` is reached. */
+  fullMessage: text(LIMITS.descriptionLength).default('It has all the answers it needs. Thanks for stopping by.'),
+  /**
+   * Fair entry by draw: after `closesAt`, `winners` entries are drawn from a dice roll nobody knows in
+   * advance (the next Midnight block), by public rules anyone can rerun (packages/contract SPEC.md, "Fair draw").
+   */
+  draw: z.object({ winners: z.number().int().min(1).max(10_000) }).optional(),
   layout: z.enum(['one_per_screen', 'single_page']).default('one_per_screen'),
   progressBar: z.boolean().default(true),
   allowBack: z.boolean().default(true),
@@ -300,6 +307,7 @@ export const FormDocumentSchema = z
     if (new Set(kinds).size !== kinds.length) ctx.addIssue({ code: 'custom', message: 'Each kind of check can appear once per form', path: ['blocks'] });
     const { opensAt, closesAt } = doc.settings;
     if (opensAt && closesAt && closesAt <= opensAt) ctx.addIssue({ code: 'custom', message: 'The form must close after it opens', path: ['settings', 'closesAt'] });
+    if (doc.settings.draw && !closesAt) ctx.addIssue({ code: 'custom', message: 'A draw needs a closing time: winners are drawn right after it', path: ['settings', 'closesAt'] });
   });
 export type FormDocument = z.infer<typeof FormDocumentSchema>;
 export type FormDocumentInput = z.input<typeof FormDocumentSchema>;

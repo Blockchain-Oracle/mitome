@@ -12,7 +12,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { AnswerPayload } from '@mitome/form-schema';
 import { api } from '@/lib/api';
-import type { ChainReply, ChainSnapshot } from './chain.worker';
+import type { ChainSnapshot } from './chain.worker';
+import { readChain, runWorker } from './read-chain';
 import type { OpenedRow, SealedRow } from './open.worker';
 
 const PAGE = 500;
@@ -42,24 +43,6 @@ export const resultKeys = {
   chain: (formId: string) => ['forms', 'detail', formId, 'chain'] as const,
 };
 
-/**
- * One worker for a request/reply round. The request goes out only after the
- * worker says "ready": a module worker still loading WebAssembly (top-level
- * await) drops messages that arrive before its handler exists.
- */
-function runWorker<Req extends { id: number }, Reply>(make: () => Worker, request: Req): Promise<Reply> {
-  const worker = make();
-  return new Promise<Reply>((resolve, reject) => {
-    worker.onmessage = (e: MessageEvent<Reply | { op: 'ready' }>) => {
-      if ((e.data as { op?: string })?.op === 'ready') return worker.postMessage(request);
-      worker.terminate();
-      resolve(e.data as Reply);
-    };
-    worker.onerror = (e) => (worker.terminate(), reject(new Error(e.message || 'Worker failed')));
-  });
-}
-
-const chainWorker = () => new Worker(new URL('./chain.worker.ts', import.meta.url), { type: 'module', name: 'mitome-chain' });
 const openWorker = () => new Worker(new URL('./open.worker.ts', import.meta.url), { type: 'module', name: 'mitome-open' });
 
 export function useResults(form: { id: string; contractAddress: string | null; network: string | null }, secretKey: Uint8Array | null) {
@@ -79,15 +62,7 @@ export function useResults(form: { id: string; contractAddress: string | null; n
 
   const chain = useQuery({
     queryKey: resultKeys.chain(form.id),
-    queryFn: async () => {
-      const reply = await runWorker<{ id: number; network: string; contractAddress: string }, ChainReply>(chainWorker, {
-        id: 0,
-        network: form.network ?? 'local',
-        contractAddress: form.contractAddress!,
-      });
-      if (!reply.ok) throw new Error(reply.error);
-      return reply.chain;
-    },
+    queryFn: () => readChain(form.network ?? 'local', form.contractAddress!),
     enabled: !!form.contractAddress,
     refetchInterval: 30_000,
     staleTime: 10_000,

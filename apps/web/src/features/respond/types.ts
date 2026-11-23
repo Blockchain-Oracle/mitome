@@ -18,8 +18,44 @@ export interface PublicForm {
   needsPass: boolean;
   needsPassport: boolean;
   limitReached: boolean;
+  /** Spots taken out of the response limit. */
+  spots?: { limit: number; taken: number } | null;
+  /** The fair draw, for a form that hands out spots by draw. */
+  draw?: PublicDraw | null;
   /** The workspace's verified domain, if any. */
   owner?: { domain: string; verifiedAt: string } | null;
+}
+
+/** open: still taking entries; waiting: closed, the dice-roll block not seen yet; drawn: winners known; sealed: recorded on Midnight. */
+export type DrawState = 'open' | 'waiting' | 'drawn' | 'sealed';
+
+export interface PublicDraw {
+  state: DrawState;
+  winnerCount: number;
+  /** Unix seconds. */
+  closesAt: number;
+  drawAt: number;
+  result: {
+    blockHeight: number;
+    blockHash: string;
+    blockTime: string;
+    entries: number;
+    /** Winning nullifiers (decimal), lowest ticket first. */
+    winners: string[];
+    fingerprint: string;
+    recordedTxId: string | null;
+    recordedAt: string | null;
+  } | null;
+}
+
+/** A receipt's place in its form's draw. */
+export interface ReceiptDraw {
+  state: DrawState;
+  drawAt: number;
+  winnerCount: number;
+  /** null until drawn. */
+  won: boolean | null;
+  claimed: boolean;
 }
 
 export type ReceiptStatus = 'sponsoring' | 'submitted' | 'recorded' | 'rebuild' | 'rejected';
@@ -33,6 +69,8 @@ export interface Receipt {
   createdAt: string;
   error: string | null;
   form: { title: string; slug: string; contractAddress: string; network: string };
+  /** For a form with a draw, once this entry is recorded. */
+  draw?: ReceiptDraw | null;
 }
 
 /** What the person's own browser learns about this form before they start. */

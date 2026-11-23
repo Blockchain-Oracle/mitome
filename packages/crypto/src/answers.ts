@@ -22,6 +22,8 @@ const ANSWER_INFO = 'mitome:answer:v1';
 const SIGNATURE_DOMAIN = utf8.encode('mitome:answer-signature:v1');
 const DELETION_DOMAIN = utf8.encode('mitome:answer-deletion:v1');
 const REBUILD_DOMAIN = utf8.encode('mitome:answer-rebuild:v1');
+const CLAIM_INFO = 'mitome:claim:v1';
+const CLAIM_DOMAIN = utf8.encode('mitome:claim-signature:v1');
 /** Plaintexts are padded to a multiple of this, so stored size hides answer length. */
 export const PAD_TO = 256;
 /** How long a signed deletion request stays valid. */
@@ -169,3 +171,46 @@ export function verifyRebuild(opts: { formAddress: Uint8Array; answerPublicKey: 
     return false;
   }
 }
+
+// --- Claims (a winner of a fair draw) -------------------------------------------
+
+/** What a winner sends the form's team: how to reach them about their spot. */
+export interface ClaimNote {
+  message: string;
+  /** Optional: where to send the ticket, invite or prize. */
+  contact?: string;
+}
+
+const claimMessage = (formAddress: Uint8Array, answerPublicKey: Uint8Array, receiptId: string, box: Uint8Array) =>
+  concat(CLAIM_DOMAIN, bytes32('formAddress', formAddress), bytes32('answerPublicKey', answerPublicKey), sha256(utf8.encode(receiptId)), sha256(box));
+
+/**
+ * A winner's claim, sealed to the form's answer keys and signed with the
+ * winning entry's own answer key. Only the browser that sent the entry holds
+ * that key, so a claim can't be made for someone else's spot.
+ */
+export function sealClaim(
+  note: ClaimNote,
+  opts: { formAddress: Uint8Array; answerKey: AnswerKeyPair; receiptId: string; recipients: readonly Uint8Array[] },
+): SealedAnswer {
+  const box = seal(encodeAnswerPayload(note), opts.recipients, {
+    info: CLAIM_INFO,
+    context: answerContext(opts.formAddress, opts.answerKey.publicKey),
+  });
+  return { box, signature: ed25519.sign(claimMessage(opts.formAddress, opts.answerKey.publicKey, opts.receiptId, box), opts.answerKey.secretKey) };
+}
+
+export function verifyClaim(opts: { formAddress: Uint8Array; answerPublicKey: Uint8Array; receiptId: string; box: Uint8Array; signature: Uint8Array }): boolean {
+  try {
+    return ed25519.verify(opts.signature, claimMessage(opts.formAddress, opts.answerPublicKey, opts.receiptId, opts.box), opts.answerPublicKey);
+  } catch {
+    return false;
+  }
+}
+
+/** Opens a claim with one of the form's answer secret keys. Runs in the owner's browser. */
+export function openClaim(box: Uint8Array, opts: { formAddress: Uint8Array; answerPublicKey: Uint8Array; secretKey: Uint8Array }): ClaimNote {
+  const plain = open(box, opts.secretKey, { info: CLAIM_INFO, context: answerContext(opts.formAddress, opts.answerPublicKey) });
+  return decodeAnswerPayload(plain) as ClaimNote;
+}
+

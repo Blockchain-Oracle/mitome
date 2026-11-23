@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckIcon, CopyIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react';
+import { CheckIcon, CopyIcon, ShieldCheckIcon, Trash2Icon, UsersIcon } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { entryLabel } from '@mitome/contract/draw';
+import { Seal } from '@mitome/ui/components/seal';
+import { Input } from '@mitome/ui/components/input';
+import { Textarea } from '@mitome/ui/components/textarea';
+import { claimMySpot } from '@/features/draw/claim';
 import { Button } from '@mitome/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@mitome/ui/components/dialog';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
@@ -81,6 +87,8 @@ function ReceiptPage() {
             {receipt.txId && <Detail label="Transaction" value={receipt.txId} />}
           </dl>
         </section>
+
+        {receipt.draw && <DrawResult receipt={receipt} mine={mine} onClaimed={() => void queryClient.invalidateQueries({ queryKey: receiptQuery(id).queryKey })} />}
 
         <section className="flex gap-3 rounded-xl border bg-background p-5 text-sm">
           <ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-verified" />
@@ -220,3 +228,93 @@ function useFinishIfStale(receipt: Receipt | undefined, mine: SentAnswer | undef
     return () => abort.abort();
   }, [stale, id, slug, mine, queryClient]);
 }
+
+/** This entry's place in the form's fair draw: waiting, won (and claim), or not this time. */
+function DrawResult({ receipt, mine, onClaimed }: { receipt: Receipt; mine: SentAnswer | undefined; onClaimed: () => void }) {
+  const d = receipt.draw!;
+  const entries = (
+    <Link to="/f/$slug/entries" params={{ slug: receipt.form.slug }} className="inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline">
+      <UsersIcon className="size-4" /> See all entries and check the draw
+    </Link>
+  );
+  if (d.won === null) {
+    return (
+      <section className="space-y-3 rounded-xl border bg-background p-5 text-sm">
+        <p className="font-medium">You’re in the draw</p>
+        <p className="text-muted-foreground">
+          {d.winnerCount.toLocaleString()} {d.winnerCount === 1 ? 'winner is' : 'winners are'} drawn after{' '}
+          {new Date(d.drawAt * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, by Midnight’s next block. Nobody knows it in advance. Come back to
+          this receipt to see if you won.
+        </p>
+        {entries}
+      </section>
+    );
+  }
+  if (!d.won) {
+    return (
+      <section className="space-y-3 rounded-xl border bg-background p-5 text-sm">
+        <p className="font-medium">Not this time</p>
+        <p className="text-muted-foreground">Your entry was in the draw and the dice picked others. Thanks for entering.</p>
+        {entries}
+      </section>
+    );
+  }
+  return (
+    <section className="space-y-4 rounded-xl bg-seal-soft p-6 ring-1 ring-seal/30">
+      <div className="flex items-center gap-4">
+        <Seal className="size-14 animate-in zoom-in-50 fade-in duration-500" />
+        <div>
+          <p className="text-xl font-title tracking-tight">You won</p>
+          <p className="text-sm text-muted-foreground">
+            Entry <span className="font-mono">{mine ? entryLabel(BigInt(mine.nullifier)) : ''}</span> was drawn.
+          </p>
+        </div>
+      </div>
+      {d.claimed ? (
+        <p className="text-sm">Your spot is claimed. The form’s team has your note.</p>
+      ) : mine ? (
+        <ClaimForm receipt={receipt} mine={mine} onClaimed={onClaimed} />
+      ) : (
+        <p className="text-sm text-muted-foreground">Open this receipt in the browser you entered from to claim your spot.</p>
+      )}
+      {entries}
+    </section>
+  );
+}
+
+function ClaimForm({ receipt, mine, onClaimed }: { receipt: Receipt; mine: SentAnswer; onClaimed: () => void }) {
+  const [message, setMessage] = useState('');
+  const [contact, setContact] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const submit = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await claimMySpot(receipt, mine, { message: message.trim(), contact: contact.trim() || undefined });
+      onClaimed();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Couldn’t send your claim. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <p className="text-sm text-muted-foreground">Tell the form’s team how to reach you about your spot. Only they can read it.</p>
+      <Input placeholder="Where to send it (email, handle, …)" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={200} />
+      <Textarea placeholder="A note for the team (optional)" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} rows={3} />
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <Button type="submit" disabled={busy || (!message.trim() && !contact.trim())}>
+        {busy && <Spinner />} Claim my spot
+      </Button>
+    </form>
+  );
+}
+

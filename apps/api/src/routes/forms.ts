@@ -15,11 +15,12 @@ import { Phase } from '@mitome/contract/signing';
 import { db } from '../db/client.js';
 import { answerFile, form, formVersion, ownerAction, submission, user } from '../db/schema.js';
 import { getFile } from '../lib/files.js';
-import { base64url, signatureJson } from '../lib/encoding.js';
+import { base64url, fieldText, signatureJson } from '../lib/encoding.js';
 import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
 import { newId, newSlug } from '../lib/ids.js';
 import { latestPublishJob, onPublishEvent, publishForm, type PublishEvent } from '../services/publish.js';
 import { ownerActionStatus, relayOwnerAction } from '../services/owner-actions.js';
+import { drawForOwner } from '../services/draws.js';
 import { chainFor } from '../midnight/chain.js';
 import { NETWORKS } from '../env.js';
 
@@ -203,6 +204,7 @@ export const formRoutes = new Hono<AppEnv>()
       z.discriminatedUnion('action', [
         z.object({ action: z.literal('setPhase'), phase: z.enum(['OPEN', 'PAUSED', 'CLOSED']), nonce: z.string().regex(/^\d+$/), signature: signatureJson }),
         z.object({ action: z.enum(['addAnswerKey', 'removeAnswerKey']), key: base64url(32), nonce: z.string().regex(/^\d+$/), signature: signatureJson }),
+        z.object({ action: z.literal('recordDraw'), fingerprint: fieldText, nonce: z.string().regex(/^\d+$/), signature: signatureJson }),
       ]),
     ),
     async (c) => {
@@ -215,6 +217,26 @@ export const formRoutes = new Hono<AppEnv>()
     await ownForm(c.req.param('id'), organizationId);
     const a = await ownerActionStatus(c.req.param('id'), c.req.param('actionId'));
     return c.json({ action: { id: a.id, action: a.action, status: a.status, txId: a.txId, error: a.error } });
+  })
+  // The form's draw and its winners' sealed claims (opened in the team's browsers).
+  .get('/forms/:id/draw', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    const { draw, claims } = await drawForOwner(c.req.param('id'));
+    return c.json({
+      draw: draw && {
+        winnerCount: draw.winnerCount,
+        blockHeight: draw.blockHeight,
+        blockHash: draw.blockHash,
+        blockTime: draw.blockTime.toISOString(),
+        entries: draw.entries,
+        winners: draw.winners,
+        fingerprint: draw.fingerprint,
+        recordedTxId: draw.recordedTxId,
+        recordedAt: draw.recordedAt?.toISOString() ?? null,
+      },
+      claims: claims.map((cl) => ({ ...cl, box: toBase64Url(cl.box), createdAt: cl.createdAt.toISOString() })),
+    });
   })
   .get('/forms/:id/actions', async (c) => {
     const { organizationId } = await requireWorkspace(c);

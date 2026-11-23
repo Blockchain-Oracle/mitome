@@ -57,7 +57,7 @@ const SAVE_STATE_EVERY_MS = 10 * 60_000;
 /** How often a sponsor with no DUST checks again. */
 const UNFUNDED_RECHECK_MS = 60_000;
 
-class Chain {
+export class Chain {
   status: ChainStatus = 'starting';
   readonly config: NetworkConfig;
   private readonly log;
@@ -162,7 +162,7 @@ class Chain {
   }
 
   /** Proves and submits an owner-signed action (the owner's browser only signed it). */
-  relayOwnerAction(contractAddress: string, circuitId: 'setPhase' | 'addAnswerKey' | 'removeAnswerKey', args: unknown[]) {
+  relayOwnerAction(contractAddress: string, circuitId: 'setPhase' | 'addAnswerKey' | 'removeAnswerKey' | 'recordDraw', args: unknown[]) {
     this.requireReady();
     return this.exclusive(async () => {
       const result = await submitCallTx(this.providers, { compiledContract: CompiledFormContract, contractAddress, circuitId, args } as never);
@@ -185,6 +185,19 @@ class Chain {
   async ledgerOf(contractAddress: string): Promise<Ledger | null> {
     const state = await this.providers.publicDataProvider.queryContractState(contractAddress);
     return state ? ledger(ledgerState(state)) : null;
+  }
+
+  /** A block from the indexer (the latest when no height is given); `timestamp` is in milliseconds. */
+  async block(height?: number): Promise<{ hash: string; height: number; timestamp: number } | null> {
+    const query = height === undefined ? '{ block { hash height timestamp } }' : 'query ($h: Int!) { block(offset: { height: $h }) { hash height timestamp } }';
+    const res = await fetch(this.config.indexer, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query, variables: height === undefined ? undefined : { h: height } }),
+    });
+    if (!res.ok) throw new Error(`The indexer answered ${res.status}`);
+    const json = (await res.json()) as { data?: { block?: { hash: string; height: number; timestamp: number } | null } };
+    return json.data?.block ?? null;
   }
 
   /** Waits until the indexer has the node's latest block, so state read next is current. */

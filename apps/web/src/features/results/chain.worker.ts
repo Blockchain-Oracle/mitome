@@ -8,13 +8,23 @@ import '@/features/respond/worker-globals';
 import { ContractState } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 import { indexerPublicDataProvider } from '@midnight-ntwrk/midnight-js-indexer-public-data-provider';
 import { ledger, Phase } from '@mitome/contract/managed/form/contract/index.js';
+import { drawDigest, fromHex as drawHex } from '@mitome/contract/draw';
+import { ownerActionValue } from '@mitome/contract/signing';
 import { toHex } from '@mitome/crypto';
 import { networkOf } from '@/lib/networks';
+
+/** A draw result to fingerprint the way `recordDraw` does (only the contract's own code can compute it). */
+export interface ChainDrawCheck {
+  blockHash: string;
+  winnerCount: number;
+  winners: string[];
+}
 
 export interface ChainRequest {
   id: number;
   network: string;
   contractAddress: string;
+  draw?: ChainDrawCheck;
 }
 
 export interface ChainSnapshot {
@@ -22,9 +32,22 @@ export interface ChainSnapshot {
   count: string;
   answerKeys: string[]; // hex
   receipts: { nullifier: string; answerKey: string }[];
+  /** The draw fingerprint recorded on chain ("0": not yet), or null for a form deployed before draws existed. */
+  drawn: string | null;
+  /** With a `draw` request: that result's fingerprint, to compare with `drawn`. */
+  drawFingerprint?: string;
 }
 
 export type ChainReply = { id: number; ok: true; chain: ChainSnapshot } | { id: number; ok: false; error: string };
+
+/** Forms deployed before the draw existed have no `drawn` field to read. */
+function readDrawn(l: ReturnType<typeof ledger>): string | null {
+  try {
+    return l.drawn.toString();
+  } catch {
+    return null;
+  }
+}
 
 self.onmessage = async ({ data }: MessageEvent<ChainRequest>) => {
   try {
@@ -39,7 +62,12 @@ self.onmessage = async ({ data }: MessageEvent<ChainRequest>) => {
       count: l.count.toString(),
       answerKeys: [...l.answerKeys].map((k) => toHex(k)),
       receipts: [...l.receipts].map(([n, k]) => ({ nullifier: n.toString(), answerKey: toHex(k) })),
+      drawn: readDrawn(l),
     };
+    if (data.draw) {
+      const d = data.draw;
+      chain.drawFingerprint = ownerActionValue.draw(drawDigest(drawHex(d.blockHash), d.winnerCount, d.winners.map(BigInt))).toString();
+    }
     self.postMessage({ id: data.id, ok: true, chain } satisfies ChainReply);
   } catch (err) {
     self.postMessage({ id: data.id, ok: false, error: err instanceof Error ? err.message : String(err) } satisfies ChainReply);

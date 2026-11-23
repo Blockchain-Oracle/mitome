@@ -82,8 +82,14 @@ export async function publishForm(formId: string, organizationId: string, userId
   // Already deployed: only a new contract if what the contract enforces changed.
   if (row.contractAddress) {
     const onChain = await chain.ledgerOf(row.contractAddress);
+    // The draw is part of the rules people entered under: its winner count can't change once anyone has.
+    const [published] = row.publishedVersion
+      ? await db.select({ document: formVersion.document }).from(formVersion).where(and(eq(formVersion.formId, formId), eq(formVersion.version, row.publishedVersion))).limit(1)
+      : [];
+    const sameDraw = (published?.document.settings.draw?.winners ?? null) === (doc.settings.draw?.winners ?? null);
     const unchanged =
       onChain !== null &&
+      sameDraw &&
       equalBytes(onChain.rulesHash, rules) &&
       onChain.opensAt === unix(doc.settings.opensAt) &&
       onChain.closesAt === unix(doc.settings.closesAt);
@@ -98,7 +104,7 @@ export async function publishForm(formId: string, organizationId: string, userId
       .select({ answers: count() })
       .from(submission)
       .where(and(eq(submission.formId, formId), inArray(submission.status, ['submitted', 'recorded'])))) as [{ answers: number }];
-    if (answers > 0) return fail(409, "Checks and opening times can't change after answers arrive. Duplicate the form to change them.");
+    if (answers > 0) return fail(409, "Checks, opening times and the draw can't change after answers arrive. Duplicate the form to change them.");
   }
 
   const [key] = await db.select().from(workspaceKey).where(eq(workspaceKey.organizationId, organizationId)).limit(1);

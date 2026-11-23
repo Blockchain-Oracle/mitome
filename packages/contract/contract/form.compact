@@ -34,7 +34,7 @@ import CompactStandardLibrary;
 export enum Phase { OPEN, PAUSED, CLOSED }
 
 // Owner action codes, part of every signed owner message.
-export enum OwnerAction { SET_PHASE, ADD_ANSWER_KEY, REMOVE_ANSWER_KEY }
+export enum OwnerAction { SET_PHASE, ADD_ANSWER_KEY, REMOVE_ANSWER_KEY, RECORD_DRAW }
 
 // What a checker vouches for. `rules` is the hash of the form's verification
 // rules; it must equal the deployed `rulesHash`, so a pass for a weaker form
@@ -63,6 +63,9 @@ export ledger receipts: Map<Field, Bytes<32>>;       // nullifier -> answer key
 export ledger count: Counter;
 export ledger answerKeys: Set<Bytes<32>>;             // X25519 keys answers are sealed to
 export ledger ownerNonce: Counter;                    // replay guard for owner signatures
+// Added after the first forms went live, at the end so every earlier field and
+// circuit compiles exactly as before (existing forms keep their keys).
+export ledger drawn: Field;                           // the fair draw's fingerprint; 0 until drawn
 
 witness secretKey(): Bytes<32>;
 witness pass(): Pass;
@@ -258,4 +261,24 @@ export circuit removeAnswerKey(key: Bytes<32>, signature: JubjubSchnorrSignature
   assert(answerKeys.member(k), "No such answer key");
   assert(answerKeys.size() > 1, "A form needs at least one answer key");
   answerKeys.remove(k);
+}
+
+// ---------------------------------------------------------------------------
+// The fair draw (SPEC.md, "Fair draw")
+// ---------------------------------------------------------------------------
+
+// A form with a fixed number of winners is drawn after it closes, from a dice
+// roll nobody knows in advance: the hash of the first block after the closing
+// time. Circuits can't read block hashes or loop over the receipts, so the draw
+// itself is computed off chain by public rules anyone can rerun; this records
+// its fingerprint, once, so it can't quietly be redone. `fingerprint` is
+// `keyField(SHA-256(block hash || winner count || sorted winners))`.
+export circuit recordDraw(fingerprint: Field, signature: JubjubSchnorrSignature): [] {
+  const f = disclose(fingerprint);
+  requireOwner(OwnerAction.RECORD_DRAW, f, signature);
+  assert(closesAt != 0, "Only a form with a closing time can hold a draw");
+  assert(blockTimeGte(closesAt), "The draw happens after the form closes");
+  assert(drawn == (0 as Field), "The draw is already recorded");
+  assert(f != (0 as Field), "Not a draw fingerprint");
+  drawn = f;
 }
