@@ -6,7 +6,16 @@ icon: Send
 
 ## Publish
 
-**Publish** first lists anything to fix ("Fix these first", each item jumps to its block). Then Mitome deploys your form's own contract on Midnight and the dialog ticks off each step as it happens:
+**Publish** first lists anything to fix ("Fix these first", each item jumps to its block). The first time, it also asks which **network** the form lives on:
+
+| Network | What it is |
+|---|---|
+| **Preview** | Midnight's public network for new apps. The default. |
+| **Preprod** | Midnight's last stop before mainnet. |
+
+A form stays on the network it's first published to. A network that's still connecting on the server shows as such and can't be picked yet.
+
+Then Mitome deploys your form's own contract on that network and the dialog ticks off each step as it happens:
 
 <Flow
   label="The six steps of a first publish, streamed live to the dialog"
@@ -22,6 +31,8 @@ icon: Send
 
 <Shot src="/shots/wide/editor-published.webp" url="/forms/frm_xk6b…" alt="The publish dialog after deploying: Your form is live, Recorded on Midnight in a number of seconds, the contract address with a copy button, and a Share it button" />
 
+When it's live, the dialog shows the contract address with a link to a public Midnight explorer, and the form's status reads, for example, **Live · Preview**.
+
 You can close the page while it publishes; it carries on. The contract holds the form's rules, its open and close times, your workspace's key and the encryption keys answers are sealed to, all public. It starts with yours; your teammates' are added with **Update access** under [Settings → Team](/docs/guide/team). Answers never go into it: only a receipt for each.
 
 After the first publish, **Publish changes** puts new wording, questions, theme or logic live at once, as a new version. Changing checks or open and close times needs a new contract, which is allowed only until the first answer arrives. The new contract has a new address, and starts again with only your encryption key, so run **Update access** again for your team. After the first answer, **Duplicate** the form from the ⋯ menu in the forms list instead.
@@ -35,7 +46,7 @@ After the first publish, **Publish changes** puts new wording, questions, theme 
 | **Link** | `/f/<slug>`, an 8-character slug. Anyone with it can answer, on any device; nobody needs an account or a wallet. |
 | **QR code** | For posters, slides and events. **Download PNG** saves a 1024 px image. |
 | **Embed** | **Inline**, **Popup** (the default), **Slider** or **Full page**, each with a copyable snippet. Answers are still sealed in the person's browser. [Embed SDK](/docs/build/embed). |
-| **On Midnight** | The network, the form's contract address and its rules hash, so anyone can check the form's rules and count its answers on chain. |
+| **On Midnight** | The network (with **Open in explorer**), the form's contract address and its rules hash, so anyone can check the form's rules and count its answers on chain. |
 
 ## Pause and close
 

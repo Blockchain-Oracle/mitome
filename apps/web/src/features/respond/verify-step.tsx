@@ -270,7 +270,7 @@ function CodeInput({ onComplete, disabled }: { onComplete: (code: string) => voi
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <label className="relative block w-fit cursor-text">
+    <label className="relative block w-full max-w-[19rem] cursor-text">
       <span className="sr-only">6-digit code</span>
       <input
         ref={ref}
@@ -287,12 +287,12 @@ function CodeInput({ onComplete, disabled }: { onComplete: (code: string) => voi
         }}
         className="absolute inset-0 z-10 w-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
       />
-      <span className="flex gap-2" aria-hidden>
+      <span className="grid grid-cols-6 gap-1.5 sm:gap-2" aria-hidden>
         {Array.from({ length: 6 }, (_, i) => (
           <span
             key={i}
             className={cn(
-              'flex h-14 w-11 items-center justify-center rounded-[var(--form-radius)] border text-2xl tabular-nums transition-colors',
+              'flex aspect-[11/14] items-center justify-center rounded-[var(--form-radius)] border text-2xl tabular-nums transition-colors',
               i === Math.min(code.length, 5) && !disabled ? 'border-[var(--form-accent)] ring-2 ring-[color-mix(in_srgb,var(--form-accent)_25%,transparent)]' : 'border-current/25',
             )}
           >
