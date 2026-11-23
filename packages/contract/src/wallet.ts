@@ -292,6 +292,16 @@ function isProgressStrictlyComplete(progress: unknown): boolean {
   return (candidate.isStrictlyComplete as () => boolean)();
 }
 
+/**
+ * How often a long sync reports how far it is and saves the wallet's state, so
+ * a first sync of a long chain (Preprod's DUST history takes hours) survives a
+ * restart: the next build restores the saved cursors and goes on from there.
+ */
+const SYNC_CHECKPOINT_MS = 5 * 60_000;
+
+const progressText = (progress: unknown) =>
+  JSON.stringify(progress, (_, v: unknown) => (typeof v === 'bigint' ? v.toString() : v)).slice(0, 300);
+
 export async function syncWallet(
   logger: Logger,
   wallet: WalletFacade,
@@ -299,6 +309,7 @@ export async function syncWallet(
 ): Promise<FacadeState> {
   logger.info('Syncing wallet...');
   let emissionCount = 0;
+  let checkpointAt = Date.now();
   const state = await Rx.firstValueFrom(
     wallet.state().pipe(
       Rx.tap((state: FacadeState) => {
@@ -309,6 +320,13 @@ export async function syncWallet(
         logger.info(
           `Wallet sync [${emissionCount}]: shielded=${shielded}, unshielded=${unshielded}, dust=${dust}`,
         );
+        if (Date.now() - checkpointAt >= SYNC_CHECKPOINT_MS) {
+          checkpointAt = Date.now();
+          logger.info(
+            `Wallet sync checkpoint: shielded ${progressText(state.shielded.progress)}, dust ${progressText(state.dust.progress)}`,
+          );
+          void saveWalletState(logger, wallet).catch(() => undefined);
+        }
         if (!shielded) {
           logger.debug(`  shielded.progress: ${JSON.stringify(state.shielded.progress)}`);
         }

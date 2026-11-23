@@ -80,7 +80,8 @@ class Chain {
     try {
       this.sponsor = await MidnightWalletProvider.build(log, envConfig, resolveWallet(this.network, 'SPONSOR').secret);
       await this.sponsor.start();
-      await syncWallet(log, this.sponsor.wallet, this.network === 'local' ? 10 * 60_000 : 180 * 60_000);
+      // A first sync of a long chain (Preprod) takes hours; it saves its progress as it goes.
+      await syncWallet(log, this.sponsor.wallet, this.network === 'local' ? 10 * 60_000 : 24 * 60 * 60_000);
       this.providers = buildProviders(this.sponsor, zkConfigPath, this.config, 'memory');
       // A fresh local devnet's genesis DUST is worth nothing until the first block.
       if (this.network === 'local') await waitForDust(log, this.sponsor.wallet, 1, 10 * 60_000, this.config.indexer);

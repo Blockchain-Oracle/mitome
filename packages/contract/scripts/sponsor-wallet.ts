@@ -37,7 +37,8 @@ const sponsor = await MidnightWalletProvider.build(logger, envConfig, resolveWal
 logger.info(`Sponsor address on ${network}: ${String(sponsor.unshieldedKeystore.getBech32Address())}`);
 await sponsor.start();
 try {
-  await syncWallet(logger, sponsor.wallet, 120 * 60_000);
+  // A first sync of a long chain takes hours; it saves its progress as it goes.
+  await syncWallet(logger, sponsor.wallet, 24 * 60 * 60_000);
   await waitForNightThenDust(logger, sponsor.wallet, sponsor.unshieldedKeystore, envConfig, config.faucet, { label: 'sponsor' });
   await saveWalletState(logger, sponsor.wallet);
   logger.info('Sponsor wallet is funded and has DUST.');
