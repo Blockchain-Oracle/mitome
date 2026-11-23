@@ -60,6 +60,7 @@ import {
   logger as testkitLogger,
 } from '@midnight-ntwrk/testkit-js';
 import * as Rx from 'rxjs';
+import { Option } from 'effect';
 import type { Logger } from 'pino';
 
 // A proven, not yet bound ledger 9 transaction: what a contract call or deploy
@@ -267,7 +268,7 @@ export class MidnightWalletProvider implements Ledger9WalletProvider {
         ? base.withMnemonic(secret.value)
         : base.withSeed(secret.value);
 
-    skipLedgerV8DustHistory(builder);
+    await startDustAtLedger9Fork(logger, env, builder);
 
     const built = await builder.buildWithoutStarting();
     const { seeds, keystore } = built;
@@ -439,18 +440,138 @@ function stateFileFor(networkId: string, masterSeed: string): string | undefined
 }
 
 /**
- * Turn on the Wallet SDK's `skipLedgerV8DustHistory` for the DUST wallet the
- * builder makes. On a chain that crossed the Ledger 9 fork in place (preprod,
- * Preview), the fork emptied all DUST state and re-emitted live DUST as
- * Ledger 9 events, so a fresh wallet can start at the fork instead of
- * replaying every Ledger 8 DUST event from genesis: the slow part of a first
- * sync. Only fresh starts read it (a restore resumes from its saved cursor),
- * and on a chain that never crossed the fork it changes nothing. The cost is
- * the wallet's Ledger 8 DUST transaction history, which the examples don't use.
- * testkit's builder keeps its wallet configuration private, so it is set there.
+ * Start a fresh DUST wallet where the chain's Ledger 9 DUST history begins,
+ * instead of replaying every Ledger 8 DUST event before it. On a chain that
+ * crossed the Ledger 9 fork in place (Preprod), the fork emptied all DUST
+ * state and re-emitted live DUST as Ledger 9 events, so nothing before it is
+ * needed. Preprod has about 2.07 million DUST events and the fork sits at
+ * about 1.86 million: replaying them all takes about five hours, from the fork
+ * about half an hour.
+ *
+ * The Wallet SDK's own `skipLedgerV8DustHistory` does this, but against
+ * Blockfrost its search often comes back empty: it gives each read ten seconds
+ * and the whole search thirty, and Preprod's reads take 26-75 s in all. Then the
+ * wallet silently replays everything. So the same search runs here first, with
+ * patient, retried reads, and the wallet is handed its answer.
+ * Only fresh starts read it (a restore resumes from its saved cursor); on a
+ * chain born on Ledger 9 (Preview) or a local devnet the search finds nothing
+ * and the start is unchanged. The cost is the wallet's Ledger 8 DUST history,
+ * which Mitome doesn't use.
  */
-function skipLedgerV8DustHistory(builder: FluentWalletBuilder): void {
-  (builder as unknown as { config: { skipLedgerV8DustHistory?: boolean } }).config.skipLedgerV8DustHistory = true;
+type DustEventHead = { id: number; version: bigint; maxId: number };
+
+/**
+ * Reads the first DUST event at or after `id` (null: the very first) over one
+ * indexer WebSocket, retrying a slow or dropped read: Blockfrost's Preprod
+ * answers some of these in more than ten seconds.
+ */
+class DustEventReader {
+  private socket?: WebSocket;
+  private next = 0;
+  constructor(private readonly url: string) {}
+
+  private connect(): Promise<WebSocket> {
+    return new Promise((resolve, reject) => {
+      const socket = new WebSocket(this.url, 'graphql-transport-ws');
+      const timer = setTimeout(() => (socket.close(), reject(new Error('no answer from the indexer'))), 30_000);
+      socket.onopen = () => socket.send(JSON.stringify({ type: 'connection_init' }));
+      socket.onerror = () => (clearTimeout(timer), reject(new Error('could not reach the indexer')));
+      socket.onmessage = (m) => {
+        if (JSON.parse(String(m.data)).type === 'connection_ack') {
+          clearTimeout(timer);
+          resolve(socket);
+        }
+      };
+    });
+  }
+
+  private async readOnce(id: number | null): Promise<DustEventHead> {
+    this.socket ??= await this.connect();
+    const socket = this.socket;
+    const key = String(++this.next);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => (socket.onmessage = null, reject(new Error(`no DUST event read at ${id}`))), 30_000);
+      socket.onmessage = (m) => {
+        const msg = JSON.parse(String(m.data)) as { id?: string; type: string; payload?: { data?: { dustLedgerEvents?: { id: number; maxId: number; protocolVersion: number } } } };
+        if (msg.id !== key) return;
+        const event = msg.payload?.data?.dustLedgerEvents;
+        if (msg.type !== 'next' || !event) return;
+        clearTimeout(timer);
+        socket.send(JSON.stringify({ id: key, type: 'complete' }));
+        resolve({ id: event.id, version: BigInt(event.protocolVersion), maxId: event.maxId });
+      };
+      socket.send(
+        JSON.stringify({
+          id: key,
+          type: 'subscribe',
+          payload: { query: 'subscription($id: Int) { dustLedgerEvents(id: $id) { id maxId protocolVersion } }', variables: { id } },
+        }),
+      );
+    });
+  }
+
+  async read(id: number | null): Promise<DustEventHead> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.readOnce(id);
+      } catch (error) {
+        this.socket?.close();
+        this.socket = undefined;
+        if (attempt === 4) throw error;
+      }
+    }
+  }
+
+  close() {
+    this.socket?.close();
+  }
+}
+
+/**
+ * Where the DUST event timeline reaches `boundary`: the id of the last event
+ * below it, and the version of the first at or after it. The same search as
+ * the Wallet SDK's `findDustTimelineStart` (a binary search over event ids;
+ * versions only rise along the timeline, and ids have gaps where zswap events
+ * sit), with patient, retried reads. Null when the chain didn't cross it.
+ */
+async function findLedger9DustStart(indexerWsUrl: string, boundary: bigint): Promise<{ cursor: bigint; version: bigint } | null> {
+  const reader = new DustEventReader(indexerWsUrl);
+  try {
+    const first = await reader.read(null);
+    const last = await reader.read(first.maxId);
+    if (first.version >= boundary || last.version < boundary) return null;
+    let low = first.id + 1;
+    let high = last.id;
+    let atHigh = last;
+    while (low < high) {
+      const probed = await reader.read(Math.floor((low + high) / 2));
+      if (probed.version >= boundary) {
+        high = Math.floor((low + high) / 2);
+        atHigh = probed;
+      } else low = probed.id + 1;
+    }
+    return { cursor: BigInt(low - 1), version: atHigh.version };
+  } finally {
+    reader.close();
+  }
+}
+
+async function startDustAtLedger9Fork(logger: Logger, env: EnvironmentConfiguration, builder: FluentWalletBuilder): Promise<void> {
+  if (env.walletNetworkId === 'undeployed') return;
+  const started = Date.now();
+  try {
+    const start = await findLedger9DustStart(env.indexerWS, DefaultForkSchedule.v9);
+    if (!start) {
+      logger.info('DUST history: this chain has no Ledger 8 history to skip.');
+      return;
+    }
+    logger.info(`DUST history: starting at the Ledger 9 fork (event ${start.cursor}, found in ${Math.round((Date.now() - started) / 1000)} s), not from genesis.`);
+    const answer = Option.some({ cursor: start.cursor, version: ProtocolVersion.ProtocolVersion(start.version) });
+    (builder as unknown as { config: { dustTimelineStartProbe?: () => Promise<typeof answer> } }).config.dustTimelineStartProbe = () =>
+      Promise.resolve(answer);
+  } catch (error) {
+    logger.warn(`Could not find where Ledger 9 DUST history starts (${String(error)}); the wallet replays it all.`);
+  }
 }
 
 /** The three sub-wallets restored from a snapshot, configured as testkit's WalletFactory configures new ones. */
