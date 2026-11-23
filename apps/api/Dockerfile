@@ -48,7 +48,8 @@ COPY packages/form-schema packages/form-schema
 COPY apps/api apps/api
 COPY --from=contract /src/packages/contract/contract/managed packages/contract/contract/managed
 # Sponsor wallets' synced state and sealed answer files live on volumes here.
-RUN mkdir -p /data/wallet-state /data/files && chown -R node:node /data
+# Midnight's testkit (the wallet helpers) also opens a log file under ./logs.
+RUN mkdir -p /data/wallet-state /data/files /app/logs && chown -R node:node /data /app/logs
 ENV MIDNIGHT_WALLET_STATE_DIR=/data/wallet-state/ FILES_DIR=/data/files PORT=8787
 USER node
 EXPOSE 8787
