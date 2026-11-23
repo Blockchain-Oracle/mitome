@@ -43,18 +43,19 @@ People answering have no wallet, no tokens and no fees. Their browser makes thro
 
 Mitome runs on its own server: the [app](https://app.mitome.84.46.247.92.sslip.io), its API, the checker and these docs, with Midnight's proof server beside them. One server publishes to both of Midnight's public test networks; the owner picks one when a form is first published.
 
-| Network | What it is | How browsers read it |
-|---|---|---|
-| **Preview** | Midnight's public network for new apps | Midnight's public indexer, directly |
-| **Preprod** | The last stop before mainnet | Through Mitome's read-only window, since Preprod's indexer needs a Blockfrost key |
+| Network | What it is | How browsers read it | Explorer |
+|---|---|---|---|
+| **Preview** | Midnight's public network for new apps | Midnight's public indexer, directly | [1AM](https://explorer.1am.xyz/?network=preview) |
+| **Preprod** | The last stop before mainnet | Through Mitome's read-only window, since Preprod's indexer needs a Blockfrost key | [Midnight Explorer](https://preprod.midnightexplorer.com) |
 
-Forms on Preview, each with a deploy and a real answer from a phone browser with no wallet. Look them up on the [1AM explorer](https://explorer.1am.xyz/?network=preview):
+Forms on Preview and Preprod, each with a deploy and a real answer from a phone browser with no wallet:
 
-| Form | Contract on Preview | Answer |
+| Form | Contract | Answer |
 |---|---|---|
-| Anonymous team feedback (email check), published from the hosted app | [`2a9c4593…1c877`](https://explorer.1am.xyz/contract/2a9c4593496cd15add056d842b77c910bfff472ca1fcac392c27ce37c441c877?network=preview) | `submitChecked`, published in 20 seconds |
-| Product feedback (no checks) | [`fdea73d9…3839a`](https://explorer.1am.xyz/contract/fdea73d9f65623e8e7ae33e5686a8b1d1b046471679de816b41865cd1ee3839a?network=preview) | `submitOpen`, block 235,161, fee 0.36 DUST |
-| Team pulse (work-email check) | [`d5c8596f…ffc6d`](https://explorer.1am.xyz/contract/d5c8596f083011dfe33784721405112e501f8923f85a38b7b55f254e0b2ffc6d?network=preview) | `submitChecked`, block 235,187, fee 0.36 DUST |
+| Anonymous team feedback (email check), published from the hosted app | Preprod [`541e9182…055e0`](https://preprod.midnightexplorer.com/contracts/0x541e9182d671e682e5f5c41116646d9c1c27960f324976607376534e223055e0) | `submitChecked`, block 3,547,846, fee 0.36 DUST |
+| Anonymous team feedback (email check), published from the hosted app | Preview [`2a9c4593…1c877`](https://explorer.1am.xyz/contract/2a9c4593496cd15add056d842b77c910bfff472ca1fcac392c27ce37c441c877?network=preview) | `submitChecked`, block 238,621, fee 0.36 DUST |
+| Product feedback (no checks) | Preview [`fdea73d9…3839a`](https://explorer.1am.xyz/contract/fdea73d9f65623e8e7ae33e5686a8b1d1b046471679de816b41865cd1ee3839a?network=preview) | `submitOpen`, block 235,161, fee 0.36 DUST |
+| Team pulse (work-email check) | Preview [`d5c8596f…ffc6d`](https://explorer.1am.xyz/contract/d5c8596f083011dfe33784721405112e501f8923f85a38b7b55f254e0b2ffc6d?network=preview) | `submitChecked`, block 235,187, fee 0.36 DUST |
 
 A checked answer is the whole idea in one transaction: the checker's pass for an email address, verified inside a zero-knowledge proof made in the person's browser, recorded once on Midnight's public network.
 

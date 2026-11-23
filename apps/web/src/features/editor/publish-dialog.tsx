@@ -32,6 +32,7 @@ type MidnightStatus = { midnight: { networks: { network: string; status: 'starti
 
 /** The networks this server publishes to (the first is its default) and whether each is ready. */
 const midnightStatus = { queryKey: ['midnight-status'], queryFn: () => api<MidnightStatus>('/api/status'), staleTime: 30_000 } as const;
+const STATUS_RECHECK_MS = 10_000;
 
 interface Props {
   formId: string;
@@ -50,7 +51,14 @@ interface Props {
 export function PublishDialog({ formId, deployedNetwork, open, onOpenChange, problems, flush, onLive, onShare }: Props) {
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
-  const { data: status } = useQuery({ ...midnightStatus, enabled: open && !deployedNetwork });
+  const { data: status } = useQuery({
+    ...midnightStatus,
+    enabled: open && !deployedNetwork,
+    // While a network is still connecting or waiting for fees, keep asking, so it turns
+    // selectable in the open dialog instead of after a reopen.
+    refetchInterval: (query) =>
+      query.state.data?.midnight.networks.some((n) => n.status !== 'ready') ? STATUS_RECHECK_MS : false,
+  });
   const offered = status?.midnight.networks ?? [];
   const [picked, setPicked] = useState<string>();
   const network = deployedNetwork ?? picked ?? (offered.find((n) => n.status === 'ready') ?? offered[0])?.network;

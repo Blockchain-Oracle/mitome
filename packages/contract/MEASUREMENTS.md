@@ -72,3 +72,20 @@ Midnight's proof server 9.0.2 and Postgres 17 beside them), answered from a phon
 | Requests to Blockfrost for a full Preprod wallet sync | a few hundred: the sync streams over one WebSocket |
 
 Contract: `2a9c4593496cd15add056d842b77c910bfff472ca1fcac392c27ce37c441c877` (Preview).
+
+## Hosted, on Midnight Preprod (2026-11-23)
+
+The same server and images, with Preprod read through Blockfrost (the API's sponsor wallet directly, people's
+browsers through the API's read-only indexer window). Same form, same phone-sized browser.
+
+| Measured | Result |
+|---|---|
+| First wallet sync, starting at the Ledger 9 fork instead of replaying DUST history | ≈12.5 min (replaying all ≈2.07 million DUST events ran past 2 hours without finishing) |
+| Finding the fork's first DUST event | binary search over the indexer: 5 s in the last run |
+| DUST after registering the faucet's tNIGHT | ≈2.5 DUST a minute; publishing works from ≈6 DUST |
+| Publish a form with an email check | 21 s; deploy fee 5.48 DUST (block 3,547,819) |
+| Submit → recorded on Midnight (`submitChecked`) | 28.2 s; fee 0.36 DUST (block 3,547,846) |
+| Results page: answers matched to receipts through the read-only window | All 1 verified |
+
+Contract: `541e9182d671e682e5f5c41116646d9c1c27960f324976607376534e223055e0` (Preprod), on
+[Midnight Explorer](https://preprod.midnightexplorer.com/contracts/0x541e9182d671e682e5f5c41116646d9c1c27960f324976607376534e223055e0).
