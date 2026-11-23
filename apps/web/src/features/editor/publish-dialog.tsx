@@ -129,7 +129,7 @@ export function PublishDialog({ formId, deployedNetwork, open, onOpenChange, pro
                   <Field orientation="horizontal" data-disabled={n.status !== 'ready'}>
                     <FieldContent>
                       <FieldTitle>{networkOf(n.network).short}</FieldTitle>
-                      <FieldDescription className="text-xs">{n.status === 'ready' ? NETWORK_HINTS[n.network] : n.status === 'starting' ? 'Connecting…' : 'Not available right now'}</FieldDescription>
+                      <FieldDescription className="text-xs">{n.status === 'ready' ? NETWORK_HINTS[n.network] : n.status === 'starting' ? 'Connecting…' : n.status === 'unfunded' ? 'Waiting for network fees' : 'Not available right now'}</FieldDescription>
                     </FieldContent>
                     <RadioGroupItem value={n.network} id={`network-${n.network}`} disabled={n.status !== 'ready'} />
                   </Field>

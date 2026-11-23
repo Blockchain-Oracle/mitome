@@ -788,6 +788,12 @@ function formatDust(specks: bigint): string {
   return `${specks / SPECKS_PER_DUST}.${(specks % SPECKS_PER_DUST).toString().padStart(15, '0').slice(0, 6)}`;
 }
 
+/** Whether the wallet has DUST it can spend on fees now. */
+export async function hasSpendableDust(wallet: WalletFacade): Promise<boolean> {
+  const state = await Rx.firstValueFrom(wallet.state());
+  return state.dust.availableCoins.length > 0;
+}
+
 /**
  * Wait until the wallet holds at least `minCoins` spendable DUST coin(s).
  *

@@ -14,7 +14,7 @@ import type { EnvironmentConfiguration } from '@midnight-ntwrk/testkit-js';
 import { CompiledFormContract, ledger, zkConfigPath, type Ledger } from '@mitome/contract';
 import { createFormPrivateState } from '@mitome/contract/witnesses';
 import { configFor, type NetworkConfig } from '@mitome/contract/config';
-import { MidnightWalletProvider, resolveWallet, saveWalletState, syncWallet, waitForDust } from '@mitome/contract/wallet';
+import { hasSpendableDust, MidnightWalletProvider, resolveWallet, saveWalletState, syncWallet, waitForDust } from '@mitome/contract/wallet';
 import { buildProviders, ledgerState, type VotingProviders as Providers } from '@mitome/contract/providers';
 import type { FormConstructorArgs } from '@mitome/contract/form-args';
 import type { SealedTransaction } from '@mitome/contract/inspect';
@@ -54,6 +54,8 @@ function tap<T extends object>(target: T, method: string, before: () => void): T
 
 /** How often a synced sponsor wallet's state is saved, so a restart syncs only the gap. */
 const SAVE_STATE_EVERY_MS = 10 * 60_000;
+/** How often a sponsor with no DUST checks again. */
+const UNFUNDED_RECHECK_MS = 60_000;
 
 class Chain {
   status: ChainStatus = 'starting';
@@ -85,11 +87,17 @@ class Chain {
       this.providers = buildProviders(this.sponsor, zkConfigPath, this.config, 'memory');
       // A fresh local devnet's genesis DUST is worth nothing until the first block.
       if (this.network === 'local') await waitForDust(log, this.sponsor.wallet, 1, 10 * 60_000, this.config.indexer);
-      this.status = 'ready';
-      log.info(`Midnight (${this.network}) ready; sponsor ${this.sponsorAddress}`);
       await saveWalletState(log, this.sponsor.wallet).catch(() => undefined);
       this.saver = setInterval(() => void saveWalletState(log, this.sponsor.wallet).catch(() => undefined), SAVE_STATE_EVERY_MS);
       this.saver.unref();
+      // Synced but unable to pay fees yet (a new sponsor waiting for the faucet): say so instead of failing at Publish.
+      if (!(await hasSpendableDust(this.sponsor.wallet))) {
+        this.status = 'unfunded';
+        log.warn(`Midnight (${this.network}): the sponsor has no DUST yet; send tNIGHT to ${this.sponsorAddress} (${this.config.faucet})`);
+        while (!(await hasSpendableDust(this.sponsor.wallet))) await new Promise((r) => setTimeout(r, UNFUNDED_RECHECK_MS));
+      }
+      this.status = 'ready';
+      log.info(`Midnight (${this.network}) ready; sponsor ${this.sponsorAddress}`);
     } catch (err) {
       this.status = 'error';
       log.error({ err }, 'Midnight connection failed');
