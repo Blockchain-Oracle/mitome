@@ -9,12 +9,16 @@ export const SITE = {
   tagline: "Forms where people prove facts instead of handing over their data.",
   description:
     "Age, country, a real person, identity, work email, accounts or tokens: checked once, then proven to Midnight with a zero-knowledge proof made in each person's own browser. No wallet to answer, and only your team can read the answers.",
-  url: "https://mitome.io",
-  app: "https://app.mitome.io",
+  // Mitome runs on its server's own addresses until it has a domain of its own.
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mitome.84.46.247.92.sslip.io",
+  app: process.env.NEXT_PUBLIC_APP_URL ?? "https://app.mitome.84.46.247.92.sslip.io",
   repo: "https://github.com/Blockchain-Oracle/mitome",
   midnight: "https://midnight.network",
   zkpassport: "https://zkpassport.id",
 } as const
+
+/** The app's host name, as a browser shows it. */
+export const APP_HOST = new URL(SITE.app).host
 
 /** Where the docs start, and the first page of each section (the top tabs). */
 export const DOCS = {

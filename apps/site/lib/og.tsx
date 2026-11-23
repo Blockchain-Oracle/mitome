@@ -78,7 +78,7 @@ export async function ogImage({ kicker, title, description }: { kicker: string; 
         <span>Built on</span>
         <Midnight size={24} />
         <span style={{ color: INK, fontWeight: 600 }}>Midnight</span>
-        <span style={{ marginLeft: "auto", fontFamily: "Geist Mono" }}>mitome.io</span>
+        <span style={{ marginLeft: "auto", fontFamily: "Geist Mono" }}>{new URL(SITE.url).host}</span>
       </div>
     </div>,
     { ...OG, fonts: await fonts() },

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { APP_HOST } from "@/lib/site"
 
 /*
  * A real screen from the app in a phone: a 12px bezel round a 56px screen corner, the Dynamic
@@ -70,7 +71,7 @@ export function Phones({ children }: { children: ReactNode }) {
 }
 
 /** A wide capture of the app (desktop), framed like a browser window with its address. */
-export function Shot({ src, alt, caption, url = "app.mitome.io" }: { src: string; alt: string; caption?: ReactNode; url?: string }) {
+export function Shot({ src, alt, caption, url = APP_HOST }: { src: string; alt: string; caption?: ReactNode; url?: string }) {
   return (
     <figure className="not-prose my-8">
       <div className="overflow-hidden rounded-xl border border-fd-border bg-fd-background shadow-window">
