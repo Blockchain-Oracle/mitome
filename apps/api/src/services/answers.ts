@@ -15,7 +15,7 @@ import { entryLabel } from '@mitome/contract/draw';
 import { equalBytes, fromHex, toHex, verifyAnswer, verifyDeletion, verifyRebuild } from '@mitome/crypto';
 import { formHasChecks, type FormDocument } from '@mitome/form-schema';
 import { db } from '../db/client.js';
-import { answerFile, form, formVersion, submission } from '../db/schema.js';
+import { answerFile, form, formSlugAlias, formVersion, submission } from '../db/schema.js';
 import { putFile, removeFile } from '../lib/files.js';
 import { env } from '../env.js';
 import { fail } from '../lib/http.js';
@@ -55,8 +55,12 @@ type FormRow = typeof form.$inferSelect;
 
 /** The published document of a live form, or a reason it isn't taking answers. */
 export async function publishedForm(slug: string): Promise<{ row: FormRow; document: FormDocument }> {
-  const [row] = await db.select().from(form).where(eq(form.slug, slug)).limit(1);
-  if (!row || row.archivedAt || !row.publishedVersion || !row.contractAddress) return fail(404, 'This form does not exist');
+  // A link the form had before its custom one still leads to it.
+  const bySlug = await db.select().from(form).where(eq(form.slug, slug)).limit(1);
+  const [row] = bySlug.length
+    ? bySlug
+    : (await db.select({ form }).from(form).innerJoin(formSlugAlias, eq(formSlugAlias.formId, form.id)).where(eq(formSlugAlias.slug, slug)).limit(1)).map((r) => r.form);
+  if (!row || row.archivedAt || row.deletedAt || !row.publishedVersion || !row.contractAddress) return fail(404, 'This form does not exist');
   const [version] = await db
     .select({ document: formVersion.document })
     .from(formVersion)
@@ -346,4 +350,17 @@ export async function pruneAbandoned() {
     .returning({ id: answerFile.id });
   await db.delete(submission).where(abandoned);
   await Promise.all(files.map((f) => removeFile(f.id)));
+  // Forms in the trash for 30 days go for good.
+  const expired = await db.select({ id: form.id }).from(form).where(lt(form.deletedAt, new Date(Date.now() - TRASH_DAYS * 24 * HOUR)));
+  for (const f of expired) await purgeForm(f.id);
+}
+
+/** Days a form stays in the trash before it's deleted for good. */
+export const TRASH_DAYS = 30;
+
+/** Deletes a form for good: its stored files, then the form (answers, versions and check-ins go with it). */
+export async function purgeForm(formId: string) {
+  const files = await db.delete(answerFile).where(eq(answerFile.formId, formId)).returning({ id: answerFile.id });
+  await Promise.all(files.map((f) => removeFile(f.id)));
+  await db.delete(form).where(eq(form.id, formId));
 }

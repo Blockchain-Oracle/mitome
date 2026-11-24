@@ -246,6 +246,11 @@ export const SettingsSchema = z.object({
    * draw (a response limit makes those first come). Each ticket works once.
    */
   tickets: z.boolean().default(false),
+  /**
+   * Plus-ones: how many guests each ticket may bring besides its holder (0–9). One code gets the group in; the
+   * door counts heads. Guest names, if the form asks, stay sealed with the answer.
+   */
+  guests: z.number().int().min(0).max(9).optional(),
   /** How people reach the organiser (an email, a link or a handle), shown on receipts and after entering. */
   contact: optionalText(200),
   layout: z.enum(['one_per_screen', 'single_page']).default('one_per_screen'),

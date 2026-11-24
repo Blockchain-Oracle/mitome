@@ -65,7 +65,7 @@ export type PublishResult = { kind: 'version'; version: number } | { kind: 'depl
 
 export async function publishForm(formId: string, organizationId: string, userId: string, requested?: Network): Promise<PublishResult> {
   const [row] = await db.select().from(form).where(and(eq(form.id, formId), eq(form.organizationId, organizationId))).limit(1);
-  if (!row || row.archivedAt) return fail(404, 'No such form');
+  if (!row || row.archivedAt || row.deletedAt) return fail(404, 'No such form');
   if (row.status === 'publishing') return fail(409, 'This form is already being published');
   if (row.status === 'closed') return fail(409, 'This form is closed for good; duplicate it to publish again');
 

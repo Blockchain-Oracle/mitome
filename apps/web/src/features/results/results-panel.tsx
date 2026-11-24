@@ -14,11 +14,12 @@ import { IntegrityBadge } from './integrity';
 import { ResponseSheet } from './response-sheet';
 import { ResponsesView } from './responses-view';
 import { SummaryView } from './summary-view';
+import { GuestsView } from './guests-view';
 import { DrawPanel } from '@/features/draw/draw-panel';
 import { AnnouncementsPanel } from '@/features/inbox/announcements-panel';
 import { resultKeys, useResults, type Response } from './use-results';
 
-type View = 'summary' | 'responses';
+type View = 'summary' | 'responses' | 'guests';
 
 /**
  * What people answered, opened in this browser and checked against Midnight.
@@ -39,6 +40,8 @@ export function ResultsPanel({ form }: { form: FormDetail }) {
   const open = results.responses.find((r) => r.submission.id === openId) ?? null;
   const archivedCount = results.responses.filter((r) => r.submission.archived).length;
   const seconds = payloads.map((p) => p.seconds).filter((s): s is number => s !== undefined);
+  // Forms that hand out spots get a guest list: who holds one, won, claimed, came in.
+  const hasGuests = Boolean(doc.settings.tickets || doc.settings.draw || doc.settings.event || doc.settings.responseLimit);
   const medianSeconds = seconds.length ? seconds.sort((a, b) => a - b)[Math.floor(seconds.length / 2)]! : null;
 
   const update = useCallback(
@@ -83,14 +86,14 @@ export function ResultsPanel({ form }: { form: FormDetail }) {
 
       <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
         <nav className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5" aria-label="Results views">
-          {(['summary', 'responses'] as const).map((v) => (
+          {(hasGuests ? (['summary', 'responses', 'guests'] as const) : (['summary', 'responses'] as const)).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
               aria-current={view === v}
               className={cn('rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', view === v && 'bg-background font-medium text-foreground shadow-sm')}
             >
-              {v === 'summary' ? 'Summary' : 'Responses'}
+              {v === 'summary' ? 'Summary' : v === 'responses' ? 'Responses' : 'Guests'}
             </button>
           ))}
         </nav>
@@ -127,6 +130,8 @@ export function ResultsPanel({ form }: { form: FormDetail }) {
             <EmptyDescription>Share the form; answers appear here as they’re recorded on Midnight.</EmptyDescription>
           </EmptyHeader>
         </Empty>
+      ) : view === 'guests' && hasGuests ? (
+        <GuestsView doc={doc} formId={form.id} responses={shown} />
       ) : view === 'summary' ? (
         <SummaryView doc={doc} payloads={payloads} />
       ) : (

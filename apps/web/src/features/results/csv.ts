@@ -26,9 +26,11 @@ export function toCsv(doc: FormDocument, responses: Response[]): string {
       p?.seconds?.toString() ?? '',
     ];
   });
-  // A byte-order mark so spreadsheet apps read UTF-8 names correctly.
-  return '﻿' + [header, ...lines].map((row) => row.map((v) => cell(String(v))).join(',')).join('\r\n');
+  return toCsvRows([header, ...lines]);
 }
+
+/** Rows to CSV text, with a byte-order mark so spreadsheet apps read UTF-8 names correctly. */
+export const toCsvRows = (rows: unknown[][]) => '\uFEFF' + rows.map((row) => row.map((v) => cell(String(v))).join(',')).join('\r\n');
 
 export function downloadCsv(filename: string, csv: string) {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

@@ -274,6 +274,13 @@ function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (pat
   );
 }
 
+/** "One code gets them and a guest in. 20 spots, up to 40 people." */
+function guestsHint(guests: number, spots?: number) {
+  if (!guests) return 'Each ticket gets one person in.';
+  const who = guests === 1 ? 'them and a guest' : `them and up to ${guests} guests`;
+  return `One code gets ${who} in; the door counts heads.${spots ? ` ${spots} spots, up to ${spots * (1 + guests)} people.` : ''}`;
+}
+
 /**
  * The event a form lets people into, and its tickets: each spot gets a ticket that the team scans at the
  * door (the draw's winners, or every entry when there's no draw). The ticket is checked against Midnight.
@@ -324,6 +331,24 @@ function EventAndTickets({ settings: s, set }: { settings: Settings; set: (patch
         </span>
         <Switch checked={s.tickets} onCheckedChange={(tickets) => set({ tickets })} />
       </label>
+      {s.tickets && (
+        <Field label="Guests per ticket" hint={guestsHint(s.guests ?? 0, s.responseLimit)}>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            value={String(s.guests ?? 0)}
+            onValueChange={(v) => v && set({ guests: Number(v) || undefined })}
+            className="flex-wrap"
+            aria-label="Guests each ticket may bring"
+          >
+            {[...new Set([0, 1, 2, 3, 4, s.guests ?? 0])].sort((a, b) => a - b).map((n) => (
+              <ToggleGroupItem key={n} value={String(n)} className="px-3 tabular-nums">
+                {n === 0 ? 'None' : `+${n}`}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </Field>
+      )}
       {s.tickets && (
         <p className="flex gap-2 rounded-lg bg-midnight-soft px-3.5 py-3 text-[13px] text-foreground/80">
           <MidnightMark className="mt-0.5 size-4 shrink-0 text-midnight" title="" aria-hidden />

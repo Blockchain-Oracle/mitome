@@ -13,13 +13,15 @@ import { form } from '../db/schema.js';
 import { fieldText } from '../lib/encoding.js';
 import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
 import { allow } from '../lib/rate-limit.js';
-import { checkInTicket, createDoorLink, deleteDoorLink, doorLinkFor, doorState, listDoorLinks, revokeDoorLink, undoCheckIn } from '../services/tickets.js';
+import { checkInEntry, checkInTicket, createDoorLink, deleteDoorLink, doorLinkFor, doorState, listDoorLinks, revokeDoorLink, setGuests, undoCheckIn } from '../services/tickets.js';
 import { clientIp } from './public.js';
 
 /** Scans per door link (or teammate) per minute: a busy door does one every few seconds. */
 const SCANS_PER_MINUTE = 120;
 
 const codeBody = z.object({ code: z.string().min(1).max(400) });
+const guestsBody = z.object({ guests: z.number().int().min(0).max(9) });
+const nullifierParam = z.object({ id: z.string(), nullifier: fieldText });
 
 function parseCode(text: string) {
   // Accept the whole QR link (…/t/<slug>#<code>) or just the code.
@@ -43,6 +45,17 @@ export const checkInRoutes = new Hono<AppEnv>()
     const f = await ownForm(c.req.param('id'), organizationId);
     if (!allow(`scan:${user.id}`, SCANS_PER_MINUTE, 60_000)) fail(429, 'Too many scans at once. Wait a moment.');
     return c.json(await checkInTicket(f.id, parseCode(c.req.valid('json').code), { userId: user.id }));
+  })
+  // Their phone died: a teammate finds them by name in the guest list (answers only the team can open).
+  .post('/forms/:id/check-ins/:nullifier', zValidator('param', nullifierParam), async (c) => {
+    const { user, organizationId } = await requireWorkspace(c);
+    const f = await ownForm(c.req.param('id'), organizationId);
+    return c.json(await checkInEntry(f.id, c.req.valid('param').nullifier, user.id));
+  })
+  .patch('/forms/:id/check-ins/:nullifier', zValidator('param', nullifierParam), zValidator('json', guestsBody), async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const f = await ownForm(c.req.param('id'), organizationId);
+    return c.json(await setGuests(f.id, c.req.valid('param').nullifier, c.req.valid('json').guests));
   })
   .delete('/forms/:id/check-ins/:nullifier', zValidator('param', z.object({ id: z.string(), nullifier: fieldText })), async (c) => {
     const { organizationId } = await requireWorkspace(c);
@@ -77,6 +90,10 @@ export const checkInRoutes = new Hono<AppEnv>()
     const link = await doorLinkFor(c.req.param('token'));
     if (!allow(`scan:${link.id}:${clientIp(c)}`, SCANS_PER_MINUTE, 60_000)) fail(429, 'Too many scans at once. Wait a moment.');
     return c.json(await checkInTicket(link.formId, parseCode(c.req.valid('json').code), { doorLinkId: link.id }));
+  })
+  .patch('/public/door/:token/check-ins/:nullifier', zValidator('param', z.object({ token: z.string(), nullifier: fieldText })), zValidator('json', guestsBody), async (c) => {
+    const link = await doorLinkFor(c.req.param('token'));
+    return c.json(await setGuests(link.formId, c.req.valid('param').nullifier, c.req.valid('json').guests));
   })
   .delete('/public/door/:token/check-ins/:nullifier', zValidator('param', z.object({ token: z.string(), nullifier: fieldText })), async (c) => {
     const link = await doorLinkFor(c.req.param('token'));

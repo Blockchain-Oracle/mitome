@@ -295,6 +295,7 @@ function EventLine({ r, entered }: { r: Respondent; entered?: { receiptId?: stri
         <li className="flex items-center gap-2.5">
           <TicketIcon className="size-4 shrink-0 opacity-60" />
           {r.doc.settings.draw ? 'Winners get a ticket for the door' : 'You get a ticket for the door'}
+          {r.doc.settings.guests ? (r.doc.settings.guests === 1 ? ', for you and a guest' : `, for you and up to ${r.doc.settings.guests} guests`) : ''}
         </li>
       )}
       <li className="pt-1">

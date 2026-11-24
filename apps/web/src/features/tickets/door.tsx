@@ -6,7 +6,7 @@
 // Teammates open it from the form; volunteers from a door link.
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangleIcon, CameraOffIcon, CheckIcon, FlashlightIcon, FlashlightOffIcon, KeyboardIcon, RotateCcwIcon, ScanLineIcon, Undo2Icon, XIcon } from 'lucide-react';
+import { AlertTriangleIcon, CameraOffIcon, CheckIcon, FlashlightIcon, FlashlightOffIcon, KeyboardIcon, RotateCcwIcon, ScanLineIcon, SearchIcon, Undo2Icon, XIcon } from 'lucide-react';
 import { entryLabel, fieldFromBytes } from '@mitome/contract/draw';
 import { decodeTicketCode, fromHex, verifyTicket } from '@mitome/crypto';
 import { Button } from '@mitome/ui/components/button';
@@ -23,12 +23,26 @@ import { eventWhen } from './event';
 import { feedback, useQrCamera } from './scanner';
 
 export interface DoorState {
-  form: { id: string; title: string; slug: string; network: string; contractAddress: string; event: { startsAt: number; endsAt?: number; place?: string } | null; draw: boolean };
+  form: {
+    id: string;
+    title: string;
+    slug: string;
+    network: string;
+    contractAddress: string;
+    event: { startsAt: number; endsAt?: number; place?: string; timeZone?: string } | null;
+    draw: boolean;
+    /** Guests each ticket may bring besides its holder. */
+    guests: number;
+  };
   holders: number;
   /** For a draw form: whether it has been drawn. */
   drawn: boolean | null;
-  checkIns: { nullifier: string; entry: string; checkedInAt: string }[];
+  /** Every ticket by entry number, for looking one up. */
+  tickets: { nullifier: string; entry: string }[];
+  checkIns: { nullifier: string; entry: string; checkedInAt: string; guests: number; manual: boolean }[];
 }
+
+type CheckIn = { result: 'admitted' | 'already'; entry: string; nullifier: string; checkedInAt: string; guests: number; guestsAllowed: number };
 
 /** Who is at the door: a signed-in teammate, or a volunteer's door link. */
 export type DoorAccess = { kind: 'team'; formId: string } | { kind: 'link'; token: string };
@@ -44,10 +58,8 @@ export const doorQuery = (a: DoorAccess) => ({
   retry: (n: number, err: Error) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && n < 3,
 });
 
-type Outcome =
-  | { kind: 'admitted'; entry: string; nullifier: string; at: string; source: Source }
-  | { kind: 'already'; entry: string; at: string; source: Source }
-  | { kind: 'rejected'; title: string; detail: string };
+type Passed = { entry: string; nullifier: string; at: string; source: Source; guests: number; guestsAllowed: number };
+type Outcome = ({ kind: 'admitted' } & Passed) | ({ kind: 'already' } & Passed) | { kind: 'rejected'; title: string; detail: string };
 /** Where the ticket was checked: in this phone against Midnight, or by Mitome's server (an entry newer than the page). */
 type Source = 'midnight' | 'mitome';
 
@@ -84,7 +96,16 @@ export function Door({ access, back }: { access: DoorAccess; back?: ReactNode })
   const refresh = () => void queryClient.invalidateQueries({ queryKey: doorQuery(access).queryKey });
 
   const record = useMutation({
-    mutationFn: (code: string) => call<{ result: 'admitted' | 'already'; entry: string; checkedInAt: string }>(access, `${base(access)}/check-ins`, { body: { code } }),
+    mutationFn: (code: string) => call<CheckIn>(access, `${base(access)}/check-ins`, { body: { code } }),
+  });
+  // Plus-ones: how many came in with the ticket's holder.
+  const guests = useMutation({
+    mutationFn: ({ nullifier, n }: { nullifier: string; n: number }) =>
+      call<{ guests: number }>(access, `${base(access)}/check-ins/${nullifier}`, { method: 'PATCH', body: { guests: n } }),
+    onSuccess: (r) => {
+      setOutcome((o) => (o && o.kind !== 'rejected' ? { ...o, guests: r.guests } : o));
+      refresh();
+    },
   });
   const undo = useMutation({
     mutationFn: (nullifier: string) => call<void>(access, `${base(access)}/check-ins/${nullifier}`, { method: 'DELETE' }),
@@ -119,7 +140,7 @@ export function Door({ access, back }: { access: DoorAccess; back?: ReactNode })
           source = 'midnight';
         }
         const r = await record.mutateAsync(text);
-        show(r.result === 'admitted' ? { kind: 'admitted', entry: r.entry, nullifier, at: r.checkedInAt, source } : { kind: 'already', entry: r.entry, at: r.checkedInAt, source });
+        show({ kind: r.result, entry: r.entry, nullifier, at: r.checkedInAt, source, guests: r.guests, guestsAllowed: r.guestsAllowed });
         refresh();
         if (!key) void chain.refetch(); // An entry newer than our copy of the list: read Midnight again.
       } catch (err) {
@@ -146,6 +167,7 @@ export function Door({ access, back }: { access: DoorAccess; back?: ReactNode })
 
   const d = door.data;
   const inCount = d.checkIns.length;
+  const guestsIn = d.checkIns.reduce((n, c) => n + c.guests, 0);
   const net = networkOf(d.form.network);
 
   return (
@@ -162,7 +184,7 @@ export function Door({ access, back }: { access: DoorAccess; back?: ReactNode })
               {inCount}
               <span className="text-base text-muted-foreground"> / {d.holders}</span>
             </p>
-            <p className="text-xs text-muted-foreground">in</p>
+            <p className="text-xs text-muted-foreground">{guestsIn ? `in, +${guestsIn} ${guestsIn === 1 ? 'guest' : 'guests'}` : 'in'}</p>
           </div>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -178,7 +200,7 @@ export function Door({ access, back }: { access: DoorAccess; back?: ReactNode })
               onClick={() => setView(v)}
               className={cn('rounded-md py-1.5 text-sm font-medium text-muted-foreground transition-colors', view === v && 'bg-background text-foreground shadow-xs')}
             >
-              {v === 'scan' ? 'Scan' : `Checked in (${inCount})`}
+              {v === 'scan' ? 'Scan' : `Tickets (${inCount}/${d.holders})`}
             </button>
           ))}
         </div>
@@ -187,13 +209,20 @@ export function Door({ access, back }: { access: DoorAccess; back?: ReactNode })
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className={cn('relative min-h-0 flex-col', view === 'scan' ? 'flex' : 'hidden lg:flex')}>
           <Scanner onCode={(t) => void onCode(t)} paused={!!outcome || view !== 'scan'} />
-          {outcome && <OutcomeSheet outcome={outcome} netLabel={net.short} onNext={() => setOutcome(null)} onUndo={(n) => undo.mutate(n)} undoing={undo.isPending} />}
+          {outcome && (
+            <OutcomeSheet
+              outcome={outcome}
+              netLabel={net.short}
+              onNext={() => setOutcome(null)}
+              onUndo={(n) => undo.mutate(n)}
+              undoing={undo.isPending}
+              onGuests={(nullifier, n) => guests.mutate({ nullifier, n })}
+              savingGuests={guests.isPending ? (guests.variables?.n ?? null) : null}
+            />
+          )}
         </div>
         <aside className={cn('min-h-0 overflow-y-auto border-l bg-background', view === 'list' ? 'block' : 'hidden lg:block')}>
-          <p className="sticky top-0 z-10 hidden border-b bg-background px-5 py-3 text-sm font-medium lg:block">
-            Checked in <span className="text-muted-foreground tabular-nums">· {inCount}</span>
-          </p>
-          <CheckInList rows={d.checkIns} onUndo={(n) => undo.mutate(n)} undoing={undo.isPending ? undo.variables : undefined} />
+          <TicketList state={d} onUndo={(n) => undo.mutate(n)} undoing={undo.isPending ? undo.variables : undefined} />
         </aside>
       </div>
     </DoorShell>
@@ -301,7 +330,23 @@ function Scanner({ onCode, paused }: { onCode: (text: string) => void; paused: b
   );
 }
 
-function OutcomeSheet({ outcome: o, netLabel, onNext, onUndo, undoing }: { outcome: Outcome; netLabel: string; onNext: () => void; onUndo: (nullifier: string) => void; undoing: boolean }) {
+function OutcomeSheet({
+  outcome: o,
+  netLabel,
+  onNext,
+  onUndo,
+  undoing,
+  onGuests,
+  savingGuests,
+}: {
+  outcome: Outcome;
+  netLabel: string;
+  onNext: () => void;
+  onUndo: (nullifier: string) => void;
+  undoing: boolean;
+  onGuests: (nullifier: string, n: number) => void;
+  savingGuests: number | null;
+}) {
   const tone = o.kind === 'admitted' ? 'ok' : o.kind === 'already' ? 'warn' : 'error';
   return (
     <div className="absolute inset-x-3 bottom-3 z-10 animate-in rounded-2xl border bg-background p-5 shadow-window duration-200 fade-in slide-in-from-bottom-4 sm:inset-x-4 sm:bottom-4" role="status" aria-live="assertive">
@@ -324,7 +369,9 @@ function OutcomeSheet({ outcome: o, netLabel, onNext, onUndo, undoing }: { outco
               </>
             ) : o.kind === 'already' ? (
               <>
-                Entry <span className="font-mono text-foreground">{o.entry}</span> came in at {clock(o.at)}. A ticket works once.
+                Entry <span className="font-mono text-foreground">{o.entry}</span> came in at {clock(o.at)}
+                {o.guests ? ` with ${o.guests} ${o.guests === 1 ? 'guest' : 'guests'}` : ''}. A ticket works once
+                {o.guestsAllowed > o.guests ? '; a guest arriving late can still be added below.' : '.'}
               </>
             ) : (
               o.detail
@@ -345,6 +392,32 @@ function OutcomeSheet({ outcome: o, netLabel, onNext, onUndo, undoing }: { outco
           )}
         </div>
       </div>
+      {o.kind !== 'rejected' && o.guestsAllowed > 0 && (
+        <div className="mt-4 space-y-2">
+          <p className="text-sm font-medium">How many came with them?</p>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Guests with this ticket">
+            {Array.from({ length: o.guestsAllowed + 1 }, (_, n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={o.guests === n}
+                disabled={savingGuests !== null || (o.kind === 'already' && n < o.guests)}
+                onClick={() => onGuests(o.nullifier, n)}
+                className={cn(
+                  'flex h-9 min-w-12 items-center justify-center rounded-lg border px-3 text-sm font-medium tabular-nums transition-colors disabled:opacity-40',
+                  o.guests === n ? 'border-seal bg-seal/10 text-seal' : 'hover:bg-muted',
+                )}
+              >
+                {savingGuests === n ? <Spinner /> : n === 0 ? 'Nobody' : `+${n}`}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            This ticket brings up to {o.guestsAllowed} {o.guestsAllowed === 1 ? 'guest' : 'guests'}: {1 + o.guests} of {1 + o.guestsAllowed} in.
+          </p>
+        </div>
+      )}
       <div className="mt-4 flex gap-2">
         {o.kind === 'admitted' && (
           <Button variant="outline" onClick={() => onUndo(o.nullifier)} disabled={undoing}>
@@ -359,32 +432,60 @@ function OutcomeSheet({ outcome: o, netLabel, onNext, onUndo, undoing }: { outco
   );
 }
 
-function CheckInList({ rows, onUndo, undoing }: { rows: DoorState['checkIns']; onUndo: (nullifier: string) => void; undoing?: string }) {
-  const sorted = useMemo(() => rows, [rows]);
-  if (sorted.length === 0)
+/** Every ticket, looked up by entry number: who's in (and with how many), who isn't yet. */
+function TicketList({ state: d, onUndo, undoing }: { state: DoorState; onUndo: (nullifier: string) => void; undoing?: string }) {
+  const [q, setQ] = useState('');
+  const rows = useMemo(() => {
+    const ins = new Map(d.checkIns.map((c) => [c.nullifier, c]));
+    const all = d.tickets.map((t) => ({ ...t, in: ins.get(t.nullifier) ?? null }));
+    // Checked in first (latest on top), then the rest by entry number.
+    return all.sort((a, b) => (a.in && b.in ? b.in.checkedInAt.localeCompare(a.in.checkedInAt) : a.in ? -1 : b.in ? 1 : a.entry.localeCompare(b.entry)));
+  }, [d.tickets, d.checkIns]);
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? rows.filter((r) => r.entry.includes(needle)) : rows;
+  if (rows.length === 0)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
         <Seal variant="solid" className="size-8 text-muted-foreground/40" title="" aria-hidden />
-        <p className="text-sm font-medium">Nobody checked in yet</p>
-        <p className="text-[13px] text-muted-foreground">Each scanned ticket shows up here with its time.</p>
+        <p className="text-sm font-medium">No tickets yet</p>
+        <p className="text-[13px] text-muted-foreground">{d.form.draw && !d.drawn ? 'Tickets go to the winners once the draw is done.' : 'Each entry gets a ticket; they show up here.'}</p>
       </div>
     );
   return (
-    <ul className="divide-y">
-      {sorted.map((r) => (
-        <li key={r.nullifier} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
-          <span className="flex min-w-0 items-center gap-3">
-            <Seal variant="solid" className="size-5 shrink-0 text-seal" title="" aria-hidden />
-            <span className="min-w-0">
-              <span className="block font-mono text-[13px]">{r.entry}</span>
-              <span className="block text-xs text-muted-foreground">{clock(r.checkedInAt)}</span>
-            </span>
-          </span>
-          <Button variant="ghost" size="sm" onClick={() => onUndo(r.nullifier)} disabled={undoing === r.nullifier}>
-            {undoing === r.nullifier ? <Spinner /> : <Undo2Icon />} Undo
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <div>
+      <div className="sticky top-0 z-10 space-y-2 border-b bg-background px-4 py-3 sm:px-5">
+        <p className="hidden text-sm font-medium lg:block">
+          Tickets <span className="text-muted-foreground tabular-nums">· {d.checkIns.length} of {d.holders} in</span>
+        </p>
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-subtle-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Entry number, like 49f2" className="pl-8 font-mono" aria-label="Find a ticket by entry number" />
+        </div>
+      </div>
+      {shown.length === 0 ? (
+        <p className="p-6 text-center text-sm text-muted-foreground">No ticket with that entry number.</p>
+      ) : (
+        <ul className="divide-y">
+          {shown.map((r) => (
+            <li key={r.nullifier} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+              <span className="flex min-w-0 items-center gap-3">
+                {r.in ? <Seal variant="solid" className="size-5 shrink-0 text-seal" title="" aria-hidden /> : <span className="size-5 shrink-0 rounded-full border-2 border-dashed border-border" aria-hidden />}
+                <span className="min-w-0">
+                  <span className="block font-mono text-[13px]">{r.entry}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {r.in ? `In at ${clock(r.in.checkedInAt)}${r.in.guests ? `, +${r.in.guests}` : ''}${r.in.manual ? ' · by the team' : ''}` : 'Not in yet'}
+                  </span>
+                </span>
+              </span>
+              {r.in && (
+                <Button variant="ghost" size="sm" onClick={() => onUndo(r.nullifier)} disabled={undoing === r.nullifier}>
+                  {undoing === r.nullifier ? <Spinner /> : <Undo2Icon />} Undo
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

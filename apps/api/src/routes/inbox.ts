@@ -9,7 +9,7 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { fromHex, toBase64Url } from '@mitome/crypto';
 import { announcementDigest, announcementIsValid } from '@mitome/contract/signing';
 import { db } from '../db/client.js';
@@ -52,7 +52,7 @@ export const inboxRoutes = new Hono<AppEnv>()
       .from(claim)
       .innerJoin(form, eq(form.id, claim.formId))
       .innerJoin(submission, eq(submission.id, claim.submissionId))
-      .where(eq(form.organizationId, organizationId))
+      .where(and(eq(form.organizationId, organizationId), isNull(form.deletedAt)))
       .orderBy(desc(claim.createdAt));
     return c.json({ claims: rows.map((r) => ({ ...r, box: toBase64Url(r.box) })) });
   })

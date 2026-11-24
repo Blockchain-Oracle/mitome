@@ -20,6 +20,10 @@ import { moveQrSvg, useTicketQr } from './ticket-code';
 import { eventWhen, mapsUrl } from './event';
 import { AddToCalendar } from './add-to-calendar';
 
+const ADMIT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** "one", "two" … as a ticket says it ("Admit two"). */
+const admitWords = (n: number) => ADMIT[n - 1] ?? String(n);
+
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
 export function TicketPass({ receipt, mine }: { receipt: Receipt; mine: SentAnswer | undefined }) {
@@ -41,7 +45,7 @@ export function TicketPass({ receipt, mine }: { receipt: Receipt; mine: SentAnsw
         </div>
       )}
       <div className="space-y-3 px-6 pt-5 pb-6">
-        <p className="eyebrow text-seal">Ticket · Admit one</p>
+        <p className="eyebrow text-seal">Ticket · Admit {admitWords(ticket.admits ?? 1)}</p>
         <h2 className="text-[22px] leading-snug font-title tracking-tight text-balance">{receipt.form.title}</h2>
         {event && (
           <div className="space-y-1 text-sm">
@@ -105,7 +109,10 @@ export function TicketPass({ receipt, mine }: { receipt: Receipt; mine: SentAnsw
               {used && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
                   <Seal className="size-16 -rotate-6 text-seal" title="Checked in" />
-                  <p className="text-sm font-medium">Checked in at {time(used)}</p>
+                  <p className="text-sm font-medium">
+                    Checked in at {time(used)}
+                    {ticket.guestsIn ? ` with ${ticket.guestsIn} ${ticket.guestsIn === 1 ? 'guest' : 'guests'}` : ''}
+                  </p>
                 </div>
               )}
             </div>

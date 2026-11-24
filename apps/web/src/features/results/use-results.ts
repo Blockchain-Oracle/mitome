@@ -27,6 +27,11 @@ export interface StoredSubmission extends SealedRow {
   deleted: boolean;
   starred: boolean;
   archived: boolean;
+  /** The entry's standing, for the guest list. won: null before a draw, or on a form without one. */
+  won: boolean | null;
+  claimed: boolean;
+  checkedInAt: string | null;
+  guestsIn: number;
 }
 
 export type Integrity = 'verified' | 'deleted' | 'tampered' | 'not_on_chain' | 'mismatch' | 'checking';

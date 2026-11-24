@@ -99,10 +99,24 @@ export const form = pgTable(
     publishedAt: timestamp({ withTimezone: true }),
     createdBy: text().references(() => user.id, { onDelete: 'set null' }),
     archivedAt: timestamp({ withTimezone: true }),
+    /** In the trash since then: hidden everywhere, restorable for 30 days, then purged. */
+    deletedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [index().on(t.organizationId, t.updatedAt)],
 );
+
+/**
+ * A form's earlier links: changing the slug keeps the old one working (posters and QR codes stay printed), so
+ * public lookups fall back to these. A slug is either a form's or an alias, never both.
+ */
+export const formSlugAlias = pgTable('form_slug_alias', {
+  slug: text().primaryKey(),
+  formId: text()
+    .notNull()
+    .references(() => form.id, { onDelete: 'cascade' }),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+});
 
 /** Saved snapshots: one per publish, plus manual restore points. */
 export const formVersion = pgTable(
@@ -341,6 +355,10 @@ export const checkIn = pgTable(
     /** Decimal, as in `submission.nullifier`. */
     nullifier: text().notNull(),
     checkedInAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    /** Guests who came in on this ticket besides its holder (up to the form's `settings.guests`). */
+    guests: integer().default(0).notNull(),
+    /** Checked in from the team's guest list without scanning (a dead phone), by a teammate. */
+    manual: boolean().default(false).notNull(),
     /** Who scanned it: a teammate, or a door link. */
     byUser: text().references(() => user.id, { onDelete: 'set null' }),
     byDoorLink: text().references(() => doorLink.id, { onDelete: 'set null' }),

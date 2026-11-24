@@ -13,7 +13,7 @@ import { checksOf, emptyForm, FormDocumentSchema, type FormDocument } from '@mit
 import { toBase64Url, toHex } from '@mitome/crypto';
 import { Phase } from '@mitome/contract/signing';
 import { db } from '../db/client.js';
-import { announcement, answerFile, checkIn, form, formDraw, formVersion, ownerAction, submission, user } from '../db/schema.js';
+import { announcement, answerFile, checkIn, claim, form, formDraw, formSlugAlias, formVersion, ownerAction, submission, user } from '../db/schema.js';
 import { getFile } from '../lib/files.js';
 import { base64url, fieldText, signatureJson } from '../lib/encoding.js';
 import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
@@ -21,6 +21,7 @@ import { newId, newSlug } from '../lib/ids.js';
 import { latestPublishJob, onPublishEvent, publishForm, type PublishEvent } from '../services/publish.js';
 import { ownerActionStatus, relayOwnerAction } from '../services/owner-actions.js';
 import { drawForOwner } from '../services/draws.js';
+import { purgeForm } from '../services/answers.js';
 import { chainFor } from '../midnight/chain.js';
 import { NETWORKS } from '../env.js';
 
@@ -33,6 +34,15 @@ const draftBody = z
   .refine((d) => JSON.stringify(d).length <= MAX_DRAFT_BYTES, 'This form is too large');
 
 /** One of the active workspace's forms, or 404. */
+/** A form's link: 3–48 lowercase letters, digits and single hyphens. */
+const slugText = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and hyphens')
+  .min(3, 'At least 3 characters')
+  .max(48, 'At most 48 characters');
+
 async function ownForm(id: string, organizationId: string) {
   const [row] = await db.select().from(form).where(and(eq(form.id, id), eq(form.organizationId, organizationId))).limit(1);
   return row ?? fail(404, 'No such form');
@@ -61,6 +71,7 @@ const summary = (row: typeof form.$inferSelect, responses: number, published?: F
   publishedAt: row.publishedAt,
   updatedAt: row.updatedAt,
   archivedAt: row.archivedAt,
+  deletedAt: row.deletedAt,
   entry: entryOf(published ?? (row.draft as FormDocument), drawSealed),
   announcements,
   /** The published version gives out tickets (the door checks tickets against what people answered). */
@@ -71,9 +82,10 @@ const summary = (row: typeof form.$inferSelect, responses: number, published?: F
 });
 
 export const formRoutes = new Hono<AppEnv>()
-  .get('/forms', zValidator('query', z.object({ archived: z.enum(['0', '1']).default('0') })), async (c) => {
+  .get('/forms', zValidator('query', z.object({ archived: z.enum(['0', '1']).default('0'), trash: z.enum(['0', '1']).default('0') })), async (c) => {
     const { organizationId } = await requireWorkspace(c);
     const archived = c.req.valid('query').archived === '1';
+    const trash = c.req.valid('query').trash === '1';
     const responses = db
       .select({ formId: submission.formId, n: count().as('n') })
       .from(submission)
@@ -90,7 +102,12 @@ export const formRoutes = new Hono<AppEnv>()
       .leftJoin(doors, eq(doors.formId, form.id))
       .leftJoin(formVersion, and(eq(formVersion.formId, form.id), eq(formVersion.version, form.publishedVersion)))
       .leftJoin(formDraw, eq(formDraw.formId, form.id))
-      .where(and(eq(form.organizationId, organizationId), archived ? isNotNull(form.archivedAt) : isNull(form.archivedAt)))
+      .where(
+        and(
+          eq(form.organizationId, organizationId),
+          trash ? isNotNull(form.deletedAt) : and(isNull(form.deletedAt), archived ? isNotNull(form.archivedAt) : isNull(form.archivedAt)),
+        ),
+      )
       .orderBy(desc(form.updatedAt));
     return c.json({ forms: rows.map((r) => ({ ...summary(r.form, Number(r.n ?? 0), r.published, Boolean(r.drawTx), Number(r.posts ?? 0)), checkedIn: Number(r.checkedIn ?? 0) })) });
   })
@@ -153,6 +170,44 @@ export const formRoutes = new Hono<AppEnv>()
     await ownForm(c.req.param('id'), organizationId);
     await db.update(form).set({ archivedAt: new Date() }).where(eq(form.id, c.req.param('id')));
     return c.json({ ok: true });
+  })
+  // The trash: hidden everywhere (its link stops working), restorable for 30 days, then purged.
+  .post('/forms/:id/trash', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const row = await ownForm(c.req.param('id'), organizationId);
+    if (row.status === 'publishing') fail(409, 'Wait for it to finish publishing first');
+    await db.update(form).set({ deletedAt: new Date() }).where(eq(form.id, row.id));
+    return c.json({ ok: true });
+  })
+  .post('/forms/:id/restore', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    await ownForm(c.req.param('id'), organizationId);
+    await db.update(form).set({ deletedAt: null }).where(eq(form.id, c.req.param('id')));
+    return c.json({ ok: true });
+  })
+  // For good, from the trash only: the sealed answers go with it. Receipts on Midnight stay (they never held answers).
+  .delete('/forms/:id', async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const row = await ownForm(c.req.param('id'), organizationId);
+    if (!row.deletedAt) fail(409, 'Move it to the trash first');
+    await purgeForm(row.id);
+    return c.body(null, 204);
+  })
+  // A custom link. The old one keeps working (printed QR codes, shared posts): it becomes an alias.
+  .patch('/forms/:id/slug', zValidator('json', z.object({ slug: slugText })), async (c) => {
+    const { organizationId } = await requireWorkspace(c);
+    const row = await ownForm(c.req.param('id'), organizationId);
+    const slug = c.req.valid('json').slug;
+    if (slug === row.slug) return c.json({ slug });
+    const [taken] = await db.select({ id: form.id }).from(form).where(eq(form.slug, slug)).limit(1);
+    const [alias] = await db.select({ formId: formSlugAlias.formId }).from(formSlugAlias).where(eq(formSlugAlias.slug, slug)).limit(1);
+    if (taken || (alias && alias.formId !== row.id)) fail(409, 'That link is taken. Try another.');
+    await db.transaction(async (tx) => {
+      if (alias) await tx.delete(formSlugAlias).where(eq(formSlugAlias.slug, slug));
+      await tx.insert(formSlugAlias).values({ slug: row.slug, formId: row.id }).onConflictDoNothing();
+      await tx.update(form).set({ slug }).where(eq(form.id, row.id));
+    });
+    return c.json({ slug });
   })
   .post('/forms/:id/unarchive', async (c) => {
     const { organizationId } = await requireWorkspace(c);
@@ -298,6 +353,24 @@ export const formRoutes = new Hono<AppEnv>()
       .where(and(eq(submission.formId, c.req.param('id')), eq(submission.status, 'recorded'), before ? lt(submission.createdAt, new Date(before)) : undefined))
       .orderBy(desc(submission.createdAt))
       .limit(limit);
+    // Each entry's standing, for the guest list: drawn, claimed, checked in (and with how many guests).
+    const formId = c.req.param('id');
+    const [draw] = await db.select({ winners: formDraw.winners }).from(formDraw).where(eq(formDraw.formId, formId)).limit(1);
+    const winners = draw ? new Set(draw.winners) : null;
+    const ids = rows.map((r) => r.id);
+    const claimed = new Set(
+      ids.length ? (await db.select({ id: claim.submissionId }).from(claim).where(and(eq(claim.formId, formId), inArray(claim.submissionId, ids)))).map((r) => r.id) : [],
+    );
+    const used = new Map(
+      rows.length
+        ? (
+            await db
+              .select({ n: checkIn.nullifier, at: checkIn.checkedInAt, guests: checkIn.guests })
+              .from(checkIn)
+              .where(and(eq(checkIn.formId, formId), inArray(checkIn.nullifier, rows.map((r) => r.nullifier))))
+          ).map((r) => [r.n, r])
+        : [],
+    );
     return c.json({
       submissions: rows.map((s) => ({
         id: s.id,
@@ -311,6 +384,11 @@ export const formRoutes = new Hono<AppEnv>()
         deleted: s.deletedAt !== null,
         starred: s.starred,
         archived: s.archived,
+        /** null: no draw yet (or none on this form). */
+        won: winners ? winners.has(s.nullifier) : null,
+        claimed: claimed.has(s.id),
+        checkedInAt: used.get(s.nullifier)?.at.toISOString() ?? null,
+        guestsIn: used.get(s.nullifier)?.guests ?? 0,
       })),
       next: rows.length === limit ? rows.at(-1)!.createdAt.toISOString() : null,
     });

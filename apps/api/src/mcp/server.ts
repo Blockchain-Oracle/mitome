@@ -85,7 +85,7 @@ async function ownForm(p: Principal, formId: string) {
   const [row] = await db
     .select()
     .from(form)
-    .where(and(eq(form.id, formId), eq(form.organizationId, p.organizationId)))
+    .where(and(eq(form.id, formId), eq(form.organizationId, p.organizationId), isNull(form.deletedAt)))
     .limit(1);
   if (!row) throw new Error(`No form ${formId} in this workspace. Use list_forms to see its forms.`);
   return row;
@@ -143,7 +143,7 @@ function resolveTimes(input: SettingsInput, current: FormDocument['settings']): 
 }
 
 const SETTINGS_HELP =
-  'Write times as the clock reads where the event is, like "2026-12-12T19:00", and give event.timeZone as the organiser’s IANA zone (e.g. Africa/Lagos): times are read in it and shown labelled with it. With no event, times are UTC unless they carry an offset ("…T19:00+01:00"). draw: winners picked by Midnight after closesAt. responseLimit: first come. event + tickets: a ticket per spot, scanned at the door.';
+  'Write times as the clock reads where the event is, like "2026-12-12T19:00", and give event.timeZone as the organiser’s IANA zone (e.g. Africa/Lagos): times are read in it and shown labelled with it. With no event, times are UTC unless they carry an offset ("…T19:00+01:00"). draw: winners picked by Midnight after closesAt. responseLimit: first come. event + tickets: a ticket per spot, scanned at the door; guests: plus-ones each ticket may bring (0–9). contact: how people reach the organiser.';
 const ThemePatch = patchOf(ThemeSchema);
 const WelcomePatch = patchOf(WelcomeSchema);
 const CLEARABLE = ['opensAt', 'closesAt', 'responseLimit', 'draw', 'event'] as const;
@@ -289,7 +289,7 @@ export function mitomeMcpServer(p: Principal): McpServer {
           .select({ f: form, n: answers.n })
           .from(form)
           .leftJoin(answers, eq(answers.formId, form.id))
-          .where(and(eq(form.organizationId, p.organizationId), archived ? undefined : isNull(form.archivedAt)))
+          .where(and(eq(form.organizationId, p.organizationId), isNull(form.deletedAt), archived ? undefined : isNull(form.archivedAt)))
           .orderBy(desc(form.updatedAt))
           .limit(100);
         const forms = rows.map(({ f, n }) => ({ formId: f.id, title: f.title, status: f.status, answers: Number(n ?? 0), network: f.network, updatedAt: f.updatedAt.toISOString(), ...links(f) }));

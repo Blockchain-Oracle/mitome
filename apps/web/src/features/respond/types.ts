@@ -104,6 +104,10 @@ export interface ReceiptTicket {
   /** true: this entry holds a ticket; false: it doesn't (not drawn, not recorded); null: the draw hasn't happened. */
   holds: boolean | null;
   checkedInAt: string | null;
+  /** People it gets in: the holder plus the form's allowed guests (older API: absent, one). */
+  admits?: number;
+  /** Guests who came in with it. */
+  guestsIn?: number;
 }
 
 /** What the person's own browser learns about this form before they start. */
