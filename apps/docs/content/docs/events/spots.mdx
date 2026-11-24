@@ -1,0 +1,34 @@
+---
+title: "First come"
+description: "A fixed number of spots: the first people in get them, and everyone can see how many are left."
+icon: Users
+---
+
+In the editor, open **Settings → Spots**. It has three choices:
+
+| Choice | What happens |
+|---|---|
+| **No limit** | Anyone can answer, once each. |
+| **First come** | The first ones in get the spots. |
+| **Fair draw** | Midnight picks winners after close. See [Fair draws](/events/draws). |
+
+With **First come**, set **Spots** (1 to 1,000,000) and the **Message when full**. People see how many are left before they start, as a bar under the form's title, and the forms list shows "N of M spots left" or "Full".
+
+## The last spot goes to one person
+
+When two people send the last answer at the same moment, Mitome's server takes them one at a time: it locks the form, counts, then records. The second person sees **This form is full** with your message, and a link to the entries on Midnight.
+
+| Where the count lives | What it means |
+|---|---|
+| Mitome's server | It decides who got a spot, in the order answers arrived. |
+| Midnight | Every entry that got a spot has a receipt in the form's contract, so the count is public and can't be padded later. |
+
+<Callout title="Who enforces the limit">
+Mitome's server enforces the limit, not the contract: checking it on chain would make proofs made a few seconds earlier go stale for everyone else. What Midnight guarantees is that every counted entry is real and recorded once.
+</Callout>
+
+You can change the number of spots after publishing; it doesn't need a new contract.
+
+## With tickets
+
+Turn on **Give each spot a ticket** in **Event and tickets** and each of the first spots gets a ticket for the door. See [Tickets](/events/tickets).

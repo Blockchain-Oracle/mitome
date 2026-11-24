@@ -1,0 +1,32 @@
+---
+title: "Every tool"
+description: "Twelve tools an assistant can call, what each one changes, and the one the in-chat preview uses."
+icon: Wrench
+---
+
+The server tells assistants the usual order: `whoami` → `create_form` (which opens a live preview) → `edit_form` → `check_form` → `publish_form` → `get_form_stats`. Pausing, closing and reading answers happen in Mitome, through `open_in_mitome`.
+
+| Tool | What it does | Changes anything |
+|---|---|---|
+| `whoami` | Who's signed in, their workspace (and whether it's a guest one), and whether its keys are set up for publishing | No |
+| `list_forms` | Up to 100 forms with status and answer counts (not trashed ones) | No |
+| `get_form` | A form's draft and revision: questions, checks, settings, theme. Never its answers | No |
+| `create_form` | A new draft from a title, welcome, questions, settings and theme; opens the live preview | Yes |
+| `edit_form` | Up to 40 changes to a draft at once: title, add, update, move or remove questions, welcome, endings, settings, theme | Yes |
+| `check_form` | What would stop it publishing, in the editor's own words | No |
+| `preview_form` | Opens the live preview in the chat | No |
+| `publish_form` | Publishes on Midnight: its own contract, about 20 seconds, fees paid by Mitome. Needs your workspace's keys set up in a browser first | Yes |
+| `get_publish_status` | Preparing, proving, paying, sending, confirming, live or failed | No |
+| `get_form_stats` | Counts only: answers recorded, spots left, the draw's state and winners count, tickets checked in | No |
+| `duplicate_form` | A new draft, "Copy of …" | Yes |
+| `open_in_mitome` | A link to the editor, results, settings, share or check-in | No |
+
+One more, `poll_form_draft`, is hidden from the assistant: the in-chat preview calls it to follow edits.
+
+## Writing times
+
+Assistants write dates the way people say them: `"2026-12-12T19:00"` with the event's time zone (`"Africa/Lagos"`), and Mitome works out the moment. With no event, times without an offset are read as UTC. Unix seconds work too. An unknown zone is refused with a fix: "Use an IANA name like Africa/Lagos or America/New_York."
+
+## Safe edits
+
+`edit_form` names the revision it read. If someone changed the form in Mitome since, the edit is refused and the assistant reads it again, so it never overwrites your work. Closed forms can't be edited.

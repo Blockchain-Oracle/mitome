@@ -175,7 +175,7 @@ function Home() {
                 },
               ]}
               footer={
-                <a href={`${DOCS_URL}/tickets`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                <a href={`${DOCS_URL}/events/tickets`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
                   How tickets work <ArrowUpRightIcon className="size-3.5" />
                 </a>
               }

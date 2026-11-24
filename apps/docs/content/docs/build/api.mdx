@@ -4,7 +4,7 @@ description: "The HTTP routes behind the app: the public ones people answer thro
 icon: Braces
 ---
 
-Mitome's API is a Hono app on Node (`apps/api`, port 8787 locally). The app is its only client today; the routes are listed here so you can see exactly what crosses the wire.
+Mitome's API is a Hono app on Node (`apps/api`, port 8787 locally). Its clients are the app and, through `/mcp`, AI agents (see [AI agents](/agents)); the routes are listed here so you can see exactly what crosses the wire.
 
 ## Public routes (people answering)
 
@@ -23,7 +23,7 @@ Same answer sent twice? The first receipt comes back. A second, different answer
 
 ## Owner routes
 
-Signed-in session (Better Auth: email link or passkey), scoped to the active workspace.
+Signed-in session (Better Auth: email link, passkey, or a guest workspace), scoped to the active workspace. AI agents use OAuth tokens bound to `/mcp` instead.
 
 | Area | Routes |
 |---|---|

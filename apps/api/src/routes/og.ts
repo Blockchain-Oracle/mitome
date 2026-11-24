@@ -3,7 +3,8 @@
 // Link previews. Chat apps and social sites (WhatsApp, iMessage, Slack, X, Discord, LinkedIn…) read a shared
 // form link without running JavaScript, so the app's web server sends them here, by user agent, for the form's
 // title, its welcome text, the event's date and place, and its cover. Only what the form already shows anyone
-// who opens it: never counts, never anything from answers. A form that isn't live gets a plain Mitome card.
+// who opens it: never counts, never anything from answers. A draft, archived or deleted form gets a plain Mitome card
+// (a closed one keeps its card: its page says it's closed).
 import { Hono } from 'hono';
 import type { FormDocument } from '@mitome/form-schema';
 import { env } from '../env.js';
@@ -54,7 +55,7 @@ export const ogRoutes = new Hono().get('/og/f/:slug', async (c) => {
       url: `${APP}/f/${row.slug}`,
     };
   } catch {
-    // Not live (a draft, closed, archived or deleted): the plain card.
+    // Not published, archived or deleted: the plain card.
   }
   const ours = card.image.startsWith(APP);
   c.header('cache-control', 'public, max-age=300');

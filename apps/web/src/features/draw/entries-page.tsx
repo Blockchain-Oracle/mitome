@@ -124,7 +124,10 @@ export function EntriesPage({ form }: { form: PublicForm }) {
 
         <footer className="space-y-1 border-t pt-6 text-sm text-muted-foreground">
           <p>
-            Recorded on {net.label}. Each entry is one real person, proven in their own browser; nobody, Mitome included, keeps anyone’s ID.
+            Recorded on {net.label}.{' '}
+            {provesPerson(form)
+              ? 'Each entry is one real person, proven in their own browser; nobody, Mitome included, keeps anyone’s ID.'
+              : 'One entry per browser, each with its own receipt; nobody, Mitome included, can add or remove one without it showing here.'}
           </p>
           {net.explorer && (
             <a href={net.explorer(form.contractAddress)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground">
@@ -138,10 +141,13 @@ export function EntriesPage({ form }: { form: PublicForm }) {
   );
 }
 
+/** Whether the form proves each entry is a different person (a person or identity check); otherwise it's one per browser. */
+const provesPerson = (form: PublicForm) => form.checks.includes('person') || form.checks.includes('identity');
+
 function headline(draw: PublicDraw | null, form: PublicForm): string {
   if (!draw) {
     if (form.spots) return `${Math.max(0, form.spots.limit - form.spots.taken).toLocaleString()} of ${form.spots.limit.toLocaleString()} spots left. First come, first served.`;
-    return 'Every entry is recorded on Midnight, one per person.';
+    return provesPerson(form) ? 'Every entry is recorded on Midnight, one per person.' : 'Every entry is recorded on Midnight, one per browser.';
   }
   const n = draw.winnerCount.toLocaleString();
   if (draw.state === 'open') return `Entries close ${when(draw.closesAt)}. Then ${n} ${draw.winnerCount === 1 ? 'winner is' : 'winners are'} drawn by Midnight’s next block.`;

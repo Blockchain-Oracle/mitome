@@ -1,0 +1,66 @@
+---
+title: "Fair draws"
+description: "Winners picked by a Midnight block nobody can know in advance, and a public page where anyone can rerun the draw."
+icon: Dices
+---
+
+<Shot src="/shots/wide/results-draw.webp" url="/forms/frm_0pnm…?tab=results" alt="The draw panel in Results: Draw, 2 winners, drawn by a Midnight block from 6 entries, Sealed on Midnight, a Public entries button, and the winners with their claim status" caption="The draw in Results: drawn from a Midnight block, sealed on Midnight, and who has claimed." />
+
+When more people want a spot than you have, a draw is fairer than first come: it doesn't reward whoever refreshes fastest, and nobody, you included, can pick the winners.
+
+## Set it up
+
+<Steps>
+<Step>
+### Choose Fair draw
+
+**Settings → Spots → Fair draw**, then the number of **Winners** (1 to 10,000).
+</Step>
+<Step>
+### Set a closing time
+
+**Settings → When it's open → Closes**. A draw needs one: "Set a closing time above. The draw happens right after it."
+</Step>
+<Step>
+### Publish
+
+The number of winners and the closing time are part of the form's contract. After people have entered they can't change: that would let you redraw.
+</Step>
+</Steps>
+
+## How the winners are picked
+
+| Step | What happens |
+|---|---|
+| Entries close | No more entries can be recorded on Midnight after the closing time. |
+| The dice roll | The first Midnight block made at least a minute after closing. Nobody knows its hash in advance, Mitome included. |
+| Ticket numbers | Each entry's number is a SHA-256 hash of that block and the entry. The lowest numbers win. |
+| Drawn | Mitome's server notices the block (it looks every 20 seconds) and works out the winners. |
+| Sealed | The workspace owner's browser signs the result's fingerprint and records it in the contract (`recordDraw`). After that it can't be redone. |
+
+The result is sealed the first time someone on your team opens the form's **Results** after the draw, or with **Seal on Midnight**. Until then the public page says it's waiting for the organiser to seal it.
+
+## What people see
+
+<Phones>
+  <Phone src="/shots/phone/draw-won.webp" alt="A receipt on a phone after the draw: You won, the entry that was drawn, and the claim form below" caption="A winner's receipt." />
+  <Phone src="/shots/phone/draw-lost.webp" alt="A receipt on a phone after the draw: Not this time, Your entry was in the draw and the dice picked others" caption="Everyone else's." />
+  <Phone src="/shots/phone/entries-draw.webp" alt="The public entries page on a phone: the form title, the number of people who entered, the draw timeline and the winners" caption="The public entries page." />
+</Phones>
+
+Each receipt shows **You're in the draw** (with **Add to calendar** for the draw time and **Tell me when it's drawn**), then **You won** or **Not this time**. Winners with tickets get theirs on the same receipt.
+
+## Anyone can check it
+
+Every published form has a public entries page at `/f/<link>/entries`, no account needed. For a draw it shows the timeline (entries open, the dice roll, sealed on Midnight), the winners, and **Check it yourself**:
+
+<Shot src="/shots/wide/entries-draw-checked.webp" url="/f/7fa25evz/entries" alt="The entries page after Run the check: four checks passed" caption="Check it yourself reruns the draw in your browser from Midnight's public data." />
+
+| Check | What your browser confirms |
+|---|---|
+| The dice roll | The block used is the first one a minute after closing. |
+| The entries | The entries drawn from are exactly the receipts in the form's contract. |
+| The winners | Rerunning the rule on that block gives the same winners. |
+| The seal | The fingerprint sealed on Midnight matches this result. |
+
+The page also shows updates you post (see [Updates](/events/announcements)) and has **Share entries**. How the rule and the seal work on chain: [Midnight → The fair draw](/midnight/fair-draw).

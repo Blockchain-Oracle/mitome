@@ -1,0 +1,39 @@
+---
+title: "Tickets"
+description: "Each spot gets a QR ticket signed by a key only the guest's browser holds, so a screenshot or a copy can't get anyone in."
+icon: QrCode
+---
+
+<Phones>
+  <Phone src="/shots/phone/ticket.webp" alt="A ticket on a phone: Ticket, Admit two, the supper club's title, date and place, Entry and Checked against Local, a QR code with a Live code bar, and Add to calendar and Open on your phone" caption="Ada's ticket: admit two, because the form allows a guest." />
+</Phones>
+
+Turn on **Settings → Event and tickets → Give each spot a ticket** and publish. Who gets one:
+
+| Form | Ticket holders |
+|---|---|
+| A draw | Each winner of the draw |
+| First come | Each of the first spots |
+| No limit | Everyone who enters |
+
+## Why a copy doesn't work
+
+The ticket is on the person's receipt. Its QR code is made fresh in their browser every **20 seconds**, signed with the one-time key their browser made when they entered, the same key Midnight recorded for their entry. The door accepts a code up to 3 minutes old and checks the signature against that key on Midnight.
+
+| Someone tries | The door says |
+|---|---|
+| A photo or screenshot taken earlier | **Old code**: "the code renews every 20 seconds" |
+| A code they made up | **Not a real ticket**: "This code wasn't made by the ticket's holder." |
+| A ticket for another form | **Not for this event** |
+| A draw entry that didn't win | **Not drawn** |
+| The same ticket twice | **Already checked in**, with the time it came in |
+
+No name or ID is needed at the door: the ticket proves it belongs to an entry, and the entry proved whatever the form checked.
+
+## Bringing guests
+
+**Guests per ticket** (None, +1 … +4) lets each ticket bring guests: "One code gets them and a guest in; the door counts heads." The ticket says "Admit two", and the door asks how many came. See [Check-in](/events/check-in).
+
+## On another phone
+
+**Open on your phone** shows a QR code that carries the entry, key and all, to another device; the key travels in the link's fragment and never reaches a server. Whoever holds that code holds the entry, so it's only for your own phone. A phone camera that reads the ticket's QR opens a page explaining what it is.

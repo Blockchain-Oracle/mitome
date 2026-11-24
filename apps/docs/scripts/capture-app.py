@@ -2,7 +2,7 @@
 """Capture Mitome's real screens for the docs: owner app on a full-screen desktop, respondent pages on
 a phone and a desktop, all against the local stack with the demo workspace.
 
-  uv run --with playwright python apps/site/scripts/capture-app.py [owner] [respond] [embed]
+  uv run --with playwright python apps/docs/scripts/capture-app.py [owner] [respond] [embed]
 
 Needs the local stack running (web on 5174, API, checker, Midnight node, indexer, proof server) and, in
 the git-ignored .env.local, MITOME_DEMO_EMAIL and MITOME_DEMO_RECOVERY_KEY for the demo owner. Sign-in
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[3]
 # http://127.0.0.1:5176 and :8789). MITOME_KEY_VAR names the .env.local variable holding that
 # stack's demo owner's recovery key.
 APP = os.environ.get("MITOME_APP", "http://localhost:5174")
-API = os.environ.get("MITOME_API", "http://localhost:8787")
+API = os.environ.get("MITOME_API", "http://localhost:8797")
 KEY_VAR = os.environ.get("MITOME_KEY_VAR", "MITOME_DEMO_RECOVERY_KEY")
 HOST = "http://127.0.0.1:8090/northwind.html"  # a page on another origin that embeds a form
 OUT = ROOT / ".github/assets/captures"
@@ -91,7 +91,8 @@ def sign_in(page: Page, email: str):
     # The app decides where to go once it has loaded: the forms, the unlock screen on a new browser,
     # or, the first time, the recovery key to save.
     unlock = page.get_by_role("button", name="Unlock")
-    forms = page.get_by_role("heading", name="Forms", exact=True)
+    # Signed in and unlocked: the app opens on Home (since the Home page) or a form list.
+    forms = page.get_by_role("navigation").get_by_role("link", name="Home", exact=True)
     setup = page.get_by_role("heading", name="Save your recovery key")
     expect(unlock.or_(forms).or_(setup)).to_be_visible(timeout=30_000)
     if setup.is_visible():
@@ -120,89 +121,85 @@ def tab(page: Page, name: str):
 # --- Owner app ----------------------------------------------------------------------------------
 
 
+def step(name: str, fn):
+    """One capture; a changed screen skips it (reported) instead of ending the run."""
+    try:
+        fn()
+    except Exception as err:  # noqa: BLE001
+        print(f"SKIP {name}: {str(err).splitlines()[0][:160]}")
+
+
 def owner(browser):
     ctx = browser.new_context(color_scheme="light", **DESKTOP)
     page = ctx.new_page()
     sign_in(page, env("MITOME_DEMO_EMAIL"))
     forms = forms_by_title(page)
-    feedback, party, pulse, grants = (forms[t]["id"] for t in ("Product feedback", "Northwind launch party", "Team pulse, November", "Builder grants, round 3"))
+    feedback, party, pulse = (forms[t]["id"] for t in ("Product feedback", "Northwind launch party", "Team pulse, November"))
 
-    page.goto(f"{APP}/forms")
-    expect(page.get_by_text("Product feedback")).to_be_visible()
-    snap(page, "owner-forms", "wide")
+    def forms_list():
+        page.goto(f"{APP}/forms")
+        expect(page.get_by_text("Product feedback").first).to_be_visible()
+        snap(page, "owner-forms", "wide")
+        page.keyboard.press("Meta+k")
+        page.keyboard.type("feed")
+        snap(page, "owner-command-menu", "wide")
+        page.keyboard.press("Escape")
+        page.goto(f"{APP}/templates")
+        snap(page, "owner-templates", "wide")
 
-    page.keyboard.press("Meta+k")
-    page.keyboard.type("feed")
-    snap(page, "owner-command-menu", "wide")
-    page.keyboard.press("Escape")
+    def content():
+        page.goto(f"{APP}/forms/{feedback}?tab=content")
+        page.get_by_role("button", name=re.compile(r"Which parts")).first.click()
+        snap(page, "editor-content", "wide")
 
-    page.goto(f"{APP}/templates")
-    snap(page, "owner-templates", "wide")
+    def logic():
+        page.goto(f"{APP}/forms/{feedback}?tab=logic")
+        snap(page, "editor-logic", "wide", wait=1500)
+        hidden = page.get_by_role("button", name=re.compile(r"^Hidden fields"))
+        if hidden.count():
+            hidden.first.click()
+            snap(page, "editor-hidden-fields", "wide")
 
-    # The editor: content, logic, hidden fields, theme, settings, share, history, preview.
-    page.goto(f"{APP}/forms/{feedback}")
-    tab(page, "Content")
-    page.get_by_role("button", name=re.compile(r"^4 Which parts")).click()
-    snap(page, "editor-content", "wide")
+    def tabs():
+        for name, tab_id in (("editor-theme", "theme"), ("editor-settings", "settings"), ("editor-share", "share")):
+            page.goto(f"{APP}/forms/{feedback}?tab={tab_id}")
+            snap(page, name, "wide", wait=1500)
 
-    tab(page, "Logic")
-    page.get_by_role("button", name=re.compile(r"How likely are you")).first.click()
-    snap(page, "editor-logic", "wide")
-    page.get_by_role("button", name=re.compile(r"^Hidden fields")).click()
-    snap(page, "editor-hidden-fields", "wide")
+    def history_preview():
+        page.goto(f"{APP}/forms/{feedback}?tab=content")
+        page.get_by_role("button", name="Version history").click()
+        snap(page, "editor-history", "wide", wait=1500)
+        page.keyboard.press("Escape")
+        page.get_by_role("button", name="Preview").click()
+        page.get_by_role("radio", name="Phone").click()
+        snap(page, "editor-preview-phone", "wide", wait=2500)
+        page.keyboard.press("Escape")
 
-    tab(page, "Theme")
-    snap(page, "editor-theme", "wide")
-    tab(page, "Settings")
-    snap(page, "editor-settings", "wide")
-    tab(page, "Share")
-    snap(page, "editor-share", "wide")
+    def results():
+        page.goto(f"{APP}/forms/{feedback}?tab=results")
+        expect(page.get_by_text(re.compile(r"verified on Midnight")).first).to_be_visible(timeout=90_000)
+        snap(page, "results-summary", "wide", wait=1500)
+        page.get_by_role("button", name="Responses", exact=True).click()
+        snap(page, "results-responses", "wide")
+        page.locator("tbody tr").filter(has_text="Margaret").first.click()
+        snap(page, "results-response", "wide", wait=1500)
+        page.keyboard.press("Escape")
 
-    page.get_by_role("button", name="Version history").click()
-    expect(page.get_by_text("v1", exact=True)).to_be_visible()
-    snap(page, "editor-history", "wide")
-    page.keyboard.press("Escape")
+    def checks():
+        page.goto(f"{APP}/forms/{party}?tab=content")
+        page.get_by_role("button", name=re.compile(r"or older")).first.click()
+        snap(page, "editor-check", "wide")
+        page.get_by_role("button", name="Add", exact=True).first.click()
+        page.locator("[cmdk-group-heading]", has_text="Checks").scroll_into_view_if_needed()
+        snap(page, "editor-add-block", "wide")
+        page.keyboard.press("Escape")
+        page.goto(f"{APP}/forms/{pulse}?tab=content")
+        page.get_by_role("button", name=re.compile(r"work email")).first.click()
+        snap(page, "editor-check-email", "wide")
 
-    page.get_by_role("button", name="Preview").click()
-    page.get_by_role("radio", name="Phone").click()
-    snap(page, "editor-preview-phone", "wide", wait=2000)
-    page.keyboard.press("Escape")
-
-    # Results: opened and checked against Midnight in the browser.
-    tab(page, "Results")
-    expect(page.get_by_text(re.compile(r"verified on Midnight"))).to_be_visible(timeout=60_000)
-    snap(page, "results-summary", "wide", wait=1500)
-    page.get_by_role("button", name="Responses", exact=True).click()
-    snap(page, "results-responses", "wide")
-    page.locator("tbody tr[class*=cursor]").filter(has_text="Margaret").first.click()
-    snap(page, "results-response", "wide", wait=1500)
-    page.keyboard.press("Escape")
-
-    # A form with checks: the check on the canvas, and the add menu's Checks group.
-    page.goto(f"{APP}/forms/{party}")
-    tab(page, "Content")
-    page.get_by_role("button", name=re.compile(r"or older")).first.click()
-    snap(page, "editor-check", "wide")
-    page.get_by_role("button", name="Add", exact=True).click()
-    page.locator("[cmdk-group-heading]", has_text="Checks").scroll_into_view_if_needed()
-    snap(page, "editor-add-block", "wide")
-    page.keyboard.press("Escape")
-
-    page.goto(f"{APP}/forms/{pulse}")
-    tab(page, "Content")
-    page.get_by_role("button", name=re.compile(r"work email")).first.click()
-    snap(page, "editor-check-email", "wide")
-
-    # Publishing a draft: the live checklist, then the contract address.
-    page.goto(f"{APP}/forms/{grants}")
-    page.get_by_role("button", name="Publish", exact=True).click()
-    page.get_by_role("dialog").get_by_role("button", name="Publish", exact=True).click()
-    snap(page, "editor-publishing", "wide", wait=6000)
-    expect(page.get_by_text("Your form is live")).to_be_visible(timeout=90_000)
-    snap(page, "editor-published", "wide")
-    page.keyboard.press("Escape")
-
-    settings_shots(page)
+    for name, fn in (("forms", forms_list), ("content", content), ("logic", logic), ("tabs", tabs), ("history", history_preview), ("results", results), ("checks", checks)):
+        step(name, fn)
+    step("settings", lambda: settings_shots(page))
     ctx.close()
 
 
@@ -374,16 +371,18 @@ def respond(browser):
         expect(page.get_by_role("button", name="Start")).to_be_visible()
         snap(page, "respond-welcome", kind, wait=1500)
         answer_feedback(page, kind, "Ada" if kind == "phone" else "Grace")
-        submit = page.get_by_role("button", name="Submit")
-        if submit.count() and submit.first.is_visible():
-            submit.first.click()
-        expect(page.get_by_text("Thank you, that really helps.")).to_be_visible(timeout=60_000)
+        thanks = page.get_by_text("Thank you, that really helps.")
+        page.wait_for_timeout(1500)
+        # Answering the last question with a key sends the form on its own.
+        if not thanks.is_visible():
+            page.get_by_role("button", name="Submit").first.click()
+        expect(thanks).to_be_visible(timeout=60_000)
         snap(page, "respond-sent", kind, wait=500)
-        expect(page.get_by_text("Recorded on Midnight")).to_be_visible(timeout=90_000)
+        expect(page.get_by_text("Recorded on Midnight", exact=True).first).to_be_visible(timeout=90_000)
         snap(page, "respond-recorded", kind)
         receipt = page.get_by_role("link", name="View receipt").get_attribute("href")
         page.goto(f"{APP}{receipt}")
-        expect(page.get_by_text("Recorded on Midnight").first).to_be_visible(timeout=30_000)
+        expect(page.get_by_text("Proof details")).to_be_visible(timeout=60_000)
         snap(page, "receipt", kind, wait=1200)
         # The same browser again: one answer per person.
         page.goto(f"{APP}/f/{slug}")
@@ -419,10 +418,14 @@ def email(browser):
     expect(page.get_by_text("Verified", exact=True).first).to_be_visible(timeout=30_000)
     snap(page, "respond-email-verified", "phone", wait=400)
     # Sending straight away: the proof isn't made yet, so the person sees it being sealed.
-    page.get_by_role("button", name="Submit").last.click()
-    expect(page.get_by_text("Sealing your answer")).to_be_visible(timeout=10_000)
-    snap(page, "respond-sealing", "phone", wait=2500)
-    expect(page.get_by_text("Recorded on Midnight")).to_be_visible(timeout=120_000)
+    submit = page.get_by_role("button", name="Submit").last
+    page.wait_for_timeout(800)
+    if submit.is_visible() and submit.is_enabled():
+        submit.click()
+    sealing = page.get_by_text("Sealing your answer")
+    if sealing.is_visible() or page.wait_for_timeout(1500) or sealing.is_visible():
+        snap(page, "respond-sealing", "phone", wait=1500)
+    expect(page.get_by_text("Recorded on Midnight", exact=True).first).to_be_visible(timeout=120_000)
     snap(page, "respond-checked-recorded", "phone")
     ctx.close()
 
@@ -444,7 +447,7 @@ def passport(browser):
         page.keyboard.press("a")
         page.keyboard.press("Enter")
         page.wait_for_timeout(1000)
-        page.get_by_role("button", name="Verify with ZKPassport").last.click()
+        page.get_by_role("button", name="Scan your passport or ID").last.click()
         snap(page, "respond-passport", kind, wait=6000)
         ctx.close()
 

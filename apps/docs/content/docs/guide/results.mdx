@@ -33,15 +33,15 @@ Click a row for the whole answer, with any files (decrypted in your browser when
 
 ## The integrity check
 
-Mitome stores your answers, but you don't have to trust it with them. Your browser reads every receipt straight from Midnight (not through Mitome) and compares:
+Mitome stores your answers, but you don't have to trust it with them. Your browser reads every receipt from Midnight's public indexer (on Preview directly; on Preprod, whose indexer needs a key, through a read-only window on Mitome's server) and compares:
 
 | State | Meaning |
 |---|---|
 | **Verified on Midnight** | The stored answer is exactly what was sent: its signature matches the one-time key Midnight recorded for it |
 | **Deleted by its sender** | The person deleted it; Midnight still counts it |
-| **Signature doesn't match** | Changed after it was sent |
+| **Signature doesn't match: altered after it was sent** | Changed after it was sent |
 | **No receipt on Midnight** | Mitome has it, Midnight doesn't |
-| **Receipt is for a different answer** | Midnight recorded another key for this person |
+| **Midnight's receipt is for a different answer** | Midnight recorded another key for this person |
 
 The badge reads **All N verified on Midnight** only when every stored answer checks out and every receipt has its answer; otherwise **N answers need attention**, and the rows are marked. Its popover, **How this is checked**, shows the counts.
 
@@ -51,4 +51,4 @@ So Mitome can't change a stored answer or drop one without it showing. What it p
 
 If someone joined the team after an answer was sent, that answer stays sealed to the keys that existed then: "Your key can't open this answer. It was sealed before you joined the team, or to keys you don't hold." [Team](/guide/team).
 
-Owners can star and archive answers but not delete them; only the person who sent an answer can delete it.
+Owners can star and archive answers but not delete one; only the person who sent an answer can delete it. Deleting a whole form for good (from the trash) deletes its answers with it.

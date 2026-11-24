@@ -7,7 +7,7 @@ import { ImageZoom } from "fumadocs-ui/components/image-zoom"
  */
 
 const SIZE = {
-  system: { width: 1568, height: 638 },
+  system: { width: 1568, height: 930 },
   answer: { width: 1568, height: 862 },
 } as const
 

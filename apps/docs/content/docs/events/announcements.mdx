@@ -1,0 +1,28 @@
+---
+title: "Updates"
+description: "Post an update to everyone who entered: it shows on every receipt and the entries page, signed with your form's key."
+icon: Megaphone
+---
+
+<Shot src="/shots/wide/announcement-posted.webp" url="/forms/frm_0pnm…?tab=results" alt="The Updates panel in Results with a posted update: Doors open at 19:00. Bring your ticket on your phone; we scan it at the door." caption="An update, posted from Results." />
+
+You don't have anyone's email, and you don't need it. Post an update in **Results → Updates to everyone who entered → Write an update → Sign and post** (or <kbd>⌘</kbd> <kbd>Enter</kbd>). It shows on every receipt and on the public entries page.
+
+## Why people can trust it
+
+Your browser signs each update with your workspace's owner key, the same key whose public half is sealed in the form's contract. Every receipt and the entries page check the signature against Midnight:
+
+| They see | Meaning |
+|---|---|
+| **Signed by the organiser · checked on Midnight** | The update was signed by the key in this form's contract. |
+| **Not signed by this form's owner key** | Someone changed it after it was posted (even on Mitome's server). |
+| **Couldn't reach Midnight to check this** | The check didn't run; the update is shown unverified. |
+
+Updates appear as "Updates from the organiser", or from your [verified domain](/guide/verified-domain).
+
+| Limit | |
+|---|---|
+| Length | 600 characters |
+| Per form | 20 (delete an old one first) |
+| When | After the form is published |
+| Editing | Not possible: delete and post again |

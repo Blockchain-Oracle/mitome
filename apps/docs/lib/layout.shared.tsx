@@ -44,7 +44,9 @@ export function homeOptions(): BaseLayoutProps {
     ...base,
     links: [
       { text: "Guide", url: DOCS.start, active: "nested-url" },
+      { text: "Events", url: "/events", active: "nested-url" },
       { text: "Answering", url: DOCS.answering, active: "nested-url" },
+      { text: "AI agents", url: "/agents", active: "nested-url" },
       { text: "Midnight", url: DOCS.midnight, active: "nested-url" },
       { text: "Build", url: DOCS.build, active: "nested-url" },
       openApp,

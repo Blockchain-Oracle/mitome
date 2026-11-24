@@ -47,11 +47,11 @@ This assumes the checker's signing key stays safe; what the checker is trusted w
 | Not built yet | Where it stands |
 |---|---|
 | A hosted app | Mitome runs on its own server, on the server's address until it has a domain of its own; sign-in emails come from a borrowed sending domain for now |
-| Production deployment | No deploy configuration for the API, checker or web app is in the repository yet |
-| Public parameters | Development fetches Midnight's proving parameters through a local proxy; production needs its own mirror |
+| Production deployment | Dockerfiles for the API, checker, app, landing page and docs are in the repository; the live servers are one self-hosted machine without a domain of their own yet |
+| Public parameters | The app's web server fetches Midnight's proving parameters once and caches them (`/srs/`); browsers check each file's hash |
 | A second checker | The contract accepts two checker keys; the app fills one |
 | Paying your own fee | Possible on Midnight; the app always uses Mitome's sponsor |
 | Shared rate limits | Rate limits live in each server's memory |
 | Resuming a deploy | A deploy interrupted by a server restart is marked failed; publish again |
 | Wallets on phones | Wallet checks need a wallet in the browser; no WalletConnect yet |
-| Owners deleting answers | Owners can star and archive; only senders delete |
+| Owners deleting answers | Owners can star and archive single answers; only senders delete one. Deleting a whole form for good (from the trash) deletes all its sealed answers |

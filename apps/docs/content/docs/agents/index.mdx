@@ -1,0 +1,34 @@
+---
+title: "AI agents"
+description: "Ask Claude, ChatGPT or Cursor for a form and watch it appear: they build, check and publish it, and never see an answer."
+icon: Bot
+---
+
+Mitome has a remote MCP server, so the AI assistant you already use can make forms for you. Ask for "an RSVP for our supper club on Saturday at 7, one guest each, tickets at the door" and it creates the draft, shows you the real form in the chat as it builds it, fixes what `check_form` finds, and publishes it on Midnight when you say so.
+
+| An agent can | An agent can never |
+|---|---|
+| See your forms and how many people answered | Read an answer or a winner's claim |
+| Create forms and change drafts | Pause, resume or close a form |
+| Publish forms on Midnight (Mitome pays the fees) | Seal a draw, post updates or check people in |
+| Duplicate a form, and hand you a link into Mitome | Move forms to the trash, change links, or manage your team, webhooks or lists |
+
+Answers are sealed to your team's keys in each person's browser; the agent works through Mitome's server, which can't open them either. Everything an agent can't do, it hands to you with a link (`open_in_mitome`).
+
+## A live preview in the chat
+
+In clients that show MCP Apps (Claude, ChatGPT), `create_form` and `preview_form` open the real Mitome form page inside the chat. It follows the agent's edits, refreshing every 2 seconds, and has **Open in Mitome**.
+
+## Safe by design
+
+| | |
+|---|---|
+| Sign-in | Your own Mitome sign-in (email link, passkey, or a guest workspace) and a consent screen that lists exactly what the app may do. |
+| One workspace | The connection is for the workspace you approved, and stops if you leave it. |
+| Disconnect | **Settings → AI agents → Disconnect** cuts it off at once: every call checks the connection is still approved. |
+| Tokens | Only for Mitome's MCP server, nowhere else. |
+
+<Cards>
+  <Card title="Connect your assistant" href="/agents/connect" icon={<Icon name="Plug" />} description="Claude, Claude Code, ChatGPT, Cursor and others." />
+  <Card title="Every tool" href="/agents/tools" icon={<Icon name="Wrench" />} description="What each one does, and what it changes." />
+</Cards>

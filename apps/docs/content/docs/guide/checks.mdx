@@ -4,7 +4,7 @@ description: "Eight facts a person can prove instead of typing, what your form l
 icon: ShieldCheck
 ---
 
-<Shot src="/shots/wide/editor-check.webp" url="/forms/frm_b4v1…" alt="A Minimum age check selected in the editor: the canvas shows 'The form learns: You are 18 or older' and 'Never shared: Your date of birth, name and document', with a Verify with ZKPassport button; the inspector shows Minimum age 18" />
+<Shot src="/shots/wide/editor-check.webp" url="/forms/frm_b4v1…" alt="A Minimum age check selected in the editor: the canvas shows 'The form learns: You are 18 or older' and 'Never shared: Your date of birth, name and document', with a Scan your passport or ID button; the inspector shows Minimum age 18" />
 
 A check is a step in your form, placed wherever you like. People pass it by proving a fact, and the form records "passed", nothing else. Each kind of check can be on a form once. People must pass every check before they can send, even if a [logic jump](/guide/logic) skips over one: they're taken back to it first.
 
@@ -17,7 +17,7 @@ A check is a step in your form, placed wherever you like. People pass it by prov
 | **Real person** | none | You are a real person, answering once | Who you are |
 | **Identity check** | Check sanctions lists; face match | Your document is valid and not on sanctions lists | Name, document number, photo |
 | **Email** | **Addresses at a domain** (e.g. `acme.com, acme.co.uk`) or **My list** | Your email is at acme.com / on "Beta testers" | The email address |
-| **Online account** | GitHub, Discord, X; optionally **on my list** | You have a GitHub account (on "Contributors") | Which account |
+| **Online account** | GitHub, Discord, X; optionally a **List** | You have a GitHub account (on "Contributors") | Which account |
 | **Holds a token** | Ethereum or Base; ERC-20 or NFT (ERC-721); contract; minimum | You hold USDC | Wallet address and balance |
 | **Wallet list** | Your list | Your wallet is on "Allowlist" | Which wallet |
 

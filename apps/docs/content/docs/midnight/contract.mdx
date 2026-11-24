@@ -20,6 +20,7 @@ icon: FileCode
 | `count` | `Counter` | answers | How many answers |
 | `answerKeys` | `Set<Bytes<32>>` | deploy, owner actions | The team's X25519 keys answers are sealed to (1 to 8) |
 | `ownerNonce` | `Counter` | owner actions | Stops a signed action being replayed |
+| `drawn` | `Field` | owner action | A fair draw's sealed fingerprint; 0 until drawn, and only set once. See [The fair draw](/midnight/fair-draw) |
 
 Two "answer keys" live here, and they're different: `answerKeys` are your team's encryption keys; each value in `receipts` is a one-time signing key made for one answer.
 
@@ -41,6 +42,7 @@ Witness values are untrusted until the circuit checks them, and none of them is 
 | `setPhase(next, sig)` | relayed | the workspace signed it ("Only the form owner can do this"); not closed for good | sets the phase |
 | `addAnswerKey(key, sig)` | relayed | signed; a usable key; not already there; fewer than 8 | adds it |
 | `removeAnswerKey(key, sig)` | relayed | signed; present; at least one stays | removes it |
+| `recordDraw(fingerprint, sig)` | relayed | signed; the form has a closing time ("Only a form with a closing time can hold a draw") that has passed ("The draw happens after the form closes"); not drawn yet ("The draw is already recorded") | sets `drawn` |
 
 The pass is verified with Midnight's built-in `jubjubSchnorrVerify` over four fields: the contract's own address, the rules, the person's subject key, and the nullifier seed. Both checker slots are read and one is chosen inside the proof, so the chain never learns which checker vouched.
 
@@ -52,4 +54,4 @@ Owner actions are signed over the contract's address, the action, its value and 
 
 ## Tested
 
-32 simulator tests cover deploy, every circuit's success and failure paths, open and close times, and the privacy rules: the person's secret, subject key and seed never appear in public state; answers from either checker slot look identical on chain; the same person's answers to two forms have unrelated nullifiers. Six more tests run on a real local network: deploy, a walletless answer paid by the sponsor, a proof sent 30 seconds after it was made, a stale proof rebuilt, two answers at once, and how often proofs go stale. CI compiles the contract and runs the simulator tests on every push to main and every pull request.
+41 simulator tests cover deploy, every circuit's success and failure paths, open and close times, and the privacy rules: the person's secret, subject key and seed never appear in public state; answers from either checker slot look identical on chain; the same person's answers to two forms have unrelated nullifiers. Six more tests run on a real local network: deploy, a walletless answer paid by the sponsor, a proof sent 30 seconds after it was made, a stale proof rebuilt, two answers at once, and how often proofs go stale. CI compiles the contract and runs the simulator tests on every push to main and every pull request.

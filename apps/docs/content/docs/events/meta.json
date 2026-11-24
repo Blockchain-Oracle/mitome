@@ -1,0 +1,7 @@
+{
+  "title": "Events and spots",
+  "description": "Hand out spots fairly, then let the right people in",
+  "icon": "Ticket",
+  "root": true,
+  "pages": ["index", "---Hand out spots---", "spots", "draws", "claims", "announcements", "---At the door---", "event-details", "tickets", "check-in"]
+}

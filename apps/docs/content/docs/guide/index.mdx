@@ -16,11 +16,13 @@ Two things are different.
 
 Behind each answer is a zero-knowledge proof made in the person's browser and recorded on [Midnight](/midnight), a blockchain built for privacy. Nobody needs a wallet to answer: Mitome pays the network fee. Every answer gets a receipt anyone can check, and your results page checks every stored answer against Midnight, so nobody, Mitome included, can quietly change one or drop one.
 
+On top of that, Mitome hands out what people sign up for: spots that go first come, or to winners [a Midnight block draws](/events/draws) where anyone can check; [tickets](/events/tickets) a screenshot can't copy, checked at the door from a phone; [updates](/events/announcements) signed with your form's key. And [AI agents](/agents) like Claude can build and publish forms for you, without ever seeing an answer.
+
 ## The two people
 
 <Cards>
   <Card icon={<Icon name="PenLine" />} title="You make the form" href="/guide/quickstart">
-    Sign in with an email link or a passkey, start from a template, add checks, publish. About five minutes.
+    Sign up with an email link or a passkey (or try it as a guest), start from a template, add checks, publish. About five minutes.
   </Card>
   <Card icon={<Icon name="UserCheck" />} title="Someone answers it" href="/answering">
     No account, no wallet, no crypto words. They open the link, answer, prove what's asked, and get a receipt.
@@ -52,10 +54,12 @@ The four passport checks are proven with one scan in the free [ZKPassport](https
 
 ## Getting around
 
-<Shot src="/shots/wide/owner-forms.webp" url="/forms" alt="The Forms page: six forms with their status (Live or Draft), when they were edited, how many checks they have and how many answers, a Search forms box and the Active and Archived switch" caption="Your forms: status, checks and answers at a glance." />
+<Shot src="/shots/wide/owner-forms-labels.webp" url="/forms" alt="The Forms page: each form with its status and network, contract, spots or draw chip, when it was edited and how many answered, a Search forms box and the Active, Archived and Trash tabs" caption="Your forms: status, contract, spots and answers at a glance." />
 
-- **Forms** lists every form with its status, checks and answer count. **Search forms** filters by title; **Active** and **Archived** switch views. Each row's **⋯** menu has **Duplicate** (a copy of the draft, unpublished) and **Archive**.
-- **⌘K** (Ctrl K on Windows and Linux) opens a search over your forms, **New form**, the pages, the docs and the theme. **G** then **F**, **T** or **S** jumps to Forms, Templates or Settings.
+- **Home** shows the steps to go live and what to set up next (a fair draw, tickets, the claims inbox, updates). See [Try it without an email](/guide/try-it).
+- **Forms** lists every form with its status, checks and answer count. **Search forms** filters by title; **Active**, **Archived** and **Trash** switch views. Each row's **⋯** menu has **Duplicate** (a copy of the draft, unpublished), **Archive** and **Move to trash**. See [Managing forms](/guide/managing).
+- **Claims** is the inbox for draw winners' notes. See [Claims](/events/claims).
+- **⌘K** (Ctrl K on Windows and Linux) opens a search over your forms, **New form**, the pages, the docs and the theme. **G** then **H**, **F**, **C**, **T** or **S** jumps to Home, Forms, Claims, Templates or Settings.
 
 <Shot src="/shots/wide/owner-command-menu.webp" url="/forms" alt="The command menu open over the Forms page with 'feed' typed, listing Product feedback with 63 answers and Builder grants, round 3 with 0 answers" />
 

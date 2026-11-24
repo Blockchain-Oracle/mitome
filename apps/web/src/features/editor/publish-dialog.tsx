@@ -128,7 +128,7 @@ export function PublishDialog({ formId, deployedNetwork, open, onOpenChange, pro
                 ? 'People now see the latest version.'
                 : `Recorded on Midnight${phase.seconds ? ` in ${Math.round(phase.seconds)} seconds` : ''}. Answers go into its own contract, and only your team can read them.`
               : deployedNetwork
-                ? 'People see them right away. The form keeps its contract on Midnight unless you changed what the contract enforces: its checks or opening times.'
+                ? 'People see them right away. The form keeps its contract on Midnight unless you changed what the contract enforces: its checks, its opening times or the number of winners in a draw.'
                 : 'Your form gets its own contract on Midnight. People who answer don’t need a wallet: Mitome pays the fees.'}
           </DialogDescription>
         </DialogHeader>

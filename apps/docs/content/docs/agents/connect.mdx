@@ -1,0 +1,49 @@
+---
+title: "Connect your assistant"
+description: "Paste one address into Claude, Claude Code, ChatGPT or Cursor, sign in to Mitome, and allow it."
+icon: Plug
+---
+
+<Shot src="/shots/wide/settings-agents.webp" url="/settings#agents" alt="Settings, AI agents: the MCP address with copy boxes for Claude, Claude Code and Cursor and others, and the list of connected apps" caption="Settings → AI agents has the address and the steps for each client." />
+
+Mitome's MCP server lives at your Mitome API address plus `/mcp`, for example `https://api.mitome.84.46.247.92.sslip.io/mcp`. **Settings → AI agents** shows yours with a copy button.
+
+<Tabs items={["Claude", "Claude Code", "Cursor and others"]}>
+<Tab value="Claude">
+**Settings → Connectors → Add custom connector**, then paste the address. Claude opens Mitome to sign in.
+</Tab>
+<Tab value="Claude Code">
+```bash
+claude mcp add --transport http mitome https://api.mitome.84.46.247.92.sslip.io/mcp
+```
+Then run `/mcp` and choose mitome to sign in.
+</Tab>
+<Tab value="Cursor and others">
+Add a remote MCP server with the address. Clients that register themselves (Cursor, VS Code) are welcome; new registrations are capped at 20 per hour from one network.
+</Tab>
+</Tabs>
+
+## Signing in and allowing it
+
+<Shot src="/shots/wide/agent-consent.webp" url="/oauth/consent" alt="The consent screen: Claude Code wants to work in Maya's workspace, the three things it may do, a note that it can never read answers, and Cancel and Allow" caption="The consent screen names the app, your workspace, and what it may do." />
+
+Your assistant opens Mitome's sign-in page, **Sign in to connect**: an email link, **Sign in with a passkey**, or **Try without an account** (a guest workspace). Mitome never asks for a password.
+
+The consent screen then says which app wants to work in which workspace, and lists what it may do:
+
+| It may | |
+|---|---|
+| See your forms and how many people answered | |
+| Create forms and change drafts | |
+| Publish forms on Midnight (Mitome pays the fees) | |
+| Stay connected until you disconnect it | |
+
+"It can never read answers… Pausing or closing a form also stays with you." Press **Allow** and go back to your assistant.
+
+## Disconnecting
+
+**Settings → AI agents** lists each connected app with when it connected. **Disconnect** removes its access right away: its very next call is refused.
+
+<Callout title="For developers">
+The server speaks MCP over Streamable HTTP and uses OAuth 2.1. Discovery: `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server/api/auth`. Clients identify themselves with a Client ID Metadata Document (Claude, Claude Code, ChatGPT) or dynamic registration. Tokens are bound to the `/mcp` resource and carry the approved workspace.
+</Callout>

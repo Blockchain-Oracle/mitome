@@ -1,17 +1,20 @@
 flowchart LR
   phone["<b>Their phone</b><br/>ZKPassport app"]
-  person["<b>Person answering</b><br/>browser: proves and seals<br/>no wallet, no account"]
-  owner["<b>Form owner</b><br/>browser: builds forms<br/>opens answers with their key"]
+  person["<b>Person answering</b><br/>browser: proves and seals<br/>keeps the entry's key<br/>no wallet, no account"]
+  owner["<b>Form team</b><br/>browser: builds forms<br/>opens answers with their keys<br/>seals draws, signs updates"]
+  door["<b>The door</b><br/>a phone scanning tickets"]
+  agent["<b>AI agent</b><br/>Claude · ChatGPT · Cursor<br/>builds and publishes<br/>never reads answers"]
 
   checker["<b>Mitome checker</b><br/>verifies a fact<br/>signs a pass"]
-  api["<b>Mitome API</b><br/>publishes, pays fees<br/>stores sealed answers"]
+  api["<b>Mitome API</b><br/>publishes, pays fees<br/>stores sealed answers<br/>draws, tickets, reminders"]
 
   ext["<b>Checked against</b><br/>ZKPassport<br/>GitHub · Discord · X<br/>Ethereum and Base · Resend"]
-  db[("<b>Postgres</b><br/>sealed answers<br/>hashed lists")]
+  db[("<b>Postgres</b><br/>sealed answers and claims<br/>hashed lists")]
   prover["<b>Proof server</b><br/>deploys, owner actions"]
+  notify["<b>Notifications</b><br/>browser reminders<br/>the team's daily email"]
 
   subgraph midnight["Midnight"]
-    contract["<b>Form contract</b><br/>one per form<br/>rules, times, team keys, receipts"]
+    contract["<b>Form contract</b><br/>one per form<br/>rules, times, team keys,<br/>receipts, the draw's seal"]
     indexer["<b>Indexer</b><br/>the contract's state"]
   end
 
@@ -20,12 +23,16 @@ flowchart LR
   checker --- ext
   person -- "sealed answer + proven call" --> api
   owner <-- "forms, sealed answers" --> api
+  door -- "signed ticket, once" --> api
+  agent -- "MCP, OAuth" --> api
   api --- db
   api --- prover
+  api --- notify
   api -- "adds the DUST fee, submits" --> contract
   contract --- indexer
-  person -. "reads team keys, its receipt" .- indexer
-  owner -. "reads every receipt" .- indexer
+  person -. "team keys, its receipt" .- indexer
+  owner -. "every receipt" .- indexer
+  door -. "entry keys" .- indexer
 
   classDef chain stroke:#0070F3,stroke-width:1.5px
   class contract chain

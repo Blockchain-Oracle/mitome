@@ -82,7 +82,7 @@ npm run e2e -w @mitome/api
 npm run test:sim -w @mitome/contract
 ```
 
-The first runs the whole flow against your local stack: sign in, keys, publish a checked form, a walletless answer recorded and matched to its receipt, pause, a refused second answer, delete, a signed webhook. The second runs the contract's 32 simulator tests.
+The first runs the whole flow against your local stack: sign in, keys, publish a checked form, a walletless answer recorded and matched to its receipt, pause, a refused second answer, delete, a signed webhook. The second runs the contract's 41 simulator tests.
 
 ## Settings
 
@@ -144,7 +144,7 @@ Preprod is Midnight's last test network before mainnet. Its node and indexer are
 </Step>
 <Step>
 
-**Make and fund the sponsor wallet.** Run `MIDNIGHT_NETWORK=preprod npm run sponsor:wallet -w @mitome/contract` and send it tNIGHT from the [Preprod faucet](https://faucet.preprod.midnight.network/). The first sync reads Preprod's whole history and takes over an hour; after that, the saved state makes a restart quick.
+**Make and fund the sponsor wallet.** Run `MIDNIGHT_NETWORK=preprod npm run sponsor:wallet -w @mitome/contract` and send it tNIGHT from the [Preprod faucet](https://faucet.preprod.midnight.network/). The first sync starts at the Ledger 9 fork instead of replaying all of Preprod's history, and took about 12.5 minutes when measured; after that, the saved state makes a restart quick.
 
 </Step>
 <Step>
@@ -163,7 +163,8 @@ Each app has a Dockerfile, built from the repository root:
 | API | `apps/api/Dockerfile` | Port 8787; keep `/data/wallet-state` and `/data/files` on volumes |
 | Checker | `apps/verify/Dockerfile` | Port 8788 |
 | App | `apps/web/Dockerfile` | nginx on port 80; `VITE_API_URL`, `VITE_CHECKER_URL` and `VITE_DOCS_URL` are build arguments |
-| Site | `apps/site/Dockerfile` | These docs and the landing page, nginx on port 80 |
+| Site | `apps/site/Dockerfile` | The landing page, nginx on port 80 (old `/docs` links redirect to the docs) |
+| Docs | `apps/docs/Dockerfile` | These docs, nginx on port 80 |
 
 The API, checker and app images compile the form contract during the build with the pinned Compact toolchain (0.36.1, checked by SHA-256). Compiling is deterministic, so the keys the app serves to browsers match the API's. The app's nginx passes Midnight's public proving parameters through from `srs.midnight.network` under `/srs/`, lets only `/embed/…` pages be framed by other sites, and answers 404 for a missing key file. The API also needs Midnight's proof server (`midnightntwrk/proof-server:9.0.2`) on a private network and Postgres 17.
 

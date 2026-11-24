@@ -16,7 +16,8 @@ for n in system answer; do
   npx -y @mermaid-js/mermaid-cli -i diagrams/readme-$n.mmd -o assets/$n-light.png -c diagrams/mermaid-light.json -b '#FFFFFF' -s 2
   npx -y @mermaid-js/mermaid-cli -i diagrams/readme-$n.mmd -o assets/$n-dark.png -c diagrams/mermaid-dark.json -b '#0A0A0A' -s 2
 done
+cp assets/system-*.png assets/answer-*.png ../apps/docs/public/diagrams/
 cp assets/system-*.png assets/answer-*.png ../apps/site/public/diagrams/
 ```
 
-After rendering, update the sizes in `apps/site/components/diagram.tsx` if they changed.
+After rendering, update the sizes in `apps/docs/components/diagram.tsx` and `apps/site/components/diagram.tsx` if they changed.

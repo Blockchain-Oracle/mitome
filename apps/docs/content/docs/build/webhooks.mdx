@@ -14,7 +14,7 @@ Owners and admins manage webhooks, up to 20 per workspace. In production the URL
 
 ## The request
 
-One event, `answer.recorded`, sent once an answer is recorded on Midnight:
+Real deliveries are one event, `answer.recorded`, sent once an answer is recorded on Midnight (**Send a test** sends a `webhook.test` event so you can check your endpoint first):
 
 ```http
 POST /your/path

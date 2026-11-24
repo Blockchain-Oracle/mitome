@@ -1,1 +1,10 @@
-{ "pages": ["guide", "answering", "midnight", "build"] }
+{
+  "pages": [
+    "guide",
+    "events",
+    "answering",
+    "agents",
+    "midnight",
+    "build"
+  ]
+}

@@ -10,8 +10,8 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: `${SITE.name}: ${SITE.motto}`, template: `%s · ${SITE.title}` },
-  description: `${SITE.tagline} ${SITE.description}`,
+  title: { default: `${SITE.name} docs`, template: `%s · ${SITE.title} docs` },
+  description: `Everything Mitome does, and how: private forms, fair spots and tickets, proven on Midnight. ${SITE.description}`,
   applicationName: SITE.title,
   icons: { icon: "/favicon.svg" },
   openGraph: {
