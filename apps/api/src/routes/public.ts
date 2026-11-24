@@ -22,6 +22,7 @@ import { db } from '../db/client.js';
 import { announcement } from '../db/schema.js';
 import { toAnnouncementJson } from './inbox.js';
 import { setDigest, unsubscribeTokenOk } from '../services/digest.js';
+import { sendHello, subscribe, unsubscribe, vapidKeys } from '../services/push.js';
 
 /** Indexer reads per address per minute: a person answering makes a handful. */
 const INDEXER_READS_PER_MINUTE = 240;
@@ -55,7 +56,22 @@ async function digestOff(c: Context<AppEnv>) {
 const page = (title: string, text: string) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="margin:0;padding:64px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#171717;background:#fafafa"><main style="max-width:420px;margin:0 auto"><p style="font-weight:600">Mitome</p><h1 style="font-size:22px;font-weight:600">${title}</h1><p style="color:#555;line-height:1.5">${text}</p><p><a href="${env.APP_ORIGINS[0]}/settings#email" style="color:#171717">Open Settings</a></p></main></body></html>`;
 
+const pushBody = z.object({ endpoint: z.string().url().max(2_000), keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }) });
+
 export const publicRoutes = new Hono<AppEnv>()
+  // Reminders by browser push, turned on from a receipt (see services/push.ts).
+  .get('/public/push/key', async (c) => c.json({ publicKey: (await vapidKeys()).publicKey }))
+  .post('/public/receipts/:id/push', zValidator('json', pushBody), async (c) => {
+    if (!allow(`push:${clientIp(c)}`, 30, 60 * 60_000)) fail(429, 'Too many tries. Wait a moment.');
+    const sub = c.req.valid('json');
+    await subscribe(c.req.param('id'), sub);
+    void sendHello(c.req.param('id'), sub.endpoint).catch(() => undefined);
+    return c.json({ on: true });
+  })
+  .post('/public/receipts/:id/push/off', zValidator('json', z.object({ endpoint: z.string().max(2_000) })), async (c) => {
+    await unsubscribe(c.req.param('id'), c.req.valid('json').endpoint);
+    return c.json({ on: false });
+  })
   .get('/public/digest/off', digestOff)
   .post('/public/digest/off', digestOff)
   .get('/public/forms/:slug', async (c) => {

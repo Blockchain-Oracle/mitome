@@ -23,6 +23,7 @@ import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 import { MoveToPhone, TicketPass } from '@/features/tickets/ticket-pass';
 import { takeMovedTicket } from '@/features/tickets/ticket-code';
 import { AddToCalendar } from '@/features/tickets/add-to-calendar';
+import { RemindMe } from '@/features/tickets/remind-me';
 import { eventWhen, mapsUrl } from '@/features/tickets/event';
 import { ContactOrganiser } from '@/features/tickets/contact';
 
@@ -305,6 +306,7 @@ function DrawResult({ receipt, mine, onClaimed }: { receipt: Receipt; mine: Sent
           size="sm"
           entry={{ title: `${receipt.form.title}: winners drawn`, event: { startsAt: d.drawAt, endsAt: d.drawAt + 900, timeZone: receipt.form.event?.timeZone }, url: `${window.location.origin}/r/${receipt.id}`, note: 'See if you won:' }}
         />
+        <RemindMe receiptId={receipt.id} size="sm" label="Tell me when it’s drawn" />
         {entries}
       </section>
     );
@@ -401,7 +403,10 @@ function EventCard({ receipt, event }: { receipt: Receipt; event: NonNullable<Re
           </p>
         )}
       </div>
-      <AddToCalendar size="sm" entry={{ title: receipt.form.title, event, url: `${window.location.origin}/r/${receipt.id}`, note: 'Your receipt:' }} />
+      <div className="flex flex-wrap items-center gap-2">
+        <AddToCalendar size="sm" entry={{ title: receipt.form.title, event, url: `${window.location.origin}/r/${receipt.id}`, note: 'Your receipt:' }} />
+        {event.startsAt * 1000 > Date.now() && <RemindMe receiptId={receipt.id} size="sm" />}
+      </div>
     </section>
   );
 }

@@ -19,6 +19,7 @@ import { networkOf } from '@/lib/networks';
 import { moveQrSvg, useTicketQr } from './ticket-code';
 import { eventWhen, mapsUrl } from './event';
 import { AddToCalendar } from './add-to-calendar';
+import { RemindMe } from './remind-me';
 
 const ADMIT = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** "one", "two" … as a ticket says it ("Admit two"). */
@@ -124,6 +125,7 @@ export function TicketPass({ receipt, mine }: { receipt: Receipt; mine: SentAnsw
       {(event || mine) && (
         <div className="flex flex-wrap justify-center gap-2 border-t bg-muted/30 px-4 py-3">
           {event && <AddToCalendar size="sm" side="top" entry={{ title: receipt.form.title, event, url: receiptUrl, note: 'Your ticket:' }} />}
+          {event && !used && <RemindMe receiptId={receipt.id} size="sm" />}
           {mine && !used && <MoveToPhone mine={mine} />}
         </div>
       )}

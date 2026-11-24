@@ -36,5 +36,6 @@ Mitome is licensed under Apache-2.0. It builds on the work below; each keeps its
 | [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) (Apache-2.0) and [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (MIT) | Apache-2.0, MIT | The MCP server AI agents connect to, and the form preview shown in their chats |
 | Better Auth's MCP, OAuth provider and CIMD plugins | MIT | Signing AI agents in to a workspace |
 | [vite-plugin-singlefile](https://github.com/richardtallent/vite-plugin-singlefile) | MIT | Building the in-chat preview as one file |
+| [web-push](https://github.com/web-push-libs/web-push) 3.6.7, unmodified | MPL-2.0 | Sending reminders to browsers that turned them on (Web Push, VAPID) |
 
 Brand names and logos belong to their owners and are used only to name the services Mitome works with.

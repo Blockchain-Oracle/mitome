@@ -21,6 +21,7 @@ import { networkOf } from '@/lib/networks';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 import { eventWhen, mapsUrl } from '@/features/tickets/event';
 import { AddToCalendar } from '@/features/tickets/add-to-calendar';
+import { RemindMe } from '@/features/tickets/remind-me';
 import { ShareButton } from '@/features/tickets/share-button';
 import { ContactOrganiser } from '@/features/tickets/contact';
 
@@ -646,6 +647,9 @@ function EndingScreen({ r, embedded }: { r: Respondent; embedded: boolean }) {
                 note: r.doc.settings.tickets ? 'Your ticket and receipt:' : 'Your receipt:',
               }}
             />
+              )}
+              {r.receipt && (r.doc.settings.event || r.doc.settings.draw) && (
+                <RemindMe receiptId={r.receipt.id} label={r.doc.settings.event ? 'Remind me' : 'Tell me when it’s drawn'} />
               )}
               <ShareButton url={`${window.location.origin}/f/${r.form.slug}`} title={r.doc.title} text="I just entered. Here’s the link." label="Share this form" />
             </div>

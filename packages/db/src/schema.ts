@@ -106,6 +106,37 @@ export const form = pgTable(
   (t) => [index().on(t.organizationId, t.updatedAt)],
 );
 
+/**
+ * Browser push for one entry, set up from its receipt: reminders before the event (a day, then an hour) and word
+ * when the draw is done. Tied to the receipt, never to a person; the browser's push service knows the device, not
+ * the answer. Each message goes once.
+ */
+export const pushSubscription = pgTable(
+  'push_subscription',
+  {
+    id: text().primaryKey(),
+    submissionId: text()
+      .notNull()
+      .references(() => submission.id, { onDelete: 'cascade' }),
+    /** One per browser; the same browser can have reminders on for several receipts. */
+    endpoint: text().notNull(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    remindedDay: boolean().default(false).notNull(),
+    remindedHour: boolean().default(false).notNull(),
+    toldDraw: boolean().default(false).notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.submissionId, t.endpoint), index().on(t.endpoint)],
+);
+
+/** Keys the server makes for itself once and keeps (the Web Push VAPID pair). */
+export const serverKey = pgTable('server_key', {
+  name: text().primaryKey(),
+  value: jsonb().$type<Record<string, string>>().notNull(),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+});
+
 /** A person's own settings (a row only once they change one; no row means the defaults). */
 export const userSetting = pgTable('user_setting', {
   userId: text()
