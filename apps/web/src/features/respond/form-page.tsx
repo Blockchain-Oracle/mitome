@@ -19,7 +19,8 @@ import { deleteMyAnswer } from './delete';
 import type { PublicForm, ReceiptStatus } from './types';
 import { networkOf } from '@/lib/networks';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
-import { eventWhen } from '@/features/tickets/event';
+import { eventWhen, mapsUrl } from '@/features/tickets/event';
+import { AddToCalendar } from '@/features/tickets/add-to-calendar';
 
 interface Props {
   form: PublicForm;
@@ -249,7 +250,13 @@ function EventLine({ r }: { r: Respondent }) {
       {event.place && (
         <li className="flex items-start gap-2.5">
           <MapPinIcon className="mt-1 size-4 shrink-0 opacity-60" />
-          {event.place}
+          {mapsUrl(event.place) ? (
+            <a href={mapsUrl(event.place)!} target="_blank" rel="noreferrer" className="underline decoration-current/30 underline-offset-4 hover:decoration-current">
+              {event.place}
+            </a>
+          ) : (
+            event.place
+          )}
         </li>
       )}
       {tickets && (
@@ -258,6 +265,9 @@ function EventLine({ r }: { r: Respondent }) {
           {r.doc.settings.draw ? 'Winners get a ticket for the door' : 'You get a ticket for the door'}
         </li>
       )}
+      <li className="pt-1">
+        <AddToCalendar size="sm" entry={{ title: r.doc.title, event, url: `${window.location.origin}/f/${r.form.slug}`, note: 'Get your spot:' }} />
+      </li>
     </ul>
   );
 }
@@ -583,6 +593,17 @@ function EndingScreen({ r, embedded }: { r: Respondent; embedded: boolean }) {
           <SealStamp recorded={status === 'recorded' || r.mode === 'preview'} />
           <h1 className="text-[28px] leading-tight font-title tracking-tight text-balance md:text-[34px]">{ending.title}</h1>
           {ending.description && <p className="text-lg whitespace-pre-line opacity-70">{ending.description}</p>}
+          {r.doc.settings.event && r.mode !== 'preview' && (
+            <AddToCalendar
+              entry={{
+                title: r.doc.title,
+                event: r.doc.settings.event,
+                // The receipt is where the ticket and the result of a draw live.
+                url: r.receipt ? `${window.location.origin}/r/${r.receipt.id}` : `${window.location.origin}/f/${r.form.slug}`,
+                note: r.doc.settings.tickets ? 'Your ticket and receipt:' : 'Your receipt:',
+              }}
+            />
+          )}
         </div>
       ) : (
         <div className="space-y-2">

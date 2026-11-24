@@ -4,7 +4,7 @@
 // line with notches, the code below). Its QR re-signs every 20 seconds in this
 // browser; once used at the door it shows the time it was checked in.
 import { useEffect, useState } from 'react';
-import { CalendarPlusIcon, MapPinIcon, SmartphoneIcon } from 'lucide-react';
+import { MapPinIcon, SmartphoneIcon } from 'lucide-react';
 import { entryLabel } from '@mitome/contract/draw';
 import { TICKET_REFRESH_SECONDS } from '@mitome/crypto';
 import { Button } from '@mitome/ui/components/button';
@@ -17,7 +17,8 @@ import type { SentAnswer } from '@/features/respond/local-store';
 import type { Receipt } from '@/features/respond/types';
 import { networkOf } from '@/lib/networks';
 import { moveQrSvg, useTicketQr } from './ticket-code';
-import { downloadCalendar, eventWhen } from './event';
+import { eventWhen, mapsUrl } from './event';
+import { AddToCalendar } from './add-to-calendar';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
@@ -48,7 +49,13 @@ export function TicketPass({ receipt, mine }: { receipt: Receipt; mine: SentAnsw
             {event.place && (
               <p className="flex items-start gap-1.5 text-muted-foreground">
                 <MapPinIcon className="mt-0.5 size-3.5 shrink-0" />
-                {event.place}
+                {mapsUrl(event.place) ? (
+                  <a href={mapsUrl(event.place)!} target="_blank" rel="noreferrer" className="underline decoration-current/30 underline-offset-4 hover:text-foreground">
+                    {event.place}
+                  </a>
+                ) : (
+                  event.place
+                )}
               </p>
             )}
           </div>
@@ -109,11 +116,7 @@ export function TicketPass({ receipt, mine }: { receipt: Receipt; mine: SentAnsw
 
       {(event || mine) && (
         <div className="flex flex-wrap justify-center gap-2 border-t bg-muted/30 px-4 py-3">
-          {event && (
-            <Button variant="ghost" size="sm" onClick={() => downloadCalendar(receipt.form.title, event, receiptUrl)}>
-              <CalendarPlusIcon /> Add to calendar
-            </Button>
-          )}
+          {event && <AddToCalendar size="sm" side="top" entry={{ title: receipt.form.title, event, url: receiptUrl, note: 'Your ticket:' }} />}
           {mine && !used && <MoveToPhone mine={mine} />}
         </div>
       )}

@@ -8,6 +8,7 @@ import { Spinner } from '@mitome/ui/components/spinner';
 import { toast } from '@mitome/ui/components/sonner';
 import { API_URL, api } from '@/lib/api';
 import { timeAgo } from '@/lib/time';
+import { appMark } from '@/features/oauth/oauth';
 
 type ConnectedApp = { id: string; name: string; host: string | null; icon: string | null; scopes: string[]; connectedAt: string };
 const appsQuery = { queryKey: ['connected-apps'] as const, queryFn: () => api<{ apps: ConnectedApp[] }>('/api/connected-apps').then((r) => r.apps) };
@@ -58,9 +59,9 @@ export function ConnectedAppsSection() {
           {apps.data.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
               <span className="flex min-w-0 items-center gap-3">
-                {a.icon ? <img src={a.icon} alt="" className="size-8 shrink-0 rounded-lg border object-contain" /> : <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted"><BotIcon className="size-4" /></span>}
+                <AppIcon app={a} />
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{a.name}</span>
+                  <span className="block font-medium leading-snug break-words">{a.name}</span>
                   <span className="block text-xs text-muted-foreground">Connected {timeAgo(a.connectedAt)}</span>
                 </span>
               </span>
@@ -74,5 +75,22 @@ export function ConnectedAppsSection() {
         <p className="text-sm text-muted-foreground">No apps connected yet.</p>
       )}
     </div>
+  );
+}
+
+/** The app's own logo, a known agent's mark, or a robot. */
+function AppIcon({ app }: { app: ConnectedApp }) {
+  if (app.icon) return <img src={app.icon} alt="" className="size-8 shrink-0 rounded-lg border object-contain" />;
+  const mark = appMark(app.name, app.host);
+  return (
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background" style={mark ? { color: `#${mark.hex}` } : undefined}>
+      {mark ? (
+        <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden>
+          <path d={mark.path} />
+        </svg>
+      ) : (
+        <BotIcon className="size-4" />
+      )}
+    </span>
   );
 }

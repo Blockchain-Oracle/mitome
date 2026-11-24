@@ -2,6 +2,7 @@
 // The OAuth request an AI agent started (Claude, ChatGPT, Cursor…), as Better
 // Auth hands it to Mitome's sign-in and consent pages: the authorization
 // parameters plus a signature over them.
+import { siClaude, siCursor, siGithubcopilot, siGooglegemini, siWindsurf } from 'simple-icons';
 import { API_URL } from '@/lib/api';
 
 /** Parameters Better Auth adds to sign the request; everything else is the agent's own authorization request. */
@@ -35,3 +36,14 @@ export const SCOPE_WORDS: Record<string, string> = {
   'forms:publish': 'Publish forms on Midnight (Mitome pays the fees)',
   offline_access: 'Stay connected until you disconnect it',
 };
+
+/** Known agents' marks, so the consent screen shows who is asking instead of a letter. */
+export function appMark(name: string, host: string | null): { path: string; hex: string } | null {
+  const text = `${name} ${host ?? ''}`.toLowerCase();
+  if (text.includes('claude')) return siClaude;
+  if (text.includes('cursor')) return siCursor;
+  if (text.includes('windsurf')) return siWindsurf;
+  if (text.includes('copilot') || text.includes('vscode') || text.includes('visual studio')) return siGithubcopilot;
+  if (text.includes('gemini')) return siGooglegemini;
+  return null;
+}

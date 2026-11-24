@@ -7,7 +7,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftIcon, CheckIcon, CircleDashedIcon, ExternalLinkIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, CalendarDaysIcon, CheckIcon, CircleDashedIcon, ExternalLinkIcon, XIcon } from 'lucide-react';
 import { entryLabel } from '@mitome/contract/draw';
 import { PublicAnnouncements } from '@/features/inbox/public-announcements';
 import { Seal } from '@mitome/ui/components/seal';
@@ -20,6 +20,8 @@ import { answerForForm, type SentAnswer } from '@/features/respond/local-store';
 import type { PublicForm, PublicDraw } from '@/features/respond/types';
 import { checkDraw, type CheckState, type DrawCheck } from './check-draw';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
+import { AddToCalendar } from '@/features/tickets/add-to-calendar';
+import { eventWhen } from '@/features/tickets/event';
 
 const when = (unix: number) => new Date(unix * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -77,6 +79,18 @@ export function EntriesPage({ form }: { form: PublicForm }) {
             </h1>
             <p className="text-lg text-muted-foreground text-pretty">{headline(draw, form)}</p>
           </div>
+          {form.document.settings.event && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <span className="flex items-center gap-1.5">
+                <CalendarDaysIcon className="size-4 text-muted-foreground" />
+                {eventWhen(form.document.settings.event)}
+              </span>
+              <AddToCalendar
+                size="sm"
+                entry={{ title: form.document.title, event: form.document.settings.event, url: `${window.location.origin}/f/${form.slug}`, note: 'Details and entries:' }}
+              />
+            </div>
+          )}
         </header>
 
         {myStatus !== 'none' && <YourEntry status={myStatus} label={entryLabel(BigInt(mine!.nullifier))} receiptId={mine!.receiptId} />}

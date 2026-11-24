@@ -8,7 +8,7 @@ import { Spinner } from '@mitome/ui/components/spinner';
 import { AuthLayout } from '@/components/auth-layout';
 import { meQuery } from '@/features/account/queries';
 import { authClient } from '@/lib/auth-client';
-import { oauthParam, redirectHost, SCOPE_WORDS } from '@/features/oauth/oauth';
+import { appMark, oauthParam, redirectHost, SCOPE_WORDS } from '@/features/oauth/oauth';
 
 // Better Auth's `consentPage`: the person decides what an AI agent may do in
 // their workspace. The agent only ever gets what's listed; answers stay sealed
@@ -39,10 +39,13 @@ function Consent() {
     retry: false,
   });
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null);
+  const [done, setDone] = useState<{ accepted: boolean; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const host = redirectHost();
+  const backTo = destinationWords(host);
   const scopes = (oauthParam('scope') ?? '').split(' ').filter((s) => SCOPE_WORDS[s]);
   const name = client.data?.client_name || host || 'This app';
+  const mark = appMark(name, host);
 
   const decide = async (accept: boolean) => {
     setBusy(accept ? 'allow' : 'deny');
@@ -53,17 +56,53 @@ function Consent() {
       setBusy(null);
       return;
     }
+    // Desktop apps (claude://…) and command-line tools (http://127.0.0.1…) take the code without this tab
+    // going anywhere, so say it's done rather than spinning on.
+    setDone({ accepted: accept, url: data.url });
+    setBusy(null);
     window.location.href = data.url;
   };
 
-  return (
-    <AuthLayout footer={host ? `After you choose, you go back to ${host}.` : undefined}>
-      <div className="mb-6 flex items-center gap-3">
-        {client.data?.logo_uri ? (
-          <img src={client.data.logo_uri} alt="" className="size-10 rounded-xl border object-contain" />
-        ) : (
-          <span className="flex size-10 items-center justify-center rounded-xl border bg-muted text-sm font-medium">{name.charAt(0).toUpperCase()}</span>
+  const appIcon = client.data?.logo_uri ? (
+    <img src={client.data.logo_uri} alt="" className="size-10 rounded-xl border object-contain" />
+  ) : mark ? (
+    <span className="flex size-10 items-center justify-center rounded-xl border bg-background" style={{ color: `#${mark.hex}` }}>
+      <svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden>
+        <path d={mark.path} />
+      </svg>
+    </span>
+  ) : (
+    <span className="flex size-10 items-center justify-center rounded-xl border bg-muted text-sm font-medium">{name.charAt(0).toUpperCase()}</span>
+  );
+
+  if (done)
+    return (
+      <AuthLayout footer="You can close this tab.">
+        <div className="mb-6 flex items-center gap-3">
+          {appIcon}
+          <span className="text-subtle-foreground">→</span>
+          <span className="flex size-10 items-center justify-center rounded-xl border bg-background">
+            <img src="/favicon.svg" alt="Mitome" className="size-6" />
+          </span>
+        </div>
+        <h1 className="text-[22px] leading-snug font-title tracking-tight text-balance">{done.accepted ? `${name} is connected` : `${name} wasn’t connected`}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {done.accepted
+            ? `Go back to ${backTo ?? 'the app'} and carry on. You can disconnect it any time in Settings, under AI agents.`
+            : `Nothing was shared. Go back to ${backTo ?? 'the app'}.`}
+        </p>
+        {backTo && (
+          <Button asChild variant="outline" size="lg" className="mt-6 w-full">
+            <a href={done.url}>Open {backTo}</a>
+          </Button>
         )}
+      </AuthLayout>
+    );
+
+  return (
+    <AuthLayout footer={backTo ? `After you choose, you go back to ${backTo}.` : undefined}>
+      <div className="mb-6 flex items-center gap-3">
+        {appIcon}
         <span className="text-subtle-foreground">→</span>
         <span className="flex size-10 items-center justify-center rounded-xl border bg-background">
           <img src="/favicon.svg" alt="Mitome" className="size-6" />
@@ -72,7 +111,7 @@ function Consent() {
       <h1 className="text-[22px] leading-snug font-title tracking-tight text-balance">
         {client.isPending ? 'An app' : name} wants to work in <span className="text-muted-foreground">{me.workspace?.name ?? 'your workspace'}</span>
       </h1>
-      {host && <p className="mt-1.5 text-sm text-muted-foreground">It will be connected through {host}.</p>}
+      {host && <p className="mt-1.5 text-sm text-muted-foreground">It will be connected through {host === 'claude://claude.ai' ? 'the Claude app' : host}.</p>}
 
       <ul className="mt-6 space-y-2.5 text-sm">
         {scopes.map((s) => (
@@ -104,4 +143,13 @@ function Consent() {
       </div>
     </AuthLayout>
   );
+}
+
+/** Where the code goes back to, in words: "the Claude app", "claude.ai", "an app on this computer". */
+function destinationWords(host: string | null): string | null {
+  if (!host) return null;
+  if (host.startsWith('claude://')) return 'the Claude app';
+  if (/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return 'the app on this computer';
+  if (host.includes('://')) return 'the app';
+  return host;
 }

@@ -4,6 +4,7 @@ import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
 import { FormMissing, FormPending, publicFormQuery } from '@/features/respond/queries';
 import { eventWhen } from '@/features/tickets/event';
+import { AddToCalendar } from '@/features/tickets/add-to-calendar';
 
 // Where a phone's own camera lands when it reads a ticket's QR: says what it is.
 // The code itself stays in the fragment; only Mitome's check-in page uses it.
@@ -32,6 +33,7 @@ function TicketInfo() {
           <h1 className="text-[22px] leading-snug font-title tracking-tight text-balance">{form.document.title}</h1>
           {event && <p className="text-sm text-muted-foreground">{eventWhen(event)}</p>}
         </div>
+        {event && <AddToCalendar size="sm" entry={{ title: form.document.title, event, url: `${window.location.origin}/f/${form.slug}`, note: 'Details:' }} />}
         <p className="flex gap-3 rounded-xl bg-muted/50 p-4 text-left text-sm text-muted-foreground">
           <ScanLineIcon className="mt-0.5 size-4 shrink-0 text-foreground" />
           The team scans this code at the door in Mitome. It’s checked against the entry on Midnight and works once.
