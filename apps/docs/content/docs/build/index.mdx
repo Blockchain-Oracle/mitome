@@ -4,7 +4,7 @@ description: "The parts of Mitome, what runs where, and what each one can and ca
 icon: Network
 ---
 
-<Diagram name="system" alt="Mitome's system: the ZKPassport app on the person's phone sends a proof to their browser; the person's browser gets a pass from Mitome's checker and sends the sealed answer to Mitome's API; the owner's browser gets forms and sealed answers from the API; the API adds the DUST fee and submits to the form contract on Midnight; both browsers read Midnight's indexer directly" caption="Answers are sealed and proven in the person's browser; the owner's browser opens them and checks them against Midnight." />
+<Diagram name="system" alt="Mitome's system: the ZKPassport app on the person's phone sends a proof to their browser; the person's browser gets a pass from Mitome's checker and sends the sealed answer to Mitome's API; the owner's browser gets forms and sealed answers from the API; the API adds the DUST fee and submits to the form contract on Midnight; AI agents reach the API over MCP with OAuth; the door's phone checks tickets with the API; the API sends browser reminders and the team's daily email; the browsers and the door read Midnight's indexer" caption="Answers are sealed and proven in the person's browser; the owner's browser opens them and checks them against Midnight." />
 
 ## The parts
 
@@ -12,7 +12,8 @@ icon: Network
 |---|---|---|---|
 | **Web app** (`apps/web`, Vite + React) | Browsers | The owner app, the form people answer, embeds, receipts | — |
 | **Answer worker** | The person's browser | Holds their secret, builds and proves the Midnight call, seals it | — |
-| **API** (`apps/api`, Hono on Node) | Mitome's server | Accounts, forms, publishing, paying fees, storing sealed answers and files, relaying owner actions, webhooks | Read an answer, sign an owner action, change a proven call |
+| **API** (`apps/api`, Hono on Node) | Mitome's server | Accounts, forms, publishing, paying fees, storing sealed answers, claims and files, relaying owner actions, draws, tickets and check-in, updates, reminders, the daily email, link previews, webhooks, the Preprod read-only window | Read an answer or a claim, sign an owner action, change a proven call |
+| **MCP server** (`apps/api/src/mcp`) | Mitome's server, at `/mcp` | Lets AI agents build, check and publish forms after OAuth consent | Read answers or claims |
 | **Checker** (`apps/verify`, Hono on Node) | Mitome's server | Checks passports, emails, accounts and wallets; signs passes | See answers |
 | **Form contract** (`packages/contract`) | Midnight | Accepts an answer with a valid proof, once per person; enforces open, paused, closed | — |
 | **Postgres** | Mitome's server | Forms, sealed answers, hashed lists, sessions | — |
@@ -20,10 +21,11 @@ icon: Network
 
 ## What talks to what
 
-- The **person's browser** fetches the published form from the API (never with cookies), talks to the checker for checks, reads the team's keys from **Midnight's indexer directly** (and checks there that it hasn't answered), sends the sealed answer to the API, and follows its receipt through the API.
-- The **owner's browser** talks to the API, opens answers with its own key, and reads receipts straight from the indexer for the integrity check.
+- The **person's browser** fetches the published form from the API (never with cookies), talks to the checker for checks, reads the team's keys from **Midnight's indexer** (directly on Preview, through Mitome's read-only window on Preprod) and checks there that it hasn't answered, sends the sealed answer to the API, and follows its receipt through the API.
+- The **owner's browser** talks to the API, opens answers with its own key, and reads receipts from the indexer (the same way) for the integrity check.
+- The **door's phone** reads each entry's key from the indexer when check-in opens and checks tickets against it; Mitome's server checks newer entries and records each ticket's use once.
 - The **API** holds the sponsor wallet: it deploys contracts, pays answers' fees and submits owner actions to a Midnight node.
-- The **checker** verifies ZKPassport proofs locally, talks to GitHub, Discord and X for sign-in, and to public Ethereum and Base nodes for balances. Both servers send email through Resend.
+- The **checker** verifies ZKPassport proofs itself (reading ZKPassport's certificate registry from Ethereum), talks to GitHub, Discord and X for sign-in, and to public Ethereum and Base nodes for balances. Both servers send email through Resend.
 
 ## The repo
 

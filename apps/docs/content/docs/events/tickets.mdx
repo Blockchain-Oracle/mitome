@@ -5,7 +5,7 @@ icon: QrCode
 ---
 
 <Phones>
-  <Phone src="/shots/phone/ticket.webp" alt="A ticket on a phone: Ticket, Admit two, the supper club's title, date and place, Entry and Checked against Local, a QR code with a Live code bar, and Add to calendar and Open on your phone" caption="Ada's ticket: admit two, because the form allows a guest." />
+  <Phone src="/shots/phone/ticket.webp" alt="A ticket on a phone: Ticket, Admit two, the supper club's title, date and place, Entry and Checked against Local, a QR code with a Live code bar, and Add to calendar and Open on your phone" caption="A ticket: admit two, because the form allows a guest." />
 </Phones>
 
 Turn on **Settings → Event and tickets → Give each spot a ticket** and publish. Who gets one:
@@ -18,7 +18,7 @@ Turn on **Settings → Event and tickets → Give each spot a ticket** and publi
 
 ## Why a copy doesn't work
 
-The ticket is on the person's receipt. Its QR code is made fresh in their browser every **20 seconds**, signed with the one-time key their browser made when they entered, the same key Midnight recorded for their entry. The door accepts a code up to 3 minutes old and checks the signature against that key on Midnight.
+The ticket is on the person's receipt. Its QR code is made fresh in their browser every **20 seconds**, signed with the one-time key their browser made when they entered, the same key Midnight recorded for their entry. The door accepts a code up to 3 minutes old and checks the signature against that key, read from Midnight (an entry newer than the door's copy is checked by Mitome's server).
 
 | Someone tries | The door says |
 |---|---|

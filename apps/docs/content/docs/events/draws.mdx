@@ -19,12 +19,12 @@ When more people want a spot than you have, a draw is fairer than first come: it
 <Step>
 ### Set a closing time
 
-**Settings → When it's open → Closes**. A draw needs one: "Set a closing time above. The draw happens right after it."
+**Settings → When it's open → Closes**. A draw needs one; it happens right after the form closes.
 </Step>
 <Step>
 ### Publish
 
-The number of winners and the closing time are part of the form's contract. After people have entered they can't change: that would let you redraw.
+The closing time is sealed in the form's contract, and Mitome won't change the number of winners once anyone has entered; the sealed result commits to it. Either change would let you redraw.
 </Step>
 </Steps>
 
@@ -36,7 +36,7 @@ The number of winners and the closing time are part of the form's contract. Afte
 | The dice roll | The first Midnight block made at least a minute after closing. Nobody knows its hash in advance, Mitome included. |
 | Ticket numbers | Each entry's number is a SHA-256 hash of that block and the entry. The lowest numbers win. |
 | Drawn | Mitome's server notices the block (it looks every 20 seconds) and works out the winners. |
-| Sealed | The workspace owner's browser signs the result's fingerprint and records it in the contract (`recordDraw`). After that it can't be redone. |
+| Sealed | A team member's browser signs the result's fingerprint with the workspace key (the owner key in the contract) and records it in the contract (`recordDraw`). After that it can't be redone. |
 
 The result is sealed the first time someone on your team opens the form's **Results** after the draw, or with **Seal on Midnight**. Until then the public page says it's waiting for the organiser to seal it.
 
@@ -45,10 +45,10 @@ The result is sealed the first time someone on your team opens the form's **Resu
 <Phones>
   <Phone src="/shots/phone/draw-won.webp" alt="A receipt on a phone after the draw: You won, the entry that was drawn, and the claim form below" caption="A winner's receipt." />
   <Phone src="/shots/phone/draw-lost.webp" alt="A receipt on a phone after the draw: Not this time, Your entry was in the draw and the dice picked others" caption="Everyone else's." />
-  <Phone src="/shots/phone/entries-draw.webp" alt="The public entries page on a phone: the form title, the number of people who entered, the draw timeline and the winners" caption="The public entries page." />
+  <Phone src="/shots/phone/entries-draw.webp" alt="The public entries page on a phone: the form title, the number of people who entered, the draw timeline and the start of the Winners list" caption="The public entries page." />
 </Phones>
 
-Each receipt shows **You're in the draw** (with **Add to calendar** for the draw time and **Tell me when it's drawn**), then **You won** or **Not this time**. Winners with tickets get theirs on the same receipt.
+Each receipt shows **You're in the draw** (with **Add to calendar** for the draw time and **Tell me when it's drawn**, sent once your team has sealed the draw), then **You won** or **Not this time**. Winners with tickets get theirs on the same receipt.
 
 ## Anyone can check it
 
@@ -59,7 +59,7 @@ Every published form has a public entries page at `/f/<link>/entries`, no accoun
 | Check | What your browser confirms |
 |---|---|
 | The dice roll | The block used is the first one a minute after closing. |
-| The entries | The entries drawn from are exactly the receipts in the form's contract. |
+| The entries | The number of entries matches the receipts in the form's contract, and the rerun uses those receipts. |
 | The winners | Rerunning the rule on that block gives the same winners. |
 | The seal | The fingerprint sealed on Midnight matches this result. |
 

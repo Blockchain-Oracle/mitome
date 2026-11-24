@@ -21,10 +21,10 @@ When two people send the last answer at the same moment, Mitome's server takes t
 | Where the count lives | What it means |
 |---|---|
 | Mitome's server | It decides who got a spot, in the order answers arrived. |
-| Midnight | Every entry that got a spot has a receipt in the form's contract, so the count is public and can't be padded later. |
+| Midnight | Every entry that got a spot has a receipt in the form's contract, so the count is public, and no entry can be removed or changed without it showing. |
 
 <Callout title="Who enforces the limit">
-Mitome's server enforces the limit, not the contract: checking it on chain would make proofs made a few seconds earlier go stale for everyone else. What Midnight guarantees is that every counted entry is real and recorded once.
+Mitome's server enforces the limit, not the contract: checking it on chain would make proofs made a few seconds earlier go stale for everyone else. What Midnight guarantees is that every counted entry has its own receipt, recorded once.
 </Callout>
 
 You can change the number of spots after publishing; it doesn't need a new contract.

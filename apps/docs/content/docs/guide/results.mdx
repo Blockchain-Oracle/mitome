@@ -4,7 +4,7 @@ description: "Answers are opened in your browser with your key, and every one is
 icon: ChartColumn
 ---
 
-<Shot src="/shots/wide/results-summary.webp" url="/forms/frm_e3w3…" alt="The Results tab: Responses, Recorded on Midnight and Typical time to answer at the top, the badge 'All 63 verified on Midnight', and per-question charts including a 0 to 10 scale with its Net Promoter Score" />
+<Shot src="/shots/wide/results-summary.webp" url="/forms/frm_e3w3…" alt="The Results tab: Responses, Recorded on Midnight and Typical time to answer at the top, the badge 'All 64 verified on Midnight', and per-question charts including a 0 to 10 scale with its Net Promoter Score" />
 
 Results load in your browser: Mitome sends the sealed answers, and your key opens them on your device, in a background worker so the page stays quick. Mitome's servers never see them open.
 
@@ -21,7 +21,7 @@ At the top: **Responses**, **Recorded on Midnight** (the count read from the con
 
 ## Responses
 
-<Shot src="/shots/wide/results-responses.webp" url="/forms/frm_e3w3…" alt="The Responses table: a star column, Sent time with a blue verified dot, one column per question, a sortable Sent header, a Search answers box, 63 responses and a Columns button" />
+<Shot src="/shots/wide/results-responses.webp" url="/forms/frm_e3w3…" alt="The Responses table: a star column, Sent time with a blue verified dot, one column per question, a sortable Sent header, a Search answers box, 64 responses and a Columns button" />
 
 A table of every answer: search, sort any column, choose **Columns**, star the good ones and archive the rest ("Show N archived"). Long tables stay smooth; only the rows on screen are drawn.
 
@@ -46,6 +46,10 @@ Mitome stores your answers, but you don't have to trust it with them. Your brows
 The badge reads **All N verified on Midnight** only when every stored answer checks out and every receipt has its answer; otherwise **N answers need attention**, and the rows are marked. Its popover, **How this is checked**, shows the counts.
 
 So Mitome can't change a stored answer or drop one without it showing. What it proves is that each answer is exactly what was sent, not who sent it: like anyone with the link, someone could send new answers to a form without checks. [Checks](/guide/checks) are what limit who can answer.
+
+## Updates, draws and guests
+
+**Updates to everyone who answered** ("entered" on forms with spots) posts a short update, signed with the key in the form's contract, to every receipt: [Updates](/events/announcements). A fair-draw form adds the **Draw** panel: [Fair draws](/events/draws). Forms with tickets, a draw, an event or a limit add a **Guests** view with names, who won, claimed and checked in: [Check-in](/events/check-in).
 
 ## Answers your key can't open
 

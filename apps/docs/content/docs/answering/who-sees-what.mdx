@@ -17,7 +17,7 @@ Privacy claims are only useful if they're exact. Here is what each party can see
 
 - Passport data: name, date of birth, nationality, document number, photo. They stay on the person's phone; only a zero-knowledge proof leaves it.
 - Answers in readable form, anywhere but the person's browser and the team's browsers.
-- The person's secret for each form (their nullifier and subject key come from it). It never leaves their browser, and each form gets a different one, so the same person's answers to two forms can't be linked.
+- The person's secret for each form (their subject key comes from it, and on forms without checks their nullifier too). It never leaves their browser, and each form gets a different one, so the same person's answers to two forms can't be linked.
 - Your lists, beyond salted hashes.
 - Account handles, wallet addresses and OAuth tokens, after the check.
 
@@ -30,6 +30,8 @@ These are real, and we'd rather you hear them here:
 - **Mitome runs the checker and pays the fees, so it sees timing.** The time a check passed and the time and network address an answer arrived from could link a verified identity to a receipt. It can't link it to what they wrote.
 - **The form's team reads every answer.** That's the point of a form. The team learns that each answer passed the checks, not who gave it, unless the form's own questions ask.
 - **Without checks, "one answer" means one per browser.** Someone who clears their browser can answer again; rate limits are the defence.
+- **Reminders can link entries from one browser.** Turning on **Remind me** stores that browser's push address with the receipt, so if one browser turns them on for several entries, Mitome could tell those receipts came from the same browser. It still can't read them.
+- **Mitome keeps check-ins and claims.** Which entry came in, when, and which teammate or door link let it in; a winner's claim is stored sealed to your team.
 - **The response limit is enforced by Mitome, not on chain.** Putting a count check on chain would make proofs go stale while people answer.
 
 The team-feedback template says it carefully for this reason: "The team reads your answer, never your email address."

@@ -362,6 +362,16 @@ def answer_feedback(page: Page, kind: str, name: str):
     page.wait_for_timeout(900)
 
 
+def wait_recorded(page: Page, receipt_href: str, tries=120):
+    """Until Midnight has the answer, as the server says (the page footer also says "recorded on Midnight")."""
+    rid = receipt_href.rsplit("/", 1)[-1]
+    for _ in range(tries):
+        if page.evaluate("(u) => fetch(u).then(r => r.json()).then(j => j.receipt.status)", f"{API}/api/public/receipts/{rid}") == "recorded":
+            return
+        page.wait_for_timeout(1500)
+    sys.exit(f"{rid} was never recorded")
+
+
 def respond(browser):
     slug = os.environ.get("FEEDBACK_SLUG", "2kdhncnx")
     for kind, device in (("phone", PHONE), ("wide", DESKTOP)):
@@ -378,9 +388,10 @@ def respond(browser):
             page.get_by_role("button", name="Submit").first.click()
         expect(thanks).to_be_visible(timeout=60_000)
         snap(page, "respond-sent", kind, wait=500)
-        expect(page.get_by_text("Recorded on Midnight", exact=True).first).to_be_visible(timeout=90_000)
-        snap(page, "respond-recorded", kind)
         receipt = page.get_by_role("link", name="View receipt").get_attribute("href")
+        wait_recorded(page, receipt)
+        page.wait_for_timeout(2500)
+        snap(page, "respond-recorded", kind)
         page.goto(f"{APP}{receipt}")
         expect(page.get_by_text("Proof details")).to_be_visible(timeout=60_000)
         snap(page, "receipt", kind, wait=1200)
@@ -407,7 +418,8 @@ def email(browser):
     page.keyboard.press("Enter")
     page.wait_for_timeout(1000)
     snap(page, "respond-email-check", "phone")
-    email = "lin@northwind.example"
+    # A new address each run: a work email answers once, so a second run would see "already answered".
+    email = f"lin.{int(time.time()) % 100000}@northwind.example"
     page.get_by_role("textbox").first.fill(email)
     started = time.time() - 1
     page.get_by_role("button", name="Send me a code").click()
@@ -422,10 +434,10 @@ def email(browser):
     page.wait_for_timeout(800)
     if submit.is_visible() and submit.is_enabled():
         submit.click()
-    sealing = page.get_by_text("Sealing your answer")
-    if sealing.is_visible() or page.wait_for_timeout(1500) or sealing.is_visible():
-        snap(page, "respond-sealing", "phone", wait=1500)
-    expect(page.get_by_text("Recorded on Midnight", exact=True).first).to_be_visible(timeout=120_000)
+    link = page.get_by_role("link", name="View receipt")
+    expect(link).to_be_visible(timeout=120_000)
+    wait_recorded(page, link.get_attribute("href"))
+    page.wait_for_timeout(2500)
     snap(page, "respond-checked-recorded", "phone")
     ctx.close()
 

@@ -4,7 +4,7 @@ description: "Mitome posts every recorded answer to your server, still sealed an
 icon: Webhook
 ---
 
-<Shot src="/shots/wide/settings-webhooks.webp" url="/settings" alt="Settings, Webhooks section: a webhook to a local receiver with its deliveries (Delivered (204), tries), the add form, and Open answers on your server with an Export key button" />
+<Shot src="/shots/wide/settings-webhooks.webp" url="/settings" alt="Settings, Webhooks section: the add form, and a webhook to a local receiver opened with Send a test and its deliveries, each answer.recorded event Delivered (204) with its number of tries" />
 
 ## Add one
 
@@ -19,8 +19,8 @@ Real deliveries are one event, `answer.recorded`, sent once an answer is recorde
 ```http
 POST /your/path
 webhook-id: dlv_…
-webhook-timestamp: 1795223510
-webhook-signature: v1,<base64 HMAC-SHA256(secret, id + "." + timestamp + "." + body)>
+webhook-timestamp: 1795224710
+webhook-signature: v1,<base64 HMAC-SHA256(key, id + "." + timestamp + "." + body)>
 content-type: application/json
 ```
 
@@ -40,6 +40,8 @@ content-type: application/json
   }
 }
 ```
+
+The HMAC `key` is the secret without its `whsec_` prefix, base64-decoded, as in [Standard Webhooks](https://www.standardwebhooks.com). Using the whole `whsec_…` string as the key never matches.
 
 Reply with any 2xx within 10 seconds. Otherwise Mitome tries again after 30 s, 2 min, 10 min, 1 h and 6 h, then marks it failed. `box` is `null` if the person deleted their answer before it was delivered.
 

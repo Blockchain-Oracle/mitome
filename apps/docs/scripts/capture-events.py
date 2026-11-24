@@ -242,8 +242,13 @@ def qr_video(p, name: str, phone: bool) -> tuple[str, str]:
     ctx.close()
     y4m = PEOPLE / f"{name}-qr.y4m"
     import subprocess
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", str(png), "-t", "8", "-r", "15",
-                    "-vf", "scale=360:360,pad=640:480:(ow-iw)/2:(oh-ih)/2:color=0xd9d4cc", "-pix_fmt", "yuv420p", str(y4m)], check=True)
+    # 10 s of an empty frame first: the door reads the entries from Midnight while the camera sees nothing, as it
+    # would in real life, so the first scan is checked on the phone rather than racing that read.
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "color=c=0xd9d4cc:s=640x480:r=15:d=10",
+                    "-loop", "1", "-t", "8", "-r", "15", "-i", str(png),
+                    "-filter_complex", "[1:v]scale=360:360,pad=640:480:(ow-iw)/2:(oh-ih)/2:color=0xd9d4cc,setsar=1,fps=15[q];[0:v]setsar=1,fps=15[b];[b][q]concat=n=2:v=1[v]",
+                    "-map", "[v]", "-pix_fmt", "yuv420p", str(y4m)], check=True)
     return str(y4m), rid
 
 
@@ -254,6 +259,7 @@ def camera(p, browser):
     state = PEOPLE / "owner-state.json"
     page.context.storage_state(path=str(state))
     for who, kind in ((os.environ.get("PHONE_SCAN", "grace"), "phone"), (os.environ.get("DESK_SCAN", "linus"), "wide")):
+        # People not checked in yet, so the first scan lets them in; the phone then scans the same ticket again.
         video, _ = qr_video(p, who, phone=who in ("ada", "tunde"))
         cam = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-video-capture={video}"])
         if kind == "phone":
@@ -264,7 +270,17 @@ def camera(p, browser):
             door_page = cam.new_context(color_scheme="light", permissions=["camera"], storage_state=str(state), **cap.DESKTOP).new_page()
             door_page.goto(f"{APP}/check-in/{supper}")
         expect(door_page.get_by_text("Let them in")).to_be_visible(timeout=60_000)
+        # The docs say the phone checks the ticket against Midnight: never snap the server-only fallback.
+        expect(door_page.get_by_text(re.compile(r"Ticket checked against"))).to_be_visible(timeout=2_000)
         snap(door_page, f"door-scan", kind, wait=1500)
+        if kind == "phone":
+            # The same ticket again, still in front of the camera.
+            door_page.get_by_role("button", name="Next guest").click()
+            expect(door_page.get_by_text("Already checked in")).to_be_visible(timeout=30_000)
+            snap(door_page, "door-phone-already", "phone", wait=1200)
+            door_page.get_by_role("button", name="Next guest").click()
+            door_page.get_by_role("tab", name=re.compile(r"^Tickets")).click()
+            snap(door_page, "door-phone-tickets", "phone", wait=1200)
         cam.close()
 
 
@@ -332,6 +348,17 @@ def draw(p, browser):
     snap(page, "announcement-posted", "wide", wait=1500)
 
 
+def claims(browser):
+    """The claims inbox with a winner's note open."""
+    page = owner_page(browser)
+    page.goto(f"{APP}/claims")
+    first = page.locator('a[href*="claim="]').first
+    expect(first).to_be_visible(timeout=30_000)
+    first.click()
+    expect(page.get_by_role("button", name=re.compile(r"^(Mark as handled|Move back to Open)$"))).to_be_visible(timeout=30_000)
+    snap(page, "claims-inbox", "wide", wait=2500)
+
+
 # --- AI agents ----------------------------------------------------------------------------------------
 
 
@@ -373,6 +400,8 @@ if __name__ == "__main__":
                 door_lists(browser)
             elif part == "draw":
                 draw(p, browser)
+            elif part == "claims":
+                claims(browser)
             elif part == "agents":
                 agents(browser)
         browser.close()

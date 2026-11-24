@@ -20,27 +20,28 @@ ticket = SHA-256(seed ‖ entry)            for each entry (its 32-byte nullifie
 winners = the lowest tickets, up to the number of winners (1 to 10,000)
 ```
 
-The same code (`packages/contract/src/draw.ts`) runs on Mitome's server, on the public entries page and in each person's receipt, so everyone gets the same answer.
+The same code (`packages/contract/src/draw.ts`) runs on Mitome's server and, whenever anyone presses **Check it yourself**, in their browser on the public entries page. Receipts show the result and link there to check it.
 
 ## 3. The result is sealed in the contract
 
 ```text
 fingerprint = key(SHA-256("mitome:draw-result" ‖ block hash ‖ winner count ‖ winners, sorted))
+# winner count: the number set, 4 bytes big-endian; winners: 32-byte nullifiers, sorted by value
 ```
 
-The workspace owner's browser signs the fingerprint with the owner key (the one whose public half is in the contract) and calls the contract's `recordDraw(fingerprint, signature)`. The contract checks:
+A team member's browser signs the fingerprint with the workspace key (the owner key whose public half is in the contract) and calls the contract's `recordDraw(fingerprint, signature)`. The contract checks:
 
 | Check | So that |
 |---|---|
 | The owner key signed it | Only the form's owner can seal a result |
 | The form has a closing time, and it has passed | Nobody seals a draw while people can still enter |
-| `drawn` is still empty | It happens once: a second draw is refused |
+| `drawn` is still empty, and the fingerprint isn't zero | It happens once: a second draw is refused |
 
 After that the contract's `drawn` field holds the fingerprint for good.
 
 ## Rerunning it
 
-On the public entries page, **Check it yourself → Run the check** reads the block, the receipts and the sealed fingerprint from Midnight and reruns the rules in the browser: the right block, the right entries, the same winners, the same fingerprint. See [Fair draws](/events/draws) for what people see.
+On the public entries page, **Check it yourself → Run the check** reads the block, the receipts and the sealed fingerprint from Midnight and reruns the rules in the browser: the right block, the same number of entries as receipts, the same winners from those receipts, the same fingerprint. See [Fair draws](/events/draws) for what people see.
 
 <Callout title="What the seal needs">
 Mitome's server works out the winners as soon as the block exists, but only the owner's key can seal them. That happens when someone on the team opens the form's Results (or presses **Seal on Midnight**). Until then, the entries page says it's waiting for the organiser.

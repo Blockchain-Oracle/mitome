@@ -18,6 +18,12 @@ Called without cookies (`credentials: 'omit'`), and the server never reads a ses
 | `GET /api/public/receipts/:id` | A receipt's status: `sponsoring`, `submitted`, `recorded`, `rebuild` or `rejected` |
 | `PUT /api/public/receipts/:id` | A rebuilt proof, signed by the answer's one-time key |
 | `DELETE /api/public/receipts/:id` | Delete my answer: `{ at, signature }`, signed within 5 minutes |
+| `GET /api/public/forms/:slug/draw` · `…/announcements` | A draw's state and result; the team's signed updates |
+| `POST /api/public/receipts/:id/claim` | A winner's claim, sealed to the team and signed with the entry's key |
+| `GET /api/public/push/key` · `POST /api/public/receipts/:id/push`, `…/push/off` | Reminders: the server's push key, then on or off for one receipt |
+| `GET`/`POST /api/public/digest/off` | The daily email's unsubscribe link |
+| `GET /api/public/door/:token` · `POST …/check-ins` · `PATCH`/`DELETE …/check-ins/:nullifier` | A door link: the event, checking tickets in, adding guests, undoing |
+| `POST /api/public/indexer/:network` | Preprod's indexer, read-only: block reads and Mitome's own form contracts |
 
 Same answer sent twice? The first receipt comes back. A second, different answer with the same nullifier gets `409`. A full or closed form, `410`. Over the rate limit, `429`.
 
@@ -28,17 +34,30 @@ Signed-in session (Better Auth: email link, passkey, or a guest workspace), scop
 | Area | Routes |
 |---|---|
 | Account | `GET /api/me` · `GET`/`PUT /api/vault` · `GET`/`POST /api/workspace/keys` · `PUT /api/workspace/keys/shares` |
-| Forms | `GET`/`POST /api/forms` (`?archived=1`) · `GET`/`PATCH /api/forms/:id` (revision-checked) · `POST …/duplicate` · `POST …/archive`, `…/unarchive` |
+| Forms | `GET`/`POST /api/forms` (`?archived=1`) · `GET`/`PATCH /api/forms/:id` (revision-checked) · `POST …/duplicate` · `POST …/archive`, `…/unarchive` · `POST …/trash`, `…/restore` · `DELETE /api/forms/:id` (from the trash) · `PATCH …/slug` (a custom link) |
 | Versions | `GET /api/forms/:id/versions` · `POST /api/forms/:id/versions/:version/restore` |
 | Publishing | `POST /api/forms/:id/publish` · `GET …/publish/latest` · `GET …/publish/:jobId/events` (server-sent events) |
-| Owner actions | `POST /api/forms/:id/actions` (workspace-signed, relayed to Midnight) · `GET …/actions`, `…/actions/:actionId` |
+| Owner actions | `POST /api/forms/:id/actions` (workspace-signed, relayed to Midnight: pause, close, keys, sealing a draw) · `GET …/actions`, `…/actions/:actionId` |
 | Answers | `GET /api/forms/:id/submissions` (sealed; `?limit=` up to 500 a page, default 50) · `PATCH …/submissions/:sid` (star, archive) · `GET …/files/:fileId` (sealed) |
 | Chain | `GET /api/forms/:id/chain` (the contract's state, read by the server) |
 | Lists | `GET`/`POST /api/lists` · `GET`/`PATCH`/`DELETE /api/lists/:id` · `POST`/`DELETE /api/lists/:id/entries` (hashes only) |
 | Domain | `GET`/`PUT`/`DELETE /api/workspace/domain` · `POST /api/workspace/domain/verify` |
-| Webhooks | `GET`/`POST /api/webhooks` · `PATCH`/`DELETE /api/webhooks/:id` · `GET /api/webhooks/:id/deliveries` |
+| Webhooks | `GET`/`POST /api/webhooks` · `PATCH`/`DELETE /api/webhooks/:id` · `POST …/test` · `GET /api/webhooks/:id/deliveries` |
+| Draws and updates | `GET /api/forms/:id/draw` · `GET`/`POST /api/forms/:id/announcements` · `DELETE …/announcements/:announcementId` |
+| Claims | `GET /api/claims` · `PATCH /api/claims/:id` (handled) |
+| Check-in | `GET /api/forms/:id/door` · `POST …/check-ins` (a ticket code) · `POST`/`PATCH`/`DELETE …/check-ins/:nullifier` (by hand, guests, undo) · `POST …/door-links` · `PATCH`/`DELETE …/door-links/:linkId` |
+| Settings | `GET`/`PATCH /api/me/settings` (the daily email) · `POST /api/me/digest` (send it now) · `GET /api/connected-apps` · `DELETE /api/connected-apps/:id` |
 
-Writes to webhooks and the domain need an owner or admin. JSON bodies are capped at 1 MB.
+Writes to webhooks (Send a test included), the workspace key and the domain need an owner or admin. JSON bodies are capped at 1 MB.
+
+## Other addresses
+
+| Address | Does |
+|---|---|
+| `/mcp` | The MCP server for AI agents, with OAuth bearer tokens. See [AI agents](/agents/connect) |
+| `/.well-known/oauth-protected-resource` · `/.well-known/oauth-authorization-server` | OAuth discovery for MCP clients |
+| `GET /og/f/:slug` | Link previews: the form's title, welcome text, event and cover, for chat apps that don't run JavaScript |
+| `GET /api/status` | Each Midnight network's state: `starting`, `ready`, `unfunded` (the sponsor has no DUST yet) or `error` |
 
 ## The checker
 

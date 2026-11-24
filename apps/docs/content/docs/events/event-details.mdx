@@ -16,7 +16,7 @@ Give a form an event and every screen that matters shows it: the welcome screen,
 |---|---|
 | **Starts** / **Ends** | The end is optional and must be after the start. |
 | Time zone | "Times are in Lagos (GMT+1). People elsewhere also see their own time." Pick another city or offset from the list; changing it keeps the clock time ("19:00"). |
-| **Place** | A venue and address, or "Online". A form with an event can't be published without one. |
+| **Place** | A venue and address, or "Online". The editor won't publish an event without one (agents see it in `check_form`). |
 
 People in another zone see both: "Sat 28 Nov, 19:00 – 23:00 GMT+1 (20:00 your time)".
 
@@ -29,9 +29,9 @@ People in another zone see both: "Sat 28 Nov, 19:00 – 23:00 GMT+1 (20:00 your 
 
 | | What it does |
 |---|---|
-| **Add to calendar** | Google Calendar, Apple Calendar, Outlook, or an .ics file for anything else. The .ics has alarms a day before and an hour before. The entry links back to their receipt, where the ticket lives. |
+| **Add to calendar** | Google Calendar, Apple Calendar, Outlook, or an .ics file for anything else. The .ics has alarms a day before and an hour before. After entering, the entry links back to their receipt, where the ticket lives; before, to the form. |
 | The place | Opens in Google Maps (unless it's "Online"). |
-| **Remind me** | Browser notifications a day before and an hour before, on this device. No email needed. On a draw form only winners are reminded, and they also get "The draw is done". The button only appears in browsers that support it. |
+| **Remind me** | Browser notifications a day before and an hour before, on this device. No email needed. On a draw form, everyone with reminders on hears "The draw for … is done" once your team has sealed the result on Midnight; after that, only winners get the event reminders. The button only appears in browsers that support it. |
 | **Questions? Contact the organiser** | Your **Settings → Contact** (an email, link or handle), on receipts and after entering. |
 | **Share this form** | The phone's share sheet, or the link copied. |
 

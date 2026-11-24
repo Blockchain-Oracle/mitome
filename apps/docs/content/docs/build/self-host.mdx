@@ -8,7 +8,7 @@ Mitome is open source under Apache-2.0. Everything below runs on one machine wit
 
 ## You need
 
-- Node 22 and npm 11 (the repo pins npm `11.21.0`)
+- Node 22 and npm 11.10 or later (CI and the images use `11.21.0`)
 - Docker
 - The Compact compiler 0.36.1, to compile the contract
 
@@ -90,7 +90,7 @@ The first runs the whole flow against your local stack: sign in, keys, publish a
 |---|---|---|
 | API, checker | `DATABASE_URL` | Postgres (local default `postgres://mitome:mitome@127.0.0.1:5433/mitome`) |
 | API, checker | `APP_ORIGINS` | Where the web app runs |
-| API | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` | The API's address; the session secret (32+ characters) |
+| API | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` | The API's public address (AI agents reach `/mcp` there); the session secret (32+ characters) |
 | API | `PASSKEY_RP_ID` | Your domain, for passkeys |
 | API | `MIDNIGHT_NETWORK` | `local`, `preview` or `preprod`: the network when only one is used |
 | API | `MIDNIGHT_NETWORKS` | Several at once, comma-separated, for example `preview,preprod`; the first is the default for new forms |
@@ -100,12 +100,17 @@ The first runs the whole flow against your local stack: sign in, keys, publish a
 | API | `MIDNIGHT_PROOF_SERVER` | For deploys and owner actions (default `http://127.0.0.1:6300`) |
 | API | `CHECKER_VERIFYING_KEY` | The checker's public key, sealed into forms with checks |
 | API | `SPONSOR_PER_IP_PER_HOUR`, `SPONSOR_PER_FORM_PER_MINUTE` | Answer rate limits (30, 60) |
+| API | `GUEST_SIGNUPS_PER_IP_PER_HOUR`, `GUEST_FORMS_PER_WORKSPACE`, `GUEST_PUBLISHES_PER_DAY` | Guest workspaces: new ones per address per hour, published forms each, publishes per day in all (5, 3, 40) |
+| API | `MCP_PREVIEW_ORIGIN` | Where the API fetches the in-chat form preview for agents (default: the app's origin) |
+| API, checker | `PORT` | 8787 for the API, 8788 for the checker |
 | API, checker | `TRUST_PROXY_HOPS` | How many proxies to trust in `X-Forwarded-For` (1 behind one reverse proxy) |
 | API, checker | `RESEND_API_KEY`, `EMAIL_FROM` | Sending email |
 | Checker | `MITOME_CHECKER_SIGNING_KEY` | Signs passes |
 | Checker | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` (and `DISCORD_…`, `X_…`), `PUBLIC_URL` | Account checks; callbacks go to `PUBLIC_URL` |
 | Checker | `ETHEREUM_RPC_URLS`, `BASE_RPC_URLS` | Token balances (public nodes by default) |
 | Checker | `ZKPASSPORT_DOMAIN` | The domain ZKPassport shows people |
+| Checker | `ZKPASSPORT_RPC_URL` | Ethereum node for ZKPassport's certificate registry (the SDK's shared one by default) |
+| Checker | `ZKPASSPORT_DEV_MODE` | Accepts ZKPassport's mock documents, for local testing; refused in production |
 | Web | `VITE_API_URL`, `VITE_CHECKER_URL`, `VITE_DOCS_URL` | Where the API, the checker and these docs are |
 
 ## On Preview
@@ -125,7 +130,7 @@ Preview is Midnight's public test network, and Mitome runs on it end to end. Pre
 </Step>
 <Step>
 
-**Run the API on Preview.** Start it with `MIDNIGHT_NETWORK=preview`; `/api/status` reports `"network":"preview","status":"ready"` once the wallet has synced. The checker and web app need no change: each form remembers its network, and people's browsers read Preview's indexer directly.
+**Run the API on Preview.** Start it with `MIDNIGHT_NETWORK=preview`; `GET /api/status` lists each network's state: `{"midnight":{"networks":[{"network":"preview","status":"ready"}]}}` once the wallet has synced (`starting` before that), or `unfunded` while the sponsor wallet has no DUST to pay fees. The checker and web app need no change: each form remembers its network, and people's browsers read Preview's indexer directly.
 
 </Step>
 </Steps>
@@ -134,7 +139,7 @@ Publishing takes about 20 seconds on Preview, and an answer is recorded about 20
 
 ## On Preprod
 
-Preprod is Midnight's last test network before mainnet. Its node and indexer are served only by Blockfrost, and every request needs a project key, so people's browsers never talk to it directly: they read it through a read-only window in Mitome's API (`/api/public/indexer/preprod`), which adds the key on the server and passes on nothing but queries about Mitome's own form contracts.
+Preprod is Midnight's last test network before mainnet. Its node and indexer are served only by Blockfrost, and every request needs a project key, so people's browsers never talk to it directly: they read it through a read-only window in Mitome's API (`/api/public/indexer/preprod`), which adds the key on the server and passes on only block reads and contract reads for Mitome's own forms.
 
 <Steps>
 <Step>

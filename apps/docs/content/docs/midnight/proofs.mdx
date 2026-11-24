@@ -27,7 +27,7 @@ All of Midnight runs in one Web Worker, so typing never stutters while it works.
 2. **The person's secret.** A random 32-byte secret for this form, made once and kept in the browser's storage. It's the private input the circuit uses; it never leaves the worker.
 3. **Prove before Submit.** A form without checks is proven as soon as it opens; a form with checks right after the last check passes. Building the call runs the contract against the chain's current state first, so "already answered", "paused" or "closed" show at once, before anything is sent.
 4. **Seal.** The proven transaction is bound (`bind()`), which locks its contents: a sponsor can add a fee to it, nothing else.
-5. **Submit is instant.** At Submit the page only encrypts the answers to the team's keys (read from the chain, not from Mitome), signs them with the answer's one-time key and sends. If the proof is older than 45 minutes, it's made again first.
+5. **Submit is instant.** At Submit the page only encrypts the answers to the team's keys (read from Midnight; on Preprod through Mitome's read-only window), signs them with the answer's one-time key and sends. If the proof is older than 45 minutes, it's made again first.
 
 No proof server is involved: a hosted prover would see the person's secret and could link their answers.
 
@@ -39,15 +39,15 @@ Mitome's API receives the sealed transaction and the sealed answer. Before payin
 - that the transaction is a single call to `submitChecked` or `submitOpen` on **this form's** contract, moving no value;
 - the form is live, inside its times, under its response limit, the sender's network address is under 30 answers an hour, and the form under 60 a minute.
 
-Then its sponsor wallet adds the DUST fee and submits. The person sees "Sent" at once; Mitome follows the transaction until it's included and the receipt is in the contract, then marks the answer **Recorded on Midnight**.
+Then its sponsor wallet adds the DUST fee and submits. The person sees **Recording on Midnight…** at once; Mitome follows the transaction until it's included and the receipt is in the contract, then marks the answer **Recorded on Midnight**.
 
 ## Stale proofs
 
-A proof states how much its call writes, sized against the contract's state when it was built. If other answers change the receipts map before it's included, Midnight can turn it down (error 104). Mitome marks the answer for a rebuild, the person's browser makes a fresh proof with the same answer key and pass, signs it, and Mitome sends it again, up to five times. In testing this happened to 2 of about 11 answers, and 0 of 8 in a dedicated run.
+A proof states how much its call writes, sized against the contract's state when it was built. If other answers change the receipts map before it's included, Midnight can turn it down (error 104). Mitome marks the answer for a rebuild, the person's browser makes a fresh proof with the same answer key and pass, signs it, and Mitome sends it again, up to four more times (five tries in all). In testing this happened to 2 of about 11 answers, and 0 of 8 in a dedicated run.
 
 ## Measured
 
-On a local Midnight network, 2026-11-20:
+On a local Midnight network, 2026-11-20 and 21:
 
 | Measured | Result |
 |---|---|

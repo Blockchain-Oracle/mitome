@@ -42,7 +42,7 @@ Witness values are untrusted until the circuit checks them, and none of them is 
 | `setPhase(next, sig)` | relayed | the workspace signed it ("Only the form owner can do this"); not closed for good | sets the phase |
 | `addAnswerKey(key, sig)` | relayed | signed; a usable key; not already there; fewer than 8 | adds it |
 | `removeAnswerKey(key, sig)` | relayed | signed; present; at least one stays | removes it |
-| `recordDraw(fingerprint, sig)` | relayed | signed; the form has a closing time ("Only a form with a closing time can hold a draw") that has passed ("The draw happens after the form closes"); not drawn yet ("The draw is already recorded") | sets `drawn` |
+| `recordDraw(fingerprint, sig)` | relayed | signed; the form has a closing time ("Only a form with a closing time can hold a draw") that has passed ("The draw happens after the form closes"); not drawn yet ("The draw is already recorded"); not a zero fingerprint ("Not a draw fingerprint") | sets `drawn` |
 
 The pass is verified with Midnight's built-in `jubjubSchnorrVerify` over four fields: the contract's own address, the rules, the person's subject key, and the nullifier seed. Both checker slots are read and one is chosen inside the proof, so the chain never learns which checker vouched.
 

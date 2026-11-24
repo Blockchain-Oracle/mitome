@@ -35,8 +35,9 @@ The checker's pass is signed over the person's **subject key**, `Poseidon("mitom
 
 ## Two ways to say "this answer is theirs"
 
-Each answer also gets a one-time Ed25519 key, made in the browser. Its public half goes into the call and onto the chain under the nullifier; its private half signs the sealed answer and stays in the browser. That gives three things without any account:
+Each answer also gets a one-time Ed25519 key, made in the browser. Its public half goes into the call and onto the chain under the nullifier; its private half signs the sealed answer and stays in the browser (unless the person moves their entry with **Open on another device**). Without any account, that key means:
 
 - anyone can check a stored answer is exactly what was sent (the signature matches the key on chain);
 - the person can delete their answer later by signing a request with it;
-- if a proof must be rebuilt, Mitome accepts the new one only if that same key signs it.
+- if a proof must be rebuilt, Mitome accepts the new one only if that same key signs it;
+- only the entry's own browser can show its ticket (a fresh code signed every 20 seconds) or send a winner's claim.

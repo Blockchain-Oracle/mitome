@@ -39,7 +39,9 @@
     '.mitome-slider{align-items:stretch;justify-content:flex-end}' +
     '.mitome-slider .mitome-panel{width:min(520px,100vw);height:100dvh;border-radius:0;transform:translateX(100%)}' +
     '.mitome-slider.mitome-in .mitome-panel{transform:none}' +
-    '.mitome-close{position:absolute;top:10px;right:10px;z-index:1;width:32px;height:32px;border:0;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:20px/32px system-ui,sans-serif;cursor:pointer}' +
+    // all:unset first: the host page's own button styles (padding, height, fonts) must not move the cross.
+    '.mitome-close{all:unset;position:absolute;top:10px;right:10px;z-index:1;box-sizing:border-box;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}' +
+    '.mitome-close svg{display:block;width:14px;height:14px}' +
     '.mitome-close:focus-visible{outline:2px solid #0070f3;outline-offset:2px}' +
     '.mitome-spinner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}' +
     '.mitome-spinner::after{content:"";width:22px;height:22px;border-radius:50%;border:2px solid rgba(0,0,0,.2);border-right-color:transparent;animation:mitome-spin .8s linear infinite}' +
@@ -125,7 +127,7 @@
     close.className = 'mitome-close';
     close.type = 'button';
     close.setAttribute('aria-label', 'Close the form');
-    close.textContent = '×';
+    close.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     close.onclick = closeForm;
     var iframe = frame(slug, el);
     iframe.style.position = 'relative';

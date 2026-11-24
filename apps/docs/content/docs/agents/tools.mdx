@@ -9,7 +9,7 @@ The server tells assistants the usual order: `whoami` → `create_form` (which o
 | Tool | What it does | Changes anything |
 |---|---|---|
 | `whoami` | Who's signed in, their workspace (and whether it's a guest one), and whether its keys are set up for publishing | No |
-| `list_forms` | Up to 100 forms with status and answer counts (not trashed ones) | No |
+| `list_forms` | Up to 100 forms with status and answer counts (not trashed; archived ones only when asked) | No |
 | `get_form` | A form's draft and revision: questions, checks, settings, theme. Never its answers | No |
 | `create_form` | A new draft from a title, welcome, questions, settings and theme; opens the live preview | Yes |
 | `edit_form` | Up to 40 changes to a draft at once: title, add, update, move or remove questions, welcome, endings, settings, theme | Yes |
