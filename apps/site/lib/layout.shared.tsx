@@ -1,6 +1,6 @@
 import type { BaseLayoutProps, LinkItemType } from "fumadocs-ui/layouts/shared"
 import { Mark, MidnightMark } from "@/components/mark"
-import { DOCS, SITE } from "./site"
+import { DOCS, SITE, docs } from "./site"
 
 /** The one filled action in the bar, ink like the app's own primary buttons. */
 const openApp: LinkItemType = {
@@ -43,10 +43,11 @@ export function homeOptions(): BaseLayoutProps {
   return {
     ...base,
     links: [
-      { text: "Guide", url: DOCS.start, active: "nested-url" },
-      { text: "Answering", url: DOCS.answering, active: "nested-url" },
-      { text: "Midnight", url: DOCS.midnight, active: "nested-url" },
-      { text: "Build", url: DOCS.build, active: "nested-url" },
+      { text: "Guide", url: DOCS.start },
+      { text: "Events", url: docs("/events") },
+      { text: "AI agents", url: docs("/agents") },
+      { text: "Midnight", url: DOCS.midnight },
+      { text: "Docs", url: SITE.docs },
       openApp,
     ],
   }

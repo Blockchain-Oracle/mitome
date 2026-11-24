@@ -46,22 +46,22 @@ function Hero() {
           <h1 className="text-[clamp(2.4rem,5.6vw,4.1rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">{SITE.tagline}</h1>
           <p className="mt-6 max-w-[38rem] text-[18px] leading-relaxed text-pretty text-fd-muted-foreground">{SITE.description}</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link
-              href={`${DOCS.start}/quickstart`}
+            <a
+              href={`${SITE.app}/sign-up`}
               className="inline-flex h-11 items-center gap-2 rounded-lg bg-fd-primary px-5 text-[15px] font-medium text-fd-primary-foreground transition-opacity hover:opacity-85"
             >
-              Make your first form <ArrowRight className="size-4" />
-            </Link>
+              Try it now, no email <ArrowRight className="size-4" />
+            </a>
             <Link
-              href={DOCS.answering}
+              href={docs("/guide/quickstart")}
               className="inline-flex h-11 items-center rounded-lg border border-fd-border bg-fd-background px-5 text-[15px] font-medium transition-colors hover:border-[var(--border-strong)]"
             >
-              See what people see
+              Make your first form
             </Link>
           </div>
           <p className="mt-8 flex items-center gap-2 text-[13px] text-fd-muted-foreground">
             Built on <MidnightMark size={15} className="text-fd-foreground" /> <span className="font-medium text-fd-foreground">Midnight</span>
-            <span aria-hidden className="mx-1 h-3.5 w-px bg-fd-border" /> Open source, Apache-2.0
+            <span aria-hidden className="mx-1 h-3.5 w-px bg-fd-border" /> A real workspace in seconds, on Midnight's Preview network
           </p>
         </div>
 
@@ -159,7 +159,7 @@ function Features() {
         <Tile className="md:col-span-4" kind="wide" title="Checks, proven not typed" line="Age, country, real person, identity, work email, accounts, tokens and wallet lists. People see what the form learns and what's never shared." href={docs("/guide/checks")} src={`${WIDE}/editor-check.webp`} alt="A Minimum age check in the editor" />
         <Tile className="md:col-span-2" kind="phone" title="Feels like a normal form" line="One question at a time, keyboard first, on any phone." href={DOCS.answering} src={`${PHONE}/respond-nps.webp`} alt="A 0 to 10 question on a phone" />
         <Tile className="md:col-span-2" kind="phone" title="A receipt for every answer" line="Recorded on Midnight; the sender can delete their answer." href={docs("/answering/receipts")} src={`${PHONE}/respond-recorded.webp`} alt="The thank-you screen with its receipt recorded on Midnight" />
-        <Tile className="md:col-span-4" kind="wide" title="Results you can verify" line="Opened in your browser with your key, every answer checked against Midnight. Mitome can't change or drop one without it showing." href={docs("/guide/results")} src={`${WIDE}/results-summary.webp`} alt="The results summary with the badge All 63 verified on Midnight" />
+        <Tile className="md:col-span-4" kind="wide" title="Results you can verify" line="Opened in your browser with your key, every answer checked against Midnight. Mitome can't change or drop one without it showing." href={docs("/guide/results")} src={`${WIDE}/results-summary.webp`} alt="The results summary with its badge saying every answer is verified on Midnight" />
         <Tile className="md:col-span-3" kind="wide" title="Logic and hidden fields" line="Jumps, scores and values from the link." href={docs("/guide/logic")} src={`${WIDE}/editor-logic.webp`} alt="A logic rule sending detractors to a follow-up question" />
         <Tile className="md:col-span-3" kind="wide" title="On your site" line="Inline, popup, slider or full page, with one script tag." href={docs("/build/embed")} src={`${WIDE}/embed-popup.webp`} alt="A form in a popup on another site" />
       </div>
@@ -175,6 +175,58 @@ function Features() {
             <p className="mt-1 text-fd-muted-foreground">{line}</p>
           </Link>
         ))}
+      </div>
+    </Section>
+  )
+}
+
+function FairEntry() {
+  return (
+    <Section
+      kicker="Spots, draws and tickets"
+      title="Hand out what people sign up for, fairly. Then let the right people in."
+      lead="First come, or winners a future Midnight block picks so nobody can rig the draw, not even you. Each spot gets a ticket a screenshot can't use, checked at the door from any phone."
+    >
+      <div className="grid gap-4 md:grid-cols-6">
+        <Tile className="md:col-span-4" kind="wide" title="A draw anyone can rerun" line="The dice roll is a Midnight block nobody knew in advance; the result is sealed in the form's contract." href={docs("/events/draws")} src={`${WIDE}/entries-draw-checked.webp`} alt="The public entries page after Run the check, with the draw's checks passed" />
+        <Tile className="md:col-span-2" kind="phone" title="You won" line="Winners claim with a note only your team can read." href={docs("/events/claims")} src={`${PHONE}/draw-won.webp`} alt="A winner's receipt on a phone: You won, with the claim form" />
+        <Tile className="md:col-span-2" kind="phone" title="A ticket a copy can't use" line="Its code is re-signed every 20 seconds in the guest's own browser." href={docs("/events/tickets")} src={`${PHONE}/ticket.webp`} alt="A ticket on a phone: Admit two, a QR code with a live code bar" />
+        <Tile className="md:col-span-4" kind="wide" title="Checked at the door" line="A phone's camera reads the ticket and checks it against Midnight. Volunteers get a link, not an account." href={docs("/events/check-in")} src={`${WIDE}/door-scan.webp`} alt="Check-in reading a ticket's QR code: Let them in" />
+        <Tile className="md:col-span-3" kind="wide" title="The guest list, for your team only" line="Names come from answers only your team can open; the door sees entry numbers." href={docs("/events/check-in")} src={`${WIDE}/results-guests.webp`} alt="Results, Guests view with who is checked in" />
+        <Tile className="md:col-span-3" kind="phone" title="Reminders without an email" line="Add to calendar, and a browser reminder a day and an hour before." href={docs("/events/event-details")} src={`${PHONE}/event-entered.webp`} alt="After entering: Add to calendar, Remind me and Share this form" />
+      </div>
+    </Section>
+  )
+}
+
+function Agents() {
+  return (
+    <Section
+      kicker="AI agents"
+      title="Ask Claude for a form. It never sees an answer."
+      lead="Mitome is a remote MCP server: Claude, ChatGPT or Cursor build, check and publish forms in your workspace after you allow it, with the real form shown in the chat. Answers stay sealed to your team's keys."
+    >
+      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-center">
+        <div className="overflow-hidden rounded-xl border border-fd-border bg-fd-background shadow-window">
+          {/* biome-ignore lint/performance/noImgElement: a static export; the file is pre-sized */}
+          <img src={`${WIDE}/agent-consent.webp`} alt="The consent screen: Claude Code wants to work in Maya's workspace, what it may do, and that it can never read answers" className="block h-auto w-full" width={1600} height={900} loading="lazy" />
+        </div>
+        <ul className="space-y-3 text-[15px]">
+          {[
+            ["It can", "create and edit drafts, check them, publish on Midnight, duplicate, and count answers."],
+            ["It can't", "read an answer or a claim, pause or close a form, seal a draw, or check anyone in."],
+            ["You decide", "on a consent screen that names the app and your workspace; disconnect it any time."],
+          ].map(([k, v]) => (
+            <li key={k} className="rounded-xl border border-fd-border bg-fd-card p-4">
+              <span className="font-medium">{k}</span> <span className="text-fd-muted-foreground">{v}</span>
+            </li>
+          ))}
+          <li>
+            <Link href={docs("/agents/connect")} className="inline-flex items-center gap-1.5 text-[15px] font-medium underline-offset-4 hover:underline">
+              Connect your assistant <ArrowRight className="size-4" />
+            </Link>
+          </li>
+        </ul>
       </div>
     </Section>
   )
@@ -274,6 +326,8 @@ function Faq() {
           <Accordion title="Can Mitome read the answers?">No. Answers are encrypted in the person's browser to your team's keys, which are read from the form's contract on Midnight. Mitome stores them sealed. Your recovery key, which unlocks your keys on a new device, never reaches Mitome.</Accordion>
           <Accordion title="What does the passport check actually share?">Only what the form asks, as a yes: 18 or older, not from these countries, a unique real person, not on a sanctions list. The ZKPassport app reads the chip on the person's phone and proves those facts in zero knowledge; the document never leaves the phone.</Accordion>
           <Accordion title="Can someone answer twice?">Not on a form with checks: the contract refuses a second answer from the same passport, email, account or wallet, from any device. On a form without checks it's once per browser.</Accordion>
+          <Accordion title="Is a draw really fair?">Winners are picked by the first Midnight block made a minute after entries close, which nobody can know in advance, by public rules. The result is sealed in the form's contract once, and anyone can rerun the draw from the public entries page.</Accordion>
+          <Accordion title="Can an AI agent read the answers?">No. Agents work through Mitome's server, which holds answers sealed to your team's keys and can't open them. They build, check and publish forms; reading answers, closing forms and the door stay with you.</Accordion>
           <Accordion title="How do I know nobody changed the answers?">Every answer is signed by a one-time key recorded on Midnight. Your results page reads those receipts from Midnight directly and checks every stored answer against them.</Accordion>
           <Accordion title="Is it live?">Yes. Mitome runs on its own server: open the app, publish a form and answer it from your phone. The owner picks the network when a form is first published: Midnight Preview, Midnight's public test network, or Preprod, the last stop before mainnet. Contract addresses for both are in the docs. The screens on this site come from the same app on a local network.</Accordion>
         </Accordions>
@@ -293,8 +347,11 @@ function Closing() {
           <p className="mt-2 text-fd-muted-foreground">{SITE.tagline}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href={DOCS.start} className="inline-flex h-11 items-center gap-2 rounded-lg bg-fd-primary px-5 text-[15px] font-medium text-fd-primary-foreground transition-opacity hover:opacity-85">
-            Read the guide <ArrowRight className="size-4" />
+          <a href={`${SITE.app}/sign-up`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-fd-primary px-5 text-[15px] font-medium text-fd-primary-foreground transition-opacity hover:opacity-85">
+            Try it now, no email <ArrowRight className="size-4" />
+          </a>
+          <Link href={DOCS.start} className="inline-flex h-11 items-center rounded-lg border border-fd-border px-5 text-[15px] font-medium transition-colors hover:border-[var(--border-strong)]">
+            Read the docs
           </Link>
           <a href={SITE.repo} className="inline-flex h-11 items-center rounded-lg border border-fd-border px-5 text-[15px] font-medium transition-colors hover:border-[var(--border-strong)]">
             Source on GitHub
@@ -311,7 +368,7 @@ function Closing() {
           </span>
           <span className="flex-1" />
           <Link href={DOCS.start} className="hover:text-fd-foreground">Docs</Link>
-          <a href="/llms.txt" className="hover:text-fd-foreground">llms.txt</a>
+          <a href={docs("/llms.txt")} className="hover:text-fd-foreground">llms.txt</a>
           <a href={SITE.repo} className="hover:text-fd-foreground">GitHub</a>
           <span>Apache-2.0</span>
         </div>
@@ -327,6 +384,8 @@ export default function Home() {
       <Problem />
       <Journey />
       <Features />
+      <FairEntry />
+      <Agents />
       <Midnight />
       <WhoSees />
       <System />
