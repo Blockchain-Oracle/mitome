@@ -89,7 +89,7 @@ function TemplatePreview({ template: t, onClose, onUse, pending }: { template: T
   );
 }
 
-/** A template card (after 21st.dev "Project Card"): its cover, what it hands out, what it is, what it checks. */
+/** A template card: its cover, what it hands out, what it is, what it checks. */
 function TemplateCard({ template: t, onStart, pending, disabled }: { template: Template; onStart: () => void; pending: boolean; disabled: boolean }) {
   return (
     <button

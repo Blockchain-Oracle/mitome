@@ -59,9 +59,13 @@ function Hero() {
               Make your first form
             </Link>
           </div>
-          <p className="mt-8 flex items-center gap-2 text-[13px] text-fd-muted-foreground">
-            Built on <MidnightMark size={15} className="text-fd-foreground" /> <span className="font-medium text-fd-foreground">Midnight</span>
-            <span aria-hidden className="mx-1 h-3.5 w-px bg-fd-border" /> A real workspace in seconds, on Midnight's Preview network
+          {/* "Built on Midnight" stays one unit; on a phone the second phrase takes its own line. */}
+          <p className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-fd-muted-foreground">
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              Built on <MidnightMark size={15} className="text-fd-foreground" /> <span className="font-medium text-fd-foreground">Midnight</span>
+            </span>
+            <span aria-hidden className="mx-1 hidden h-3.5 w-px bg-fd-border sm:block" />
+            <span>A real workspace in seconds, on Midnight's Preview network</span>
           </p>
         </div>
 

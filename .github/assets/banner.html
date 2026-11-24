@@ -1,0 +1,69 @@
+<!doctype html>
+<!--
+  The README banner, 2560x1280, from real screens of the app (captured by apps/docs/scripts).
+  Render both themes (see .github/diagrams/README.md):
+    banner.html?theme=light -> banner-light.png, banner.html?theme=dark -> banner-dark.png
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Serif+JP:wght@900&display=block" rel="stylesheet" />
+<style>
+  :root { --bg: #ffffff; --fg: #111111; --muted: #5f5d58; --line: #e7e4df; --card: #f7f6f3; --seal: #d4382a; --midnight: #23409a; }
+  :root.dark { --bg: #121110; --fg: #f4f2ee; --muted: #a8a49c; --line: #2c2a27; --card: #1b1a18; --seal: #ff5d47; --midnight: #8fa6ec; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 2560px; height: 1280px; overflow: hidden; }
+  body { background: var(--bg); color: var(--fg); font-family: Geist, system-ui, sans-serif; position: relative; }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(circle at 1.5px 1.5px, color-mix(in oklab, var(--fg) 12%, transparent) 1.5px, transparent 0); background-size: 34px 34px; mask-image: radial-gradient(60% 70% at 18% 30%, #000, transparent 75%); }
+  .left { position: absolute; left: 150px; top: 170px; width: 1180px; }
+  .brand { display: flex; align-items: center; gap: 30px; }
+  .brand img { width: 120px; height: 120px; }
+  .brand .name { font-size: 64px; font-weight: 600; letter-spacing: -0.03em; }
+  .brand .jp { font-family: "Noto Serif JP", serif; font-size: 52px; color: var(--seal); }
+  .brand .sep { width: 3px; height: 56px; background: var(--line); }
+  h1 { margin-top: 110px; font-size: 132px; line-height: 1.0; font-weight: 600; letter-spacing: -0.05em; }
+  h2 { margin-top: 56px; font-size: 52px; line-height: 1.22; font-weight: 500; letter-spacing: -0.025em; color: var(--muted); max-width: 1120px; }
+  h2 .mn { display: inline-flex; align-items: center; gap: 14px; color: var(--fg); white-space: nowrap; }
+  h2 svg { width: 46px; height: 46px; color: var(--midnight); position: relative; top: 2px; }
+  .chips { margin-top: 74px; display: flex; flex-wrap: wrap; gap: 18px; }
+  .chip { border: 2px solid var(--line); border-radius: 999px; padding: 16px 30px; font-size: 32px; color: var(--muted); background: var(--bg); }
+  .chip b { color: var(--fg); font-weight: 500; }
+  .right { position: absolute; right: 0; top: 0; width: 1180px; height: 1280px; }
+  .window { position: absolute; right: -120px; top: 150px; width: 1160px; border-radius: 26px; overflow: hidden; border: 2px solid var(--line); background: var(--card); box-shadow: 0 50px 120px rgba(0,0,0,.18); }
+  .window .bar { height: 50px; display: flex; gap: 12px; align-items: center; padding: 0 22px; border-bottom: 2px solid var(--line); }
+  .window .bar i { width: 15px; height: 15px; border-radius: 50%; background: var(--line); display: block; }
+  /* Cropped to the entries page's own column (x 470-1130 of 1600), so it reads at banner size. */
+  .window .crop { height: 1000px; overflow: hidden; }
+  .window img { display: block; width: 2812px; max-width: none; margin-left: -826px; }
+  .phone { position: absolute; width: 380px; border-radius: 54px; padding: 14px; background: #0c0c0c; box-shadow: 0 60px 120px rgba(0,0,0,.30); }
+  .phone img { display: block; width: 100%; border-radius: 42px; }
+    .p2 { left: 40px; top: 700px; }
+</style>
+</head>
+<body>
+  <div class="dots"></div>
+  <div class="left">
+    <div class="brand">
+      <img src="../../apps/web/public/favicon.svg" alt="" />
+      <span class="name">Mitome</span><span class="sep"></span><span class="jp">認め</span>
+    </div>
+    <h1>Forms that check,<br />without collecting.</h1>
+    <h2>Private forms, fair spots and tickets, proven <span class="mn">on
+      <svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M17.9799 0C8.05013 0 0 8.05935 0 18.0005C0 27.9417 8.05013 36.001 17.9799 36.001C27.9097 36.001 35.9598 27.9417 35.9598 18.0005C35.9598 8.05935 27.9097 0 17.9799 0ZM17.9799 32.6814C9.89414 32.6814 3.31587 26.0956 3.31587 18.0005C3.31587 9.90548 9.8931 3.31862 17.9799 3.31862C26.0667 3.31862 32.644 9.90443 32.644 17.9995C32.644 26.0945 26.0657 32.6803 17.9799 32.6803V32.6814Z"/><path d="M19.6676 16.3105H16.292V19.69H19.6676V16.3105Z"/><path d="M19.6676 10.9756H16.292V14.3551H19.6676V10.9756Z"/><path d="M19.6676 5.6416H16.292V9.0211H19.6676V5.6416Z"/></svg>
+      Midnight.</span></h2>
+    <div class="chips">
+      <span class="chip"><b>Age, country, a real person</b> proven, not typed</span>
+      <span class="chip"><b>A draw</b> anyone can rerun</span>
+      <span class="chip"><b>Tickets</b> a copy can't use</span>
+    </div>
+  </div>
+  <div class="right">
+    <div class="window"><div class="bar"><i></i><i></i><i></i></div><div class="crop"><img src="../../apps/docs/public/shots/wide/entries-draw-checked.webp" alt="" /></div></div>
+    <div class="phone p2"><img src="../../apps/docs/public/shots/phone/ticket.webp" alt="" /></div>
+  </div>
+  <script>
+    if (new URLSearchParams(location.search).get("theme") === "dark") document.documentElement.classList.add("dark");
+  </script>
+</body>
+</html>

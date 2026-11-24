@@ -1,6 +1,6 @@
 // This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
 //
-// The guest list (Luma's Guests tab, Refero cac2cc1c): who holds a spot, who won, who claimed, who's in, with
+// The guest list: who holds a spot, who won, who claimed, who's in, with
 // names and emails from the answers this browser opened. Names never reach Mitome's server or the door; the
 // team finds someone here (a dead phone at the door) and checks them in by hand.
 import { useMemo, useState } from 'react';

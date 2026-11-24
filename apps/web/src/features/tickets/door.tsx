@@ -1,6 +1,6 @@
 // This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
 //
-// The door (Luma's check-in, Refero 9fed0a79 / 8fe24d88): the phone's camera
+// The door: the phone's camera
 // reads a ticket, the phone checks it against the form's entries on Midnight
 // (read once when the page opens), and Mitome records it as used, once.
 // Teammates open it from the form; volunteers from a door link.

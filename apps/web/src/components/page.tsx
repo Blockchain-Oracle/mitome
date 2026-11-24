@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@mitome/ui/lib/utils';
 
-/** Every owner page: one column, Vercel's 24px gutters, a title row with its actions. */
+/** Every owner page: one column, 24px gutters, a title row with its actions. */
 export function Page({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn('mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10', className)}>{children}</div>;
 }

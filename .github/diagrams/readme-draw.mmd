@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor E as People entering
+  participant A as Mitome API
+  participant M as Midnight (the form's contract)
+  actor O as Team member's browser
+  actor V as Anyone
+
+  E->>M: One entry each, proven in their own browser (Mitome pays the fee)
+  Note over M: Receipts in the contract.<br/>closesAt sealed at publish
+  M--xE: After closesAt: no more entries
+  Note over M: First block 60 s after closesAt<br/>(nobody knew its hash)
+  A->>M: Reads that block and the receipts
+  Note over A: Seed from that block hash<br/>The lowest tickets win
+  O->>A: Opens Results: the winners
+  O->>M: recordDraw(fingerprint), signed with the workspace key
+  Note over M: drawn = fingerprint, once
+  E->>A: Receipt: You won, or Not this time
+  V->>M: Check it yourself: block, receipts, fingerprint
+  Note over V: Reruns it in the browser<br/>Same winners, same fingerprint

@@ -145,7 +145,7 @@ export function BlockList({ doc, selection, onSelect, update, problems }: Props)
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <button
-                              className="hidden size-5 shrink-0 items-center justify-center rounded text-muted-foreground group-hover/row:flex hover:bg-background data-[state=open]:flex"
+                              className="hidden size-5 shrink-0 items-center justify-center rounded text-muted-foreground group-hover/row:flex hover:bg-background data-[state=open]:flex [@media(hover:none)]:flex"
                               aria-label={`Options for ${b.title}`}
                               onClick={(e) => e.stopPropagation()}
                             >
@@ -207,7 +207,7 @@ export function BlockList({ doc, selection, onSelect, update, problems }: Props)
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
-                        className="hidden size-5 shrink-0 items-center justify-center rounded text-muted-foreground group-hover/row:flex hover:bg-background data-[state=open]:flex"
+                        className="hidden size-5 shrink-0 items-center justify-center rounded text-muted-foreground group-hover/row:flex hover:bg-background data-[state=open]:flex [@media(hover:none)]:flex"
                         aria-label={`Options for ending ${i + 1}`}
                         onClick={(ev) => ev.stopPropagation()}
                       >

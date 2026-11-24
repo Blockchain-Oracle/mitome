@@ -6,9 +6,11 @@ export const SITE = {
   /** 認め: the small personal seal used in Japan to approve a document without signing your full name. */
   meaning: "the small seal that approves without a signature",
   motto: "Forms that check, without collecting.",
-  tagline: "Forms where people prove facts instead of handing over their data.",
+  /** The headline: the whole product, with Midnight as its engine. */
+  tagline: "Private forms, fair spots and tickets, proven on Midnight.",
+  /** The subheadline: how it works, in one sentence. */
   description:
-    "Age, country, a real person, identity, work email, accounts or tokens: checked once, then proven to Midnight with a zero-knowledge proof made in each person's own browser. No wallet to answer, and only your team can read the answers.",
+    "People prove facts instead of handing over their data, with a zero-knowledge proof made in their own browser; only your team reads the answers.",
   // Mitome runs on its server's own addresses until it has a domain of its own.
   /** These docs. */
   url: process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.mitome.84.46.247.92.sslip.io",
