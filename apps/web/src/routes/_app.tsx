@@ -7,6 +7,7 @@ import { AppSidebar } from '@/components/shell/app-sidebar';
 import { AppHeader } from '@/components/shell/app-header';
 import { CommandMenu } from '@/components/shell/command-menu';
 import { useGoToHotkeys } from '@/components/shell/use-go-to-hotkeys';
+import { useSidebarFolded } from '@/components/shell/sidebar-fold';
 import { meQuery } from '@/features/account/queries';
 import { shareWithNewMembers } from '@/features/keys/setup';
 import { GuestBanner, KeepWorkspaceDialog, useKeptNotice } from '@/features/account/keep-workspace';
@@ -37,6 +38,7 @@ function AppLayout() {
   useGoToHotkeys();
   const { me, keys } = Route.useRouteContext();
   useKeptNotice(me);
+  const folded = useSidebarFolded();
 
   // Teammates who just set up their keys get the workspace owner key from whoever opens the app next.
   useEffect(() => {
@@ -45,7 +47,7 @@ function AppLayout() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider defaultOpen={sidebarOpen()} className="h-svh">
+      <SidebarProvider defaultOpen={sidebarOpen()} folded={folded} className="h-svh">
         <AppSidebar me={me} />
         <SidebarInset className="min-w-0 overflow-hidden">
           <AppHeader />

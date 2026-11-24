@@ -13,8 +13,21 @@ export const FONTS: Record<string, string> = {
   System: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
 };
 
+/**
+ * Mitome's two signal colours on any form: kon navy for Midnight (network,
+ * proof, "checked"), shu vermilion for the seal (recorded, won). Picked for the
+ * theme's light or dark background so they read on either.
+ */
+const SIGNALS = {
+  light: { midnight: '#23409a', seal: '#d4382a' },
+  dark: { midnight: '#94a8ff', seal: '#ff6a52' },
+} as const;
+
 export function themeStyle(theme: Theme): CSSProperties {
+  const signal = SIGNALS[theme.mode === 'dark' ? 'dark' : 'light'];
   return {
+    '--form-midnight': signal.midnight,
+    '--form-seal': signal.seal,
     '--form-bg': theme.colors.background,
     '--form-text': theme.colors.text,
     '--form-accent': theme.colors.accent,

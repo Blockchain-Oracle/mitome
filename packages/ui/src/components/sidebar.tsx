@@ -56,6 +56,7 @@ function SidebarProvider({
   defaultOpen = true,
   open: openProp,
   onOpenChange: setOpenProp,
+  folded = false,
   className,
   style,
   children,
@@ -64,6 +65,11 @@ function SidebarProvider({
   defaultOpen?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /**
+   * Show as icons for now (a page that needs the width) without changing the
+   * saved state; opening it meanwhile lasts only while it stays folded.
+   */
+  folded?: boolean
 }) {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
@@ -71,10 +77,15 @@ function SidebarProvider({
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
   const [_open, _setOpen] = React.useState(defaultOpen)
-  const open = openProp ?? _open
+  const [peek, setPeek] = React.useState(false)
+  React.useEffect(() => {
+    if (!folded) setPeek(false)
+  }, [folded])
+  const open = folded ? peek : (openProp ?? _open)
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value
+      if (folded) return setPeek(openState)
       if (setOpenProp) {
         setOpenProp(openState)
       } else {
@@ -84,7 +95,7 @@ function SidebarProvider({
       // This sets the cookie to keep the sidebar state.
       document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
     },
-    [setOpenProp, open]
+    [setOpenProp, open, folded]
   )
 
   // Helper to toggle the sidebar.

@@ -101,7 +101,7 @@ export const BLOCKS: BlockSpec[] = [
     group: 'Checks',
     create: check('country', 'Confirm where you are from', 'Only whether your country is allowed is shared.', { mode: 'block', countries: ['PRK'] }),
   },
-  { kind: 'check:person', label: 'Real person', hint: 'One answer per human', icon: ScanFaceIcon, group: 'Checks', create: check('person', 'Confirm you are a real person', 'Scan your passport or ID with the ZKPassport app. Nothing on it is shared.') },
+  { kind: 'check:person', label: 'Real person', hint: 'One answer per human', icon: ScanFaceIcon, group: 'Checks', create: check('person', 'Confirm you are a real person', 'Scan your passport or ID with your phone. Nothing on it is shared.') },
   {
     kind: 'check:identity',
     label: 'Identity check',

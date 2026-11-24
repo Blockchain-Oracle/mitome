@@ -13,6 +13,8 @@ import { BlockList, type Selection } from '@/features/editor/block-list';
 import { Canvas } from '@/features/editor/canvas';
 import { Inspector } from '@/features/editor/inspector';
 import { EditorTour, tourSeen } from '@/features/editor/tour';
+import { useFoldSidebar } from '@/components/shell/sidebar-fold';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@mitome/ui/components/select';
 import { useAccountProviders } from '@/features/editor/providers';
 import { PublishDialog } from '@/features/editor/publish-dialog';
 import { PreviewDialog } from '@/features/editor/preview-dialog';
@@ -67,6 +69,7 @@ function Editor() {
   const [previewing, setPreviewing] = useState(false);
   const [history, setHistory] = useState(false);
   const navigate = Route.useNavigate();
+  useFoldSidebar();
   const tab: Tab = Route.useSearch({ select: (s) => s.tab }) ?? (form.contractAddress ? 'share' : 'content');
   const setTab = (t: Tab) => void navigate({ search: (prev) => ({ ...prev, tab: t }), replace: true });
   // First form after onboarding: a short tour, once per browser.
@@ -103,7 +106,20 @@ function Editor() {
           onChange={(e) => update((d) => ({ ...d, title: e.target.value, welcome: d.welcome ? { ...d.welcome, title: d.welcome.title === d.title ? e.target.value : d.welcome.title } : d.welcome }))}
           className="w-0 min-w-24 flex-1 truncate rounded-md bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
         />
-        <nav className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5 [scrollbar-width:none]" aria-label="Editor sections">
+        {/* Narrow windows: a picker, so no section is ever cut off the end of the bar. */}
+        <Select value={tab} onValueChange={(v) => setTab(v as Tab)}>
+          <SelectTrigger size="sm" className="w-32 shrink-0 lg:hidden" aria-label="Editor section">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {TABS.map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <nav className="hidden shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5 lg:flex" aria-label="Editor sections">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -136,13 +152,13 @@ function Editor() {
       {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} />}
       {tab === 'results' && <ResultsPanel form={form} />}
       <div className={cn('flex min-h-0 flex-1', tab !== 'content' && 'hidden')}>
-        <aside data-tour="outline" className="hidden w-64 shrink-0 border-r bg-sidebar/40 md:block">
+        <aside data-tour="outline" className="hidden w-56 shrink-0 border-r bg-sidebar/40 md:block xl:w-64">
           <BlockList doc={doc} selection={selection} onSelect={setSelection} update={update} problems={problemIds} />
         </aside>
         <main data-tour="canvas" className="min-w-0 flex-1">
           <Canvas doc={doc} selection={selection} update={update} />
         </main>
-        <aside className="hidden w-80 shrink-0 overflow-y-auto border-l lg:block">
+        <aside className="hidden w-72 shrink-0 overflow-y-auto border-l lg:block xl:w-80">
           <Inspector doc={doc} selection={selection} update={update} />
         </aside>
       </div>

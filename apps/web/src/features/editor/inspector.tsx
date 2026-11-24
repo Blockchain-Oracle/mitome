@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { specOf } from './blocks';
 import type { Selection } from './block-list';
 import { PROVIDER_NAMES, useAccountProviders } from './providers';
+import { Flag } from '@/components/flag';
 
 type OwnerList = { id: string; kind: ListKind; name: string; entries: number };
 const listsQuery = { queryKey: ['lists'], queryFn: () => api<{ lists: OwnerList[] }>('/api/lists').then((r) => r.lists) };
@@ -340,6 +341,7 @@ function CountryPicker({ value, onChange }: { value: string[]; onChange: (v: str
                   return (
                     <CommandItem key={c.code} value={`${c.name} ${c.code}`} onSelect={() => onChange(on ? value.filter((x) => x !== c.code) : [...value, c.code])}>
                       <CheckIcon className={on ? 'opacity-100' : 'opacity-0'} />
+                      <Flag alpha3={c.code} />
                       {c.name}
                     </CommandItem>
                   );
@@ -351,7 +353,8 @@ function CountryPicker({ value, onChange }: { value: string[]; onChange: (v: str
       </Popover>
       <div className="flex flex-wrap gap-1">
         {value.map((code) => (
-          <span key={code} className="inline-flex items-center gap-1 rounded-md border bg-muted/50 py-0.5 pr-1 pl-2 text-xs">
+          <span key={code} className="inline-flex items-center gap-1.5 rounded-md border bg-muted/50 py-0.5 pr-1 pl-1.5 text-xs">
+            <Flag alpha3={code} />
             {countryName(code)}
             <button aria-label={`Remove ${countryName(code)}`} onClick={() => onChange(value.filter((x) => x !== code))} className="text-muted-foreground hover:text-foreground">
               <XIcon className="size-3" />

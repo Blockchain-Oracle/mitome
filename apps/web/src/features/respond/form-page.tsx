@@ -6,10 +6,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AnimatePresence, LazyMotion, domAnimation, m as motion, useIsPresent, useReducedMotion } from 'motion/react';
-import { ArrowRightIcon, BadgeCheckIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, ClockIcon, CornerDownLeftIcon, LockIcon, PauseIcon, ShieldCheckIcon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, BadgeCheckIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, ClockIcon, CornerDownLeftIcon, LockIcon, PauseIcon, ShieldCheckIcon, XIcon } from 'lucide-react';
 import type { Block, Ending } from '@mitome/form-schema';
 import { cn } from '@mitome/ui/lib/utils';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
+import { Seal } from '@mitome/ui/components/seal';
 import { themeStyle } from './theme';
 import { AnswerInput } from './inputs';
 import { FormButton, VerificationStep } from './verify-step';
@@ -17,6 +18,7 @@ import { postToHost, useRespondent, type Blocker, type Mode, type Respondent } f
 import { deleteMyAnswer } from './delete';
 import type { PublicForm, ReceiptStatus } from './types';
 import { networkOf } from '@/lib/networks';
+import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 
 interface Props {
   form: PublicForm;
@@ -191,6 +193,7 @@ function Welcome({ r }: { r: Respondent }) {
   const w = r.doc.welcome!;
   return (
     <div className="space-y-6">
+      <MidnightChip r={r} />
       <h1 className="text-[32px] leading-tight font-title tracking-tight text-balance md:text-[40px]">{w.title || r.doc.title}</h1>
       {w.description && <p className="text-lg whitespace-pre-line opacity-70 md:text-xl">{w.description}</p>}
       <div className="flex items-center gap-3 pt-2">
@@ -203,20 +206,59 @@ function Welcome({ r }: { r: Respondent }) {
   );
 }
 
-/** For limited spots: how many are left, or when the winners are drawn, with a link to the public entries. */
-function SpotsLine({ r }: { r: Respondent }) {
-  const { draw, spots, slug } = r.form;
-  if (!draw && !spots) return null;
-  const text = draw
-    ? `${draw.winnerCount.toLocaleString()} ${draw.winnerCount === 1 ? 'spot' : 'spots'}, drawn ${new Date(draw.drawAt * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} by Midnight’s next block. One entry each.`
-    : `${Math.max(0, spots!.limit - spots!.taken).toLocaleString()} of ${spots!.limit.toLocaleString()} spots left. One entry each.`;
+/** Before the first question: this form runs on Midnight, and how many have entered. Opens the public entries. */
+function MidnightChip({ r }: { r: Respondent }) {
+  const { slug, entered } = r.form;
+  const body = (
+    <>
+      <MidnightMark className="size-4 text-[var(--form-midnight)]" title="" aria-hidden />
+      Protected by Midnight
+      {entered !== undefined && r.mode !== 'preview' && <span className="opacity-60">· {entered.toLocaleString()} entered</span>}
+    </>
+  );
+  const className = 'inline-flex w-fit items-center gap-2 rounded-full border border-current/15 px-3 py-1.5 text-xs font-medium';
+  if (r.mode === 'preview') return <p className={className}>{body}</p>;
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--form-radius)] bg-current/[0.05] px-4 py-3 text-sm">
-      <span className="opacity-80">{text}</span>
-      <Link to="/f/$slug/entries" params={{ slug }} className="font-medium underline-offset-4 hover:underline" target={window.self !== window.top ? '_blank' : undefined}>
-        See entries
-      </Link>
-    </p>
+    <Link
+      to="/f/$slug/entries"
+      params={{ slug }}
+      target={window.self !== window.top ? '_blank' : undefined}
+      className={cn(className, 'transition-colors hover:bg-current/[0.05]')}
+    >
+      {body}
+      <ChevronRightIcon className="-mr-1 size-3.5 opacity-50" />
+    </Link>
+  );
+}
+
+/** For limited spots: how many are left (with a bar), or how and when the winners are drawn. */
+function SpotsLine({ r }: { r: Respondent }) {
+  const { draw, spots } = r.form;
+  if (!draw && !spots) return null;
+  if (draw)
+    return (
+      <p className="rounded-[var(--form-radius)] bg-current/[0.05] px-4 py-3 text-sm">
+        <span className="font-medium">
+          {draw.winnerCount.toLocaleString()} {draw.winnerCount === 1 ? 'spot' : 'spots'}, drawn fairly.
+        </span>{' '}
+        <span className="opacity-70">
+          Midnight’s first block after {new Date(draw.drawAt * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} picks the winners. One entry each.
+        </span>
+      </p>
+    );
+  const left = Math.max(0, spots!.limit - spots!.taken);
+  return (
+    <div className="space-y-2 rounded-[var(--form-radius)] bg-current/[0.05] px-4 py-3 text-sm">
+      <p className="flex items-baseline justify-between gap-3">
+        <span className="font-medium tabular-nums">
+          {left.toLocaleString()} of {spots!.limit.toLocaleString()} spots left
+        </span>
+        <span className="text-xs opacity-60">First come, one each</span>
+      </p>
+      <div className="h-1 overflow-hidden rounded-full bg-current/10" role="progressbar" aria-label="Spots taken" aria-valuemin={0} aria-valuemax={spots!.limit} aria-valuenow={spots!.taken}>
+        <div className="h-full bg-[var(--form-accent)]" style={{ width: `${Math.min(100, (spots!.taken / spots!.limit) * 100)}%` }} />
+      </div>
+    </div>
   );
 }
 
@@ -367,8 +409,12 @@ function Footer({ r, single }: { r: Respondent; single: boolean }) {
         rel="noreferrer"
         className="pointer-events-auto inline-flex items-center gap-1.5 rounded-[var(--form-radius)] bg-[var(--form-bg)]/80 px-2.5 py-1.5 text-xs opacity-60 backdrop-blur transition-opacity hover:opacity-100"
       >
-        <LockIcon className="size-3.5" />
-        Sealed in your browser · <MitomeMark className="size-3.5" /> Mitome
+        <MidnightMark className="size-3.5 text-[var(--form-midnight)]" title="" aria-hidden />
+        <span className="whitespace-nowrap">
+          <span className="hidden sm:inline">Sealed in your browser, recorded on Midnight</span>
+          <span className="sm:hidden">Recorded on Midnight</span> ·
+        </span>
+        <MitomeMark className="size-3.5 shrink-0" /> Mitome
       </a>
       {showNav && (
         <div className="pointer-events-auto flex overflow-hidden rounded-[var(--form-radius)] bg-[var(--form-accent)] text-[var(--form-button-text)]">
@@ -439,7 +485,7 @@ function SealingMoment({ r, onRetry }: { r: Respondent; onRetry: () => void }) {
               <li key={s.key} className={cn('flex items-center gap-3 text-sm transition-opacity', !done && !active && 'opacity-40')}>
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   {done ? (
-                    <CheckIcon className="size-4 text-[#0070f3]" strokeWidth={2.5} />
+                    <CheckIcon className="size-4 text-[var(--form-midnight)]" strokeWidth={2.5} />
                   ) : active && !error ? (
                     <span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
                   ) : active && error ? (
@@ -503,9 +549,7 @@ function EndingScreen({ r, embedded }: { r: Respondent; embedded: boolean }) {
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="space-y-8">
       {ending.type === 'thank_you' ? (
         <div className="space-y-4">
-          <span className="flex size-11 items-center justify-center rounded-full bg-[var(--form-accent)] text-[var(--form-button-text)]">
-            <CheckIcon className="size-5" strokeWidth={2.5} />
-          </span>
+          <SealStamp recorded={status === 'recorded' || r.mode === 'preview'} />
           <h1 className="text-[28px] leading-tight font-title tracking-tight text-balance md:text-[34px]">{ending.title}</h1>
           {ending.description && <p className="text-lg whitespace-pre-line opacity-70">{ending.description}</p>}
         </div>
@@ -521,6 +565,33 @@ function EndingScreen({ r, embedded }: { r: Respondent; embedded: boolean }) {
         r.receipt && <ReceiptCard r={r} receiptId={r.receipt.id} status={status ?? 'sponsoring'} />
       )}
     </motion.div>
+  );
+}
+
+/**
+ * The seal moment: while the entry is being recorded a quiet dashed ring turns;
+ * when Midnight records it, the seal is stamped on (a short spring; a fade
+ * under reduced motion). Vermilion here means one thing: recorded.
+ */
+function SealStamp({ recorded }: { recorded: boolean }) {
+  const reduce = useReducedMotion();
+  return (
+    <div className="relative size-16" role="img" aria-label={recorded ? 'Recorded on Midnight' : 'Recording on Midnight'}>
+      {!recorded && <span aria-hidden className="absolute inset-1 animate-[spin_8s_linear_infinite] rounded-full border-2 border-dashed border-current/20 motion-reduce:animate-none" />}
+      <AnimatePresence>
+        {recorded && (
+          <motion.div
+            aria-hidden
+            initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.8, rotate: -14 }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, rotate: -4 }}
+            transition={reduce ? { duration: 0.2 } : { type: 'spring', stiffness: 560, damping: 24, mass: 0.8 }}
+            className="absolute inset-0 text-[var(--form-seal)]"
+          >
+            <Seal className="size-16" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -547,7 +618,7 @@ function ReceiptCard({ r, receiptId, status }: { r: Respondent; receiptId: strin
     <div className="max-w-md space-y-3 rounded-[var(--form-radius)] border border-current/15 p-4">
       <p className="flex items-center gap-2 text-sm font-medium">
         {status === 'recorded' ? (
-          <CheckIcon className="size-4 text-[#0070f3]" strokeWidth={2.5} />
+          <CheckIcon className="size-4 text-[var(--form-midnight)]" strokeWidth={2.5} />
         ) : status === 'rejected' || status === 'stuck' ? (
           <XIcon className="size-4 text-[#cb2a2f]" />
         ) : (
@@ -635,6 +706,17 @@ function BlockerScreen({ blocker, r }: { blocker: Blocker; r: Respondent }) {
           See your receipt
         </Link>
       )}
+      {(blocker.kind === 'full' || blocker.kind === 'closed') && r.mode !== 'preview' && (
+        <Link
+          to="/f/$slug/entries"
+          params={{ slug: r.form.slug }}
+          target={window.self !== window.top ? '_blank' : undefined}
+          className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline"
+        >
+          <MidnightMark className="size-4 text-[var(--form-midnight)]" title="" aria-hidden />
+          See the entries on Midnight
+        </Link>
+      )}
     </div>
   );
 }
@@ -653,13 +735,13 @@ function OwnerBadge({ owner, contractAddress, network }: { owner: { domain: stri
         onClick={() => setOpen((o) => !o)}
         className="inline-flex items-center gap-1.5 rounded-full border border-current/15 bg-[var(--form-bg)]/80 px-3 py-1.5 text-xs backdrop-blur transition-colors hover:bg-current/[0.05]"
       >
-        <BadgeCheckIcon className="size-4 text-[#0070f3]" />
+        <BadgeCheckIcon className="size-4 text-[var(--form-midnight)]" />
         Published by <span className="font-medium">{owner.domain}</span>
       </button>
       {open && (
         <div role="dialog" aria-label={`About ${owner.domain}`} className="absolute right-4 mt-2 w-72 space-y-3 rounded-[var(--form-radius)] border border-current/15 bg-[var(--form-bg)] p-4 text-sm shadow-xl md:right-6">
           <p className="flex items-center gap-2 font-medium">
-            <BadgeCheckIcon className="size-4 text-[#0070f3]" />
+            <BadgeCheckIcon className="size-4 text-[var(--form-midnight)]" />
             {owner.domain}
           </p>
           <p className="opacity-70">

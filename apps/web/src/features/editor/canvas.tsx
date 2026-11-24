@@ -117,11 +117,14 @@ export function Canvas({ doc, selection, update }: Props) {
   }
 
   return (
-    <div className="relative flex h-full items-center justify-center overflow-y-auto p-6 md:p-12" style={themeStyle(doc.theme)}>
-      <p className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-sm whitespace-nowrap bg-[color-mix(in_oklab,currentColor_6%,transparent)] px-2 py-1 text-xs opacity-60 select-none">
+    <div className="flex h-full flex-col overflow-y-auto" style={themeStyle(doc.theme)}>
+      {/* In the flow, not over it: the hint never covers the form's own text. */}
+      <p className="mx-auto mt-3 flex shrink-0 items-center gap-1.5 rounded-sm bg-[color-mix(in_oklab,currentColor_6%,transparent)] px-2 py-1 text-xs whitespace-nowrap opacity-60 select-none">
         <PencilIcon className="size-3" /> Click any text to change it
       </p>
-      <div className="w-full max-w-[640px]">{body}</div>
+      <div className="flex flex-1 items-center justify-center px-6 py-8 md:px-12">
+        <div className="w-full max-w-[640px]">{body}</div>
+      </div>
     </div>
   );
 }

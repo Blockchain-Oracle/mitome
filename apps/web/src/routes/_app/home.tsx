@@ -21,6 +21,7 @@ import { AnnouncementPreview, DrawPreview, InboxPreview, Marker, PreviewStage, P
 import { networkOf } from '@/lib/networks';
 import { DOCS_URL } from '@/lib/constants';
 import { timeAgo } from '@/lib/time';
+import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 
 export const Route = createFileRoute('/_app/home')({
   staticData: { title: 'Home' },
@@ -196,7 +197,7 @@ function Home() {
         <section aria-labelledby="on-midnight" className="rounded-xl border bg-canvas p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="on-midnight" className="flex items-center gap-2 text-[15px] font-medium">
-              <Marker tone="midnight" /> On Midnight
+              <MidnightMark className="text-midnight" title="" aria-hidden /> On Midnight
             </h2>
             <a href={`${DOCS_URL}/midnight`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
               How Mitome uses Midnight <ArrowUpRightIcon className="size-3.5" />

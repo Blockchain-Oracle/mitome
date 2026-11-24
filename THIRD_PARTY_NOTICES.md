@@ -28,5 +28,8 @@ Mitome is licensed under Apache-2.0. It builds on the work below; each keeps its
 | [Geist and Geist Mono](https://vercel.com/font) | SIL Open Font License 1.1 | Type |
 | [Lucide](https://lucide.dev) | ISC | Icons |
 | [Simple Icons](https://simpleicons.org) | CC0-1.0 | Brand marks of GitHub, Discord, X, Ethereum, Resend and PostgreSQL |
+| [Midnight's mark](https://github.com/midnightntwrk/midnight-docs/blob/main/static/img/midnight-logo.svg) | Midnight's brand | The ring mark in `packages/ui/src/components/midnight-mark.tsx`, shown wherever Mitome says something happens on Midnight |
+| [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) | MIT | Country flags in the country check |
+| [Source Serif 4](https://github.com/adobe-fonts/source-serif) | SIL Open Font License 1.1 | Editorial text |
 
 Brand names and logos belong to their owners and are used only to name the services Mitome works with.

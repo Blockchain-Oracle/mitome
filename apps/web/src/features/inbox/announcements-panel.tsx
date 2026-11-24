@@ -15,13 +15,16 @@ import type { FormDetail } from '@/lib/api';
 import { timeAgo } from '@/lib/time';
 import { ANNOUNCEMENT_MAX_CHARS, announcementsQuery, useDeleteAnnouncement, usePostAnnouncement } from './queries';
 
-export function AnnouncementsPanel({ form }: { form: FormDetail & { contractAddress: string } }) {
+/** `limited`: a form handing out spots (people "entered"); otherwise people "answered". */
+export function AnnouncementsPanel({ form, limited }: { form: FormDetail & { contractAddress: string }; limited: boolean }) {
   const { me, keys } = useRouteContext({ from: '/_app' });
   const list = useQuery(announcementsQuery(form.id));
   const post = usePostAnnouncement(form, me.workspace?.id ?? '', keys);
   const remove = useDeleteAnnouncement(form.id);
   const [text, setText] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [writing, setWriting] = useState(false);
+  const people = limited ? 'entered' : 'answered';
   const tooLong = text.length > ANNOUNCEMENT_MAX_CHARS;
 
   const submit = (e?: FormEvent) => {
@@ -30,6 +33,7 @@ export function AnnouncementsPanel({ form }: { form: FormDetail & { contractAddr
     post.mutate(text, {
       onSuccess: () => {
         setText('');
+        setWriting(false);
         toast.success('Update posted', { description: 'It shows on the entries page and every receipt.' });
       },
       onError: (err) => toast.error(err.message),
@@ -38,37 +42,52 @@ export function AnnouncementsPanel({ form }: { form: FormDetail & { contractAddr
 
   return (
     <section aria-labelledby="updates" className="mx-auto w-full max-w-6xl rounded-xl border bg-card">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
-        <h2 id="updates" className="flex items-center gap-2 text-[15px] font-medium">
-          <MegaphoneIcon className="size-4" /> Updates to everyone who entered
-        </h2>
-        <p className="text-xs text-muted-foreground">Signed with the key in this form’s Midnight contract</p>
-      </div>
-      <form onSubmit={submit} className="space-y-2 px-5 py-4">
-        <label htmlFor="update-text" className="sr-only">
-          Update
-        </label>
-        <Textarea
-          id="update-text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
-          }}
-          placeholder="Tickets go out by email on Friday…"
-          className="min-h-20"
-          aria-invalid={tooLong || undefined}
-        />
-        <div className="flex items-center justify-between gap-3">
-          <span className={tooLong ? 'text-xs text-destructive tabular-nums' : 'text-xs text-subtle-foreground tabular-nums'}>
-            {text.length}/{ANNOUNCEMENT_MAX_CHARS}
-          </span>
-          <Button type="submit" size="sm" disabled={post.isPending || tooLong}>
-            {post.isPending && <Spinner />}
-            {post.isPending ? 'Signing…' : 'Sign and post'}
-          </Button>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
+        <div className="min-w-0">
+          <h2 id="updates" className="flex items-center gap-2 text-sm font-medium">
+            <MegaphoneIcon className="size-4" /> Updates to everyone who {people}
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">Shown on their receipts, signed with the key in this form’s Midnight contract.</p>
         </div>
-      </form>
+        {!writing && (
+          <Button size="sm" variant="outline" onClick={() => setWriting(true)}>
+            Write an update
+          </Button>
+        )}
+      </div>
+      {writing && (
+        <form onSubmit={submit} className="space-y-2 border-t px-5 py-4">
+          <label htmlFor="update-text" className="sr-only">
+            Update
+          </label>
+          <Textarea
+            id="update-text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
+            }}
+            placeholder={limited ? 'Tickets go out by email on Friday…' : 'Thanks for answering. We’ll share what we heard next week…'}
+            autoFocus
+            className="min-h-20"
+            aria-invalid={tooLong || undefined}
+          />
+          <div className="flex items-center justify-between gap-3">
+            <span className={tooLong ? 'text-xs text-destructive tabular-nums' : 'text-xs text-subtle-foreground tabular-nums'}>
+              {text.length}/{ANNOUNCEMENT_MAX_CHARS}
+            </span>
+            <span className="flex gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => setWriting(false)} disabled={post.isPending}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={post.isPending || tooLong}>
+                {post.isPending && <Spinner />}
+                {post.isPending ? 'Signing…' : 'Sign and post'}
+              </Button>
+            </span>
+          </div>
+        </form>
+      )}
       {(list.data?.length ?? 0) > 0 && (
         <ul className="divide-y border-t">
           {list.data!.map((a) => (

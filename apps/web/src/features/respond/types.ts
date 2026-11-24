@@ -19,6 +19,8 @@ export interface PublicForm {
   needsPassport: boolean;
   limitReached: boolean;
   /** Spots taken out of the response limit. */
+  /** How many have entered so far. */
+  entered?: number;
   spots?: { limit: number; taken: number } | null;
   /** The fair draw, for a form that hands out spots by draw. */
   draw?: PublicDraw | null;

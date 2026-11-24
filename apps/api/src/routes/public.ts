@@ -47,11 +47,13 @@ export const publicRoutes = new Hono<AppEnv>()
   .get('/public/forms/:slug', async (c) => {
     const { row, document } = await publishedForm(c.req.param('slug'));
     const limit = document.settings.responseLimit;
-    const taken = limit !== undefined ? await recordedCount(row.id) : undefined;
+    // Entries so far (each one is also a receipt on Midnight, which the entries page reads itself).
+    const entered = await recordedCount(row.id);
+    const taken = limit !== undefined ? entered : undefined;
     const limitReached = limit !== undefined && row.status === 'live' && taken! >= limit;
     const owner = await ownerBadge(row.organizationId);
     const draw = await publicDraw(row.id, document);
-    const etag = `"${row.id}.${row.publishedVersion}.${row.status}.${taken ?? '-'}.${draw?.state ?? '-'}.${owner?.domain ?? ''}"`;
+    const etag = `"${row.id}.${row.publishedVersion}.${row.status}.${entered}.${draw?.state ?? '-'}.${owner?.domain ?? ''}"`;
     if (c.req.header('if-none-match') === etag) return c.body(null, 304);
     c.header('etag', etag);
     c.header('cache-control', 'public, max-age=0, must-revalidate');
@@ -69,6 +71,8 @@ export const publicRoutes = new Hono<AppEnv>()
         needsPass: formHasChecks(document),
         needsPassport: needsPassport(document),
         limitReached,
+        /** How many have entered ("Protected by Midnight · 312 entered"). */
+        entered,
         /** Spots taken out of the response limit ("37 of 100 left"). */
         spots: limit !== undefined ? { limit, taken: taken! } : null,
         /** The fair draw, for a form that hands out spots by draw. */

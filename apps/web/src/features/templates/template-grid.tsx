@@ -41,7 +41,7 @@ export function TemplateGrid({ templates, start, startingId, columns = 3 }: { te
               disabled={startingId !== null}
               onClick={() => start(t)}
               className={cn(
-                'group flex h-full w-full flex-col gap-4 rounded-2xl bg-card p-5 text-left ring-1 ring-foreground/[0.07] transition-[box-shadow,transform] duration-200 outline-none',
+                'group flex h-full w-full flex-col gap-4 rounded-2xl bg-card p-5 text-left ring-1 ring-border transition-[box-shadow,transform] duration-200 outline-none',
                 'hover:-translate-y-0.5 hover:shadow-window focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 disabled:hover:translate-y-0',
               )}
             >

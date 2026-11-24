@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckIcon, CopyIcon, ShieldCheckIcon, Trash2Icon, UsersIcon } from 'lucide-react';
+import { ArrowUpRightIcon, CheckIcon, ChevronDownIcon, CopyIcon, ShieldCheckIcon, Trash2Icon, UsersIcon, XIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { entryLabel } from '@mitome/contract/draw';
 import { Seal } from '@mitome/ui/components/seal';
@@ -19,6 +19,7 @@ import { FormPending, ReceiptMissing, publicFormQuery, receiptQuery } from '@/fe
 import type { Receipt } from '@/features/respond/types';
 import { networkOf } from '@/lib/networks';
 import { PublicAnnouncements } from '@/features/inbox/public-announcements';
+import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 
 // A public receipt: proof an answer was counted on Midnight, without who sent
 // it or what it said. The browser that sent it can also delete the answer.
@@ -51,42 +52,78 @@ function ReceiptPage() {
   const recorded = receipt.status === 'recorded';
   const deleted = !!receipt.deletedAt;
 
+  const rejected = receipt.status === 'rejected';
+  const net = networkOf(receipt.form.network);
+  const status = rejected ? 'Not recorded' : recorded ? 'Entry recorded' : 'Recording on Midnight…';
+  const subtitle = rejected ? receipt.error ?? 'The network refused this answer.' : recorded ? `Recorded on ${net.label}, ${when(receipt.recordedAt)}` : 'Usually under a minute.';
+
   return (
-    <main className="min-h-svh bg-sidebar px-4 py-10 md:py-20">
-      <div className="mx-auto w-full max-w-lg space-y-6">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <MitomeMark className="size-5 text-foreground" />
-          Mitome receipt
+    <main className="min-h-svh bg-canvas px-4 py-10 md:py-16">
+      <div className="mx-auto w-full max-w-md space-y-5">
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span className="flex items-center gap-2">
+            <MitomeMark className="size-5 text-foreground" />
+            Receipt
+          </span>
+          <Link to="/f/$slug/entries" params={{ slug: receipt.form.slug }} className="flex items-center gap-1 hover:text-foreground">
+            <UsersIcon className="size-4" /> All entries
+          </Link>
         </div>
-        <section className="overflow-hidden rounded-xl border bg-background shadow-window">
-          <div className="space-y-2 border-b p-6">
-            <p className="text-sm text-muted-foreground">An answer to</p>
-            <h1 className="text-2xl font-title tracking-tight text-balance">{receipt.form.title}</h1>
-          </div>
-          <ol className="space-y-4 p-6">
-            <Step done label="Sent" detail={when(receipt.createdAt)} />
-            <Step
-              done={recorded}
-              active={!recorded && receipt.status !== 'rejected'}
-              failed={receipt.status === 'rejected'}
-              label={receipt.status === 'rejected' ? 'The network refused this answer' : recorded ? 'Recorded on Midnight' : 'Recording on Midnight…'}
-              detail={recorded ? when(receipt.recordedAt) : receipt.status === 'rejected' ? receipt.error : 'Usually under a minute'}
-            />
-            {deleted && <Step done label="Answer deleted by its sender" detail={when(receipt.deletedAt)} />}
-          </ol>
-          <dl className="space-y-3 border-t bg-muted/30 p-6 text-sm">
-            <Detail label="Receipt" value={receipt.id} />
-            <Detail label="Network" value={networkOf(receipt.form.network).label} plain />
-            <Detail label="Form contract" value={receipt.form.contractAddress} />
-            {networkOf(receipt.form.network).explorer && (
-              <div className="flex justify-end">
-                <a className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" href={networkOf(receipt.form.network).explorer!(receipt.form.contractAddress)} target="_blank" rel="noreferrer">
-                  See the form’s contract on a Midnight explorer
-                </a>
-              </div>
+
+        <section className="overflow-hidden rounded-2xl border bg-background shadow-window">
+          {/* The ticket's top: the seal, stamped once the entry is on Midnight, over a faint field of seals. */}
+          <div className="relative flex h-36 items-center justify-center overflow-hidden border-b bg-chalk">
+            <div aria-hidden className="absolute inset-0 bg-[url(/favicon.svg)] bg-[length:26px_26px] opacity-[0.06] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
+            {recorded ? (
+              <Seal className="relative size-20 -rotate-6 text-seal duration-500 ease-out animate-in fade-in zoom-in-150 spin-in-12 motion-reduce:animate-none" title="Recorded on Midnight" />
+            ) : rejected ? (
+              <span className="relative flex size-16 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                <XIcon className="size-7" />
+              </span>
+            ) : (
+              <span className="relative flex size-20 items-center justify-center">
+                <span aria-hidden className="absolute inset-0 animate-[spin_8s_linear_infinite] rounded-full border-2 border-dashed border-foreground/20 motion-reduce:animate-none" />
+                <Spinner className="size-5 text-muted-foreground" />
+              </span>
             )}
-            {receipt.txId && <Detail label="Transaction" value={receipt.txId} />}
+          </div>
+          <div className="space-y-2 px-6 pt-5 pb-5 text-center">
+            <p className={cn('eyebrow', recorded ? 'text-seal' : rejected ? 'text-destructive' : '')} aria-live="polite">
+              {status}
+            </p>
+            <h1 className="text-[22px] leading-snug font-title tracking-tight text-balance">{receipt.form.title}</h1>
+            <p className="text-sm text-muted-foreground">{deleted ? `Answer deleted by its sender, ${when(receipt.deletedAt)}` : subtitle}</p>
+          </div>
+          <dl className="grid grid-cols-2 gap-px border-t bg-border text-sm">
+            <Cell label="Entry" value={mine ? entryLabel(BigInt(mine.nullifier)) : `${receipt.id.slice(0, 12)}…`} mono />
+            <Cell
+              label="Network"
+              value={
+                <span className="flex items-center gap-1.5">
+                  <MidnightMark className="size-3.5 text-midnight" title="" aria-hidden />
+                  {net.short}
+                </span>
+              }
+            />
+            <Cell label="Sent" value={when(receipt.createdAt) ?? '…'} />
+            <Cell label="Recorded" value={recorded ? (when(receipt.recordedAt) ?? '…') : rejected ? 'No' : 'Recording…'} />
           </dl>
+          <details className="group border-t">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-3.5 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+              Proof details
+              <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <dl className="space-y-3 border-t bg-muted/30 px-6 py-4 text-sm">
+              <Detail label="Receipt" value={receipt.id} />
+              <Detail label="Form contract" value={receipt.form.contractAddress} />
+              {receipt.txId && <Detail label="Transaction" value={receipt.txId} />}
+              {net.explorer && (
+                <a className="inline-flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-4 hover:text-midnight" href={net.explorer(receipt.form.contractAddress)} target="_blank" rel="noreferrer">
+                  See the form’s contract on a Midnight explorer <ArrowUpRightIcon className="size-3" />
+                </a>
+              )}
+            </dl>
+          </details>
         </section>
 
         {receipt.draw && <DrawResult receipt={receipt} mine={mine} onClaimed={() => void queryClient.invalidateQueries({ queryKey: receiptQuery(id).queryKey })} />}
@@ -94,7 +131,7 @@ function ReceiptPage() {
         <PublicAnnouncements slug={receipt.form.slug} network={receipt.form.network} contractAddress={receipt.form.contractAddress} />
 
         <section className="flex gap-3 rounded-xl border bg-background p-5 text-sm">
-          <ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-verified" />
+          <ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-midnight" />
           <div className="space-y-1">
             <p className="font-medium">What this proves</p>
             <p className="text-muted-foreground">
@@ -110,22 +147,12 @@ function ReceiptPage() {
   );
 }
 
-function Step({ label, detail, done, active, failed }: { label: string; detail?: string | null; done?: boolean; active?: boolean; failed?: boolean }) {
+function Cell({ label, value, mono }: { label: string; value: ReactNode; mono?: boolean }) {
   return (
-    <li className="flex gap-3">
-      <span
-        className={cn(
-          'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full',
-          done ? 'bg-verified text-white' : failed ? 'bg-destructive text-white' : 'border border-border-strong',
-        )}
-      >
-        {done ? <CheckIcon className="size-3" strokeWidth={3} /> : active ? <Spinner className="size-3" /> : null}
-      </span>
-      <div>
-        <p className={cn('text-sm font-medium', !done && !failed && 'text-muted-foreground')}>{label}</p>
-        {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
-      </div>
-    </li>
+    <div className="space-y-1 bg-background px-5 py-3.5">
+      <dt className="eyebrow">{label}</dt>
+      <dd className={cn('truncate', mono && 'font-mono text-[13px]')}>{value}</dd>
+    </div>
   );
 }
 

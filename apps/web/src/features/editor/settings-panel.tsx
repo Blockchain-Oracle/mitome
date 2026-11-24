@@ -16,6 +16,7 @@ import { toast } from '@mitome/ui/components/sonner';
 import type { FormDetail } from '@/lib/api';
 import { formKeys } from '@/features/forms/queries';
 import { runOwnerAction } from '@/features/forms/owner-actions';
+import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 
 const toLocalInput = (unix?: number) => {
   if (!unix) return '';
@@ -254,7 +255,7 @@ function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (pat
             />
           </Field>
           <p className="flex gap-2 rounded-lg bg-midnight-soft px-3.5 py-3 text-[13px] text-foreground/80">
-            <span aria-hidden className="mt-1.5 size-1.5 shrink-0 bg-midnight" />A minute after entries close, Midnight’s next block picks the winners. Nobody can know it in advance, and anyone can
+            <MidnightMark className="mt-0.5 size-4 text-midnight" title="" aria-hidden />A minute after entries close, Midnight’s next block picks the winners. Nobody can know it in advance, and anyone can
             check.
           </p>
           {!s.closesAt && <p className="text-sm text-warning">Set a closing time above. The draw happens right after it.</p>}

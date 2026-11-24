@@ -20,3 +20,6 @@ export function countryName(alpha3: string, locale?: string): string {
     return alpha3;
   }
 }
+
+/** The two-letter code for a three-letter one (flags are named by it). */
+export const alpha2Of = (alpha3: string): string | undefined => COUNTRIES.find((x) => x.alpha3 === alpha3)?.alpha2;

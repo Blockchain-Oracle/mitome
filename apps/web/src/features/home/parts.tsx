@@ -7,6 +7,7 @@ import { cloneElement, type ReactElement, type ReactNode } from 'react';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import { Seal } from '@mitome/ui/components/seal';
 import { cn } from '@mitome/ui/lib/utils';
+import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 
 /** `target` is an empty link or button; the step's content goes inside it. */
 export type Step = { id: string; title: string; description: string; done: boolean; target: ReactElement<{ className?: string; children?: ReactNode }> };
@@ -86,7 +87,7 @@ export function DrawPreview() {
         ))}
       </ul>
       <p className="flex items-center gap-1.5 text-muted-foreground">
-        <Marker tone="midnight" className="size-1.5" /> Drawn from Midnight block #9,445
+        <MidnightMark className="size-3.5 text-midnight" /> Drawn from Midnight block #9,445
       </p>
     </div>
   );
@@ -120,7 +121,7 @@ export function AnnouncementPreview() {
       <p className="eyebrow text-[10px]">Update from Northwind events</p>
       <p className="text-[13px] leading-snug">Tickets go out by email on Friday. Winners who haven’t claimed yet have until Sunday.</p>
       <p className="flex items-center gap-1.5 border-t pt-2.5 text-midnight">
-        <CheckIcon className="size-3.5" strokeWidth={2.5} />
+        <MidnightMark className="size-3.5" />
         Signed by the organiser · checked on Midnight
       </p>
     </div>

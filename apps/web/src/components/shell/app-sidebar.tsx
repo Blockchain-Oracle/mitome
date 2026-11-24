@@ -25,6 +25,7 @@ import { openCommandMenu } from './command-menu';
 import { AccountMenu } from './account-menu';
 import type { Me } from '@/lib/api';
 import { modKey } from './platform';
+import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 
 export function AppSidebar({ me }: { me: Me }) {
   const pathname = useLocation({ select: (l) => l.pathname });
@@ -97,7 +98,7 @@ export function AppSidebar({ me }: { me: Me }) {
             <SidebarMenuItem>
               <SidebarMenuButton asChild size="sm" tooltip={`Midnight: ${networks.map((n) => `${networkOf(n.network).short} ${n.status === 'ready' ? 'ready' : n.status}`).join(', ')}`} className="text-muted-foreground">
                 <a href={`${DOCS_URL}/midnight`} target="_blank" rel="noreferrer">
-                  <span aria-hidden className="ml-0.5 size-2 shrink-0 bg-midnight" />
+                  <MidnightMark className="text-midnight" title="" aria-hidden />
                   <span className="truncate">
                     Midnight · {networks.map((n) => networkOf(n.network).short).join(', ')}
                   </span>

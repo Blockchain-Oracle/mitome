@@ -3,6 +3,10 @@
 // person's words. Shared by the respondent page and the editor's canvas.
 import { ShieldCheckIcon, XIcon } from 'lucide-react';
 import { countryName, type Check } from '@mitome/form-schema';
+import { Flag } from '@/components/flag';
+
+/** One phone scan of the passport or ID card's chip covers every passport check on the form. */
+const PASSPORT_ACTION = 'Scan your passport or ID';
 
 const providerName = (p: string) => (p === 'x' ? 'X' : p[0]!.toUpperCase() + p.slice(1));
 
@@ -15,20 +19,20 @@ const countryList = (codes: string[]) =>
 export function checkCopy(c: Check): { shared: string; kept: string; action: string } {
   switch (c.kind) {
     case 'age':
-      return { shared: `You are ${c.minAge} or older`, kept: 'Your date of birth, name and document', action: 'Verify with ZKPassport' };
+      return { shared: `You are ${c.minAge} or older`, kept: 'Your date of birth, name and document', action: PASSPORT_ACTION };
     case 'country':
       return {
         shared: c.mode === 'allow' ? `You are from ${countryList(c.countries)}` : `You are not from ${countryList(c.countries)}`,
         kept: 'Your nationality, name and document',
-        action: 'Verify with ZKPassport',
+        action: PASSPORT_ACTION,
       };
     case 'person':
-      return { shared: 'You are a real person, answering once', kept: 'Who you are', action: 'Verify with ZKPassport' };
+      return { shared: 'You are a real person, answering once', kept: 'Who you are', action: PASSPORT_ACTION };
     case 'identity':
       return {
         shared: c.sanctions ? 'Your document is valid and not on sanctions lists' : 'Your document is valid',
         kept: 'Your name, document number and photo',
-        action: 'Verify with ZKPassport',
+        action: PASSPORT_ACTION,
       };
     case 'email':
       return {
@@ -54,12 +58,19 @@ export function CheckFacts({ check }: { check: Check }) {
   return (
     <div className="space-y-2 rounded-[var(--form-radius)] border border-current/15 p-4 text-sm">
       <p className="flex items-start gap-2">
-        <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-[#0070f3]" />
+        <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-[var(--form-midnight)]" />
         <span>
           <span className="opacity-60">The form learns: </span>
           {s.shared}
         </span>
       </p>
+      {check.kind === 'country' && (
+        <p className="flex flex-wrap gap-1.5 pl-6" aria-hidden>
+          {check.countries.slice(0, 12).map((code) => (
+            <Flag key={code} alpha3={code} />
+          ))}
+        </p>
+      )}
       <p className="flex items-start gap-2 opacity-60">
         <XIcon className="mt-0.5 size-4 shrink-0" />
         <span>Never shared: {s.kept}</span>

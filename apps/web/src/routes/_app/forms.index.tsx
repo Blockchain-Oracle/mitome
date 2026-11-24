@@ -18,6 +18,7 @@ import { networkOf } from '@/lib/networks';
 import { timeAgo } from '@/lib/time';
 import type { FormSummary } from '@/lib/api';
 import { cn } from '@mitome/ui/lib/utils';
+import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 
 type FormsSearch = { view?: 'archived' };
 
@@ -203,7 +204,7 @@ function ContractChip({ address, network }: { address: string; network: string |
   const short = `${address.slice(0, 6)}…${address.slice(-4)}`;
   const body = (
     <>
-      <span aria-hidden className="size-1.5 bg-midnight" />
+      <MidnightMark className="size-3.5 text-midnight" title="" aria-hidden />
       <span className="font-mono">{short}</span>
       {net.explorer && <ArrowUpRightIcon className="size-3" />}
     </>

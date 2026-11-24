@@ -72,7 +72,7 @@ function Problem({ children, onRetry }: { children: React.ReactNode; onRetry?: (
 
 export function Verified({ label = 'Verified' }: { label?: string }) {
   return (
-    <p className="inline-flex items-center gap-2 rounded-full bg-[#0070f3]/10 px-3 py-1.5 text-sm font-medium text-[#0070f3]">
+    <p className="inline-flex items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--form-midnight)_12%,transparent)] px-3 py-1.5 text-sm font-medium text-[var(--form-midnight)]">
       <CheckIcon className="size-4" strokeWidth={2.5} />
       {label}
     </p>
@@ -200,7 +200,7 @@ function PassportStep({ r, active }: { r: Respondent; active: boolean }) {
           }
         },
         onReject: () => (s.setError('You declined on your phone.'), setRequest(null)),
-        onError: (e) => (s.setError(e || 'The ZKPassport app reported a problem.'), setRequest(null)),
+        onError: (e) => (s.setError(e || 'The passport app on your phone reported a problem. Try again.'), setRequest(null)),
       });
       cancel.current = handle.cancel;
       setRequest(handle);
@@ -214,12 +214,12 @@ function PassportStep({ r, active }: { r: Respondent; active: boolean }) {
       <div className="space-y-3">
         <FormButton onClick={() => void begin()} busy={s.busy}>
           <SmartphoneIcon className="size-4" />
-          Verify with ZKPassport
+          Scan your passport or ID
         </FormButton>
         <p className="text-xs leading-relaxed opacity-60">
-          ZKPassport reads your passport or ID card’s chip on your phone and proves only what this form asks.{' '}
+          Your phone reads the chip in your passport or ID card and proves only what this form asks. Nothing on it is shared. It uses the free{' '}
           <a className="underline underline-offset-2" href="https://zkpassport.id" target="_blank" rel="noreferrer">
-            Get the free app
+            ZKPassport app
           </a>
           .
         </p>
@@ -234,7 +234,7 @@ function PassportStep({ r, active }: { r: Respondent; active: boolean }) {
           <QrCode text={request.url} />
           <div className="space-y-2 text-sm">
             <p className="flex items-center gap-2 font-medium">
-              {phase !== 'waiting' && <span className="size-2 animate-pulse rounded-full bg-[#0070f3]" />}
+              {phase !== 'waiting' && <span className="size-2 animate-pulse rounded-full bg-[var(--form-midnight)]" />}
               {PASSPORT_PHASES[phase]}
             </p>
             <p className="opacity-60">Open the ZKPassport app if your camera doesn’t offer it.</p>
@@ -247,10 +247,10 @@ function PassportStep({ r, active }: { r: Respondent; active: boolean }) {
         <div className="space-y-3">
           <FormButton onClick={() => window.open(request.url, '_blank', 'noopener')}>
             <ExternalLinkIcon className="size-4" />
-            Open ZKPassport
+            Open the passport app
           </FormButton>
           <p className="flex items-center gap-2 text-sm">
-            {phase !== 'waiting' && <span className="size-2 animate-pulse rounded-full bg-[#0070f3]" />}
+            {phase !== 'waiting' && <span className="size-2 animate-pulse rounded-full bg-[var(--form-midnight)]" />}
             {phase === 'waiting' ? 'Come back here when the app says done.' : PASSPORT_PHASES[phase]}
           </p>
           <button type="button" className="text-sm underline-offset-4 opacity-70 hover:underline" onClick={() => setShowQr(true)}>

@@ -87,7 +87,7 @@ export function DrawPanel({ form, publicDraw }: { form: FormDetail; publicDraw: 
   }, [draw?.fingerprint, draw?.recordedTxId]);
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-5 rounded-2xl bg-background p-5 ring-1 ring-foreground/[0.07] md:p-6">
+    <section className="mx-auto w-full max-w-6xl space-y-5 rounded-2xl bg-background p-5 ring-1 ring-border md:p-6">
       <div className="flex flex-wrap items-start gap-4">
         <Seal className="size-11" />
         <div className="min-w-0 flex-1 space-y-1">
@@ -121,7 +121,7 @@ export function DrawPanel({ form, publicDraw }: { form: FormDetail; publicDraw: 
           <p className="text-sm font-medium">
             Winners <span className="font-normal text-muted-foreground">· {claims.length} of {draw.winners.length} claimed</span>
           </p>
-          <ul className="divide-y rounded-xl ring-1 ring-foreground/[0.07]">
+          <ul className="divide-y rounded-xl ring-1 ring-border">
             {draw.winners.map((w, i) => {
               const c = claimed.get(w);
               return (

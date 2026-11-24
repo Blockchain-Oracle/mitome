@@ -19,6 +19,7 @@ import { readChain } from '@/features/results/read-chain';
 import { answerForForm, type SentAnswer } from '@/features/respond/local-store';
 import type { PublicForm, PublicDraw } from '@/features/respond/types';
 import { checkDraw, type CheckState, type DrawCheck } from './check-draw';
+import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 
 const when = (unix: number) => new Date(unix * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -54,13 +55,21 @@ export function EntriesPage({ form }: { form: PublicForm }) {
           : 'lost';
 
   return (
-    <main className="min-h-svh bg-background">
+    <main className="min-h-svh bg-canvas">
       <div className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-10 sm:py-16">
         <Link to="/f/$slug" params={{ slug: form.slug }} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeftIcon className="size-4" /> {form.document.title}
         </Link>
 
         <header className="space-y-4">
+          <p className="eyebrow flex flex-wrap items-center gap-2">
+            <MidnightMark className="size-3.5 text-midnight" title="" aria-hidden /> Entries on {net.label}
+            {net.explorer && (
+              <a href={net.explorer(form.contractAddress)} target="_blank" rel="noreferrer" className="normal-case tracking-normal text-muted-foreground underline-offset-4 hover:text-midnight hover:underline">
+                · see the contract
+              </a>
+            )}
+          </p>
           <Seal className="size-14" />
           <div className="space-y-2">
             <h1 className="text-4xl leading-[1.05] font-title tracking-tight text-balance sm:text-5xl">
@@ -83,7 +92,7 @@ export function EntriesPage({ form }: { form: PublicForm }) {
               {winners.map((w, i) => (
                 <li
                   key={w}
-                  className={cn('flex items-center gap-3 rounded-xl px-4 py-3 ring-1 ring-foreground/[0.07]', mine?.nullifier === w && 'bg-seal-soft ring-seal/30')}
+                  className={cn('flex items-center gap-3 rounded-xl border bg-background px-4 py-3', mine?.nullifier === w && 'border-seal/40 bg-seal-soft')}
                 >
                   <span className="w-8 text-sm text-subtle-foreground tabular-nums">{i + 1}</span>
                   <span className="font-mono text-sm">{entryLabel(BigInt(w))}</span>
@@ -135,7 +144,7 @@ function YourEntry({ status, label, receiptId }: { status: Exclude<MyStatus, 'no
     lost: { title: 'Not this time', text: 'Your entry was in the draw, and the dice picked others. Thanks for entering.' },
   }[status];
   return (
-    <section className={cn('flex items-center gap-4 rounded-2xl p-5 ring-1', status === 'won' ? 'bg-seal-soft ring-seal/30' : 'ring-foreground/[0.07]')}>
+    <section className={cn('flex items-center gap-4 rounded-2xl p-5 ring-1', status === 'won' ? 'bg-seal-soft ring-seal/30' : 'bg-background ring-border')}>
       {status === 'won' ? <Seal className="size-12" /> : <Seal variant="solid" className="size-10 text-foreground/80" />}
       <div className="min-w-0 flex-1">
         <p className="font-medium">
@@ -171,7 +180,7 @@ function DrawTimeline({ draw }: { draw: PublicDraw }) {
   return (
     <ol className="grid gap-3 sm:grid-cols-3">
       {steps.map((s) => (
-        <li key={s.label} className={cn('space-y-1 rounded-xl p-4 ring-1 ring-foreground/[0.07]', s.active && 'ring-foreground/20')}>
+        <li key={s.label} className={cn('space-y-1 rounded-xl bg-background p-4 ring-1 ring-border', s.active && 'ring-foreground/20')}>
           <span className={cn('flex size-6 items-center justify-center rounded-full', s.done ? 'bg-seal text-seal-foreground' : 'bg-muted text-muted-foreground')}>
             {s.done ? <CheckIcon className="size-3.5" /> : s.active ? <Spinner className="size-3.5" /> : <CircleDashedIcon className="size-3.5" />}
           </span>
