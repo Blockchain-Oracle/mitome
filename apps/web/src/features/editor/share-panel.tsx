@@ -1,10 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
-import { CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, RocketIcon } from 'lucide-react';
+import { CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, PencilIcon, RocketIcon } from 'lucide-react';
 import { Button } from '@mitome/ui/components/button';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@mitome/ui/components/input-group';
 import { ToggleGroup, ToggleGroupItem } from '@mitome/ui/components/toggle-group';
-import type { FormDetail } from '@/lib/api';
+import { api, ApiError, type FormDetail } from '@/lib/api';
+import { formKeys } from '@/features/forms/queries';
+import { Spinner } from '@mitome/ui/components/spinner';
+import { toast } from '@mitome/ui/components/sonner';
 import { networkOf } from '@/lib/networks';
 import { CheckInBlock } from '@/features/tickets/check-in-block';
 
@@ -124,6 +128,7 @@ export function SharePanel({
               </InputGroupButton>
             </InputGroupAddon>
           </InputGroup>
+          <CustomLink form={form} origin={origin} />
         </Block>
         <Block title="QR code" description="For posters, slides and events.">
           <div className="flex items-end gap-4">
@@ -182,5 +187,77 @@ export function SharePanel({
         </Block>
       </div>
     </div>
+  );
+}
+
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** A link of your own (/f/summer-party). The old one keeps working, so printed QR codes and posts don't break. */
+function CustomLink({ form, origin }: { form: FormDetail; origin: string }) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [slug, setSlug] = useState(form.slug);
+  const save = useMutation({
+    mutationFn: (next: string) => api<{ slug: string }>(`/api/forms/${form.id}/slug`, { method: 'PATCH', body: { slug: next } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: formKeys.detail(form.id) });
+      setEditing(false);
+      toast.success('Link changed', { description: 'The old link still works.' });
+    },
+  });
+  const clean = slug.trim().toLowerCase();
+  const problem = !clean
+    ? null
+    : clean.length < 3
+      ? 'At least 3 characters'
+      : clean.length > 48
+        ? 'At most 48 characters'
+        : !SLUG.test(clean)
+          ? 'Use lowercase letters, numbers and single hyphens'
+          : null;
+  if (!editing)
+    return (
+      <button
+        type="button"
+        onClick={() => (setSlug(form.slug), setEditing(true))}
+        className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+      >
+        <PencilIcon className="size-3.5" /> Change the link
+      </button>
+    );
+  return (
+    <form
+      className="mt-3 space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!problem && clean && clean !== form.slug) save.mutate(clean);
+      }}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <InputGroup className="min-w-0 flex-1">
+          <InputGroupAddon className="font-mono text-xs text-muted-foreground">{origin.replace(/^https?:\/\//, '')}/f/</InputGroupAddon>
+          <InputGroupInput
+            autoFocus
+            value={slug}
+            onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))}
+            className="font-mono text-sm"
+            maxLength={48}
+            aria-label="Your link"
+            aria-invalid={Boolean(problem) || save.isError}
+          />
+        </InputGroup>
+        <div className="flex gap-2">
+          <Button type="button" variant="ghost" size="sm" onClick={() => (setEditing(false), save.reset())}>
+            Cancel
+          </Button>
+          <Button type="submit" size="sm" disabled={Boolean(problem) || !clean || clean === form.slug || save.isPending}>
+            {save.isPending && <Spinner />} Save
+          </Button>
+        </div>
+      </div>
+      <p className={problem || save.isError ? 'text-[13px] text-destructive' : 'text-[13px] text-muted-foreground'}>
+        {problem ?? (save.error instanceof ApiError ? save.error.message : save.isError ? 'That didn’t save. Try again.' : 'The old link and printed QR codes keep working.')}
+      </p>
+    </form>
   );
 }

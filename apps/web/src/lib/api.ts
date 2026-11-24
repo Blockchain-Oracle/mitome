@@ -88,6 +88,8 @@ export interface FormSummary {
   tickets: boolean;
   /** Tickets used at the door (in the forms list). */
   checkedIn?: number;
+  /** In the trash since then (null: not deleted). */
+  deletedAt?: string | null;
   /** Unix seconds; a live form before or after these is Scheduled or Ended. */
   opensAt?: number | null;
   closesAt?: number | null;
