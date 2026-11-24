@@ -13,7 +13,7 @@ import { checksOf, emptyForm, FormDocumentSchema, type FormDocument } from '@mit
 import { toBase64Url, toHex } from '@mitome/crypto';
 import { Phase } from '@mitome/contract/signing';
 import { db } from '../db/client.js';
-import { announcement, answerFile, form, formDraw, formVersion, ownerAction, submission, user } from '../db/schema.js';
+import { announcement, answerFile, checkIn, form, formDraw, formVersion, ownerAction, submission, user } from '../db/schema.js';
 import { getFile } from '../lib/files.js';
 import { base64url, fieldText, signatureJson } from '../lib/encoding.js';
 import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
@@ -63,6 +63,8 @@ const summary = (row: typeof form.$inferSelect, responses: number, published?: F
   archivedAt: row.archivedAt,
   entry: entryOf(published ?? (row.draft as FormDocument), drawSealed),
   announcements,
+  /** The published version gives out tickets (the door checks tickets against what people answered). */
+  tickets: Boolean(published?.settings.tickets),
 });
 
 export const formRoutes = new Hono<AppEnv>()
@@ -76,16 +78,18 @@ export const formRoutes = new Hono<AppEnv>()
       .groupBy(submission.formId)
       .as('responses');
     const posts = db.select({ formId: announcement.formId, n: count().as('posts') }).from(announcement).groupBy(announcement.formId).as('posts');
+    const doors = db.select({ formId: checkIn.formId, n: count().as('checked_in') }).from(checkIn).groupBy(checkIn.formId).as('doors');
     const rows = await db
-      .select({ form, n: responses.n, published: formVersion.document, drawTx: formDraw.recordedTxId, posts: posts.n })
+      .select({ form, n: responses.n, published: formVersion.document, drawTx: formDraw.recordedTxId, posts: posts.n, checkedIn: doors.n })
       .from(form)
       .leftJoin(responses, eq(responses.formId, form.id))
       .leftJoin(posts, eq(posts.formId, form.id))
+      .leftJoin(doors, eq(doors.formId, form.id))
       .leftJoin(formVersion, and(eq(formVersion.formId, form.id), eq(formVersion.version, form.publishedVersion)))
       .leftJoin(formDraw, eq(formDraw.formId, form.id))
       .where(and(eq(form.organizationId, organizationId), archived ? isNotNull(form.archivedAt) : isNull(form.archivedAt)))
       .orderBy(desc(form.updatedAt));
-    return c.json({ forms: rows.map((r) => summary(r.form, Number(r.n ?? 0), r.published, Boolean(r.drawTx), Number(r.posts ?? 0))) });
+    return c.json({ forms: rows.map((r) => ({ ...summary(r.form, Number(r.n ?? 0), r.published, Boolean(r.drawTx), Number(r.posts ?? 0)), checkedIn: Number(r.checkedIn ?? 0) })) });
   })
   .post('/forms', zValidator('json', z.object({ title: z.string().trim().min(1).max(120).optional(), document: draftBody.optional() })), async (c) => {
     const { user, organizationId } = await requireWorkspace(c);
@@ -103,7 +107,14 @@ export const formRoutes = new Hono<AppEnv>()
     const { organizationId } = await requireWorkspace(c);
     const row = await ownForm(c.req.param('id'), organizationId);
     const [{ n }] = (await db.select({ n: count() }).from(submission).where(and(eq(submission.formId, row.id), eq(submission.status, 'recorded')))) as [{ n: number }];
-    return c.json({ form: { ...summary(row, n), draft: row.draft, revision: row.revision, publishedVersion: row.publishedVersion, rulesHash: row.rulesHash } });
+    // What people see (spots, tickets) comes from the published version, not the draft being edited.
+    const [published] = row.publishedVersion
+      ? await db.select({ document: formVersion.document }).from(formVersion).where(and(eq(formVersion.formId, row.id), eq(formVersion.version, row.publishedVersion))).limit(1)
+      : [];
+    const [sealed] = await db.select({ tx: formDraw.recordedTxId }).from(formDraw).where(eq(formDraw.formId, row.id)).limit(1);
+    return c.json({
+      form: { ...summary(row, n, published?.document ?? null, Boolean(sealed?.tx)), draft: row.draft, revision: row.revision, publishedVersion: row.publishedVersion, rulesHash: row.rulesHash },
+    });
   })
   .patch('/forms/:id', zValidator('json', z.object({ draft: draftBody, revision: z.number().int().min(1) })), async (c) => {
     const { organizationId } = await requireWorkspace(c);

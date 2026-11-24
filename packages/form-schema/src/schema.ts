@@ -229,6 +229,21 @@ export const SettingsSchema = z.object({
    * advance (the next Midnight block), by public rules anyone can rerun (packages/contract SPEC.md, "Fair draw").
    */
   draw: z.object({ winners: z.number().int().min(1).max(10_000) }).optional(),
+  /** The event a form lets people into: shown on the welcome screen, the ticket and the entries page. */
+  event: z
+    .object({
+      /** Unix seconds. */
+      startsAt: z.number().int().positive(),
+      endsAt: z.number().int().positive().optional(),
+      /** A venue and address, or "Online". */
+      place: optionalText(200),
+    })
+    .optional(),
+  /**
+   * Each spot gets a ticket to scan at the door: the draw's winners, or every recorded entry when there's no
+   * draw (a response limit makes those first come). Each ticket works once.
+   */
+  tickets: z.boolean().default(false),
   layout: z.enum(['one_per_screen', 'single_page']).default('one_per_screen'),
   progressBar: z.boolean().default(true),
   allowBack: z.boolean().default(true),
@@ -255,6 +270,11 @@ export const ThemeSchema = z.object({
   font: z.string().max(60).default('Geist'),
   logoUrl: webUrl.optional(),
   backgroundImageUrl: webUrl.optional(),
+  /**
+   * The cover at the top of the welcome screen and on the ticket: one of Mitome's own covers
+   * (`/covers/<name>.webp`, a path) or an image on the web.
+   */
+  coverImageUrl: z.union([webUrl, z.string().regex(/^\/covers\/[a-z0-9-]+\.(webp|jpg|png)$/)]).optional(),
   radius: z.enum(['none', 'small', 'medium', 'large', 'full']).default('medium'),
 });
 export type Theme = z.infer<typeof ThemeSchema>;
@@ -308,6 +328,8 @@ export const FormDocumentSchema = z
     const { opensAt, closesAt } = doc.settings;
     if (opensAt && closesAt && closesAt <= opensAt) ctx.addIssue({ code: 'custom', message: 'The form must close after it opens', path: ['settings', 'closesAt'] });
     if (doc.settings.draw && !closesAt) ctx.addIssue({ code: 'custom', message: 'A draw needs a closing time: winners are drawn right after it', path: ['settings', 'closesAt'] });
+    const ev = doc.settings.event;
+    if (ev?.endsAt && ev.endsAt <= ev.startsAt) ctx.addIssue({ code: 'custom', message: 'The event must end after it starts', path: ['settings', 'event'] });
   });
 export type FormDocument = z.infer<typeof FormDocumentSchema>;
 export type FormDocumentInput = z.input<typeof FormDocumentSchema>;

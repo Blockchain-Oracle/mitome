@@ -31,5 +31,7 @@ Mitome is licensed under Apache-2.0. It builds on the work below; each keeps its
 | [Midnight's mark](https://github.com/midnightntwrk/midnight-docs/blob/main/static/img/midnight-logo.svg) | Midnight's brand | The ring mark in `packages/ui/src/components/midnight-mark.tsx`, shown wherever Mitome says something happens on Midnight |
 | [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) | MIT | Country flags in the country check |
 | [Source Serif 4](https://github.com/adobe-fonts/source-serif) | SIL Open Font License 1.1 | Editorial text |
+| [barcode-detector](https://github.com/Sec-ant/barcode-detector) and [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (ZXing-C++, Apache-2.0) | MIT | Reading ticket QR codes at the door on browsers without a built-in reader |
+| [node-qrcode](https://github.com/soldair/node-qrcode) | MIT | QR codes for form links and tickets |
 
 Brand names and logos belong to their owners and are used only to name the services Mitome works with.

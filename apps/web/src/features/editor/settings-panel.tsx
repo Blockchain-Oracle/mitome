@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouteContext } from '@tanstack/react-router';
-import { ChevronDownIcon, CirclePauseIcon, CirclePlayIcon, LockIcon } from 'lucide-react';
+import { ChevronDownIcon, CirclePauseIcon, CirclePlayIcon, LockIcon, TicketIcon } from 'lucide-react';
 import { cn } from '@mitome/ui/lib/utils';
 import type { FormDocument, Settings } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
@@ -57,6 +57,7 @@ export function SettingsPanel({ form, doc, update }: { form: FormDetail; doc: Fo
       <div className="mx-auto max-w-3xl px-6">
         {form.contractAddress && <LiveControls form={form} />}
         <FairEntry settings={s} set={set} sealed={sealed} />
+        <EventAndTickets settings={s} set={set} />
         <Section title="When it’s open" description="Midnight enforces these times.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Opens" hint={sealed}>
@@ -260,6 +261,52 @@ function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (pat
           </p>
           {!s.closesAt && <p className="text-sm text-warning">Set a closing time above. The draw happens right after it.</p>}
         </>
+      )}
+    </Section>
+  );
+}
+
+/**
+ * The event a form lets people into, and its tickets: each spot gets a ticket that the team scans at the
+ * door (the draw's winners, or every entry when there's no draw). The ticket is checked against Midnight.
+ */
+function EventAndTickets({ settings: s, set }: { settings: Settings; set: (patch: Partial<Settings>) => void }) {
+  const ev = s.event;
+  const setEvent = (patch: Partial<NonNullable<Settings['event']>>) => {
+    const next = { ...ev, ...patch };
+    set({ event: next.startsAt ? (next as NonNullable<Settings['event']>) : undefined });
+  };
+  const holders = s.draw ? 'Each winner of the draw' : s.responseLimit !== undefined ? 'Each of the first spots' : 'Everyone who enters';
+  return (
+    <Section title="Event and tickets" description="Where your spots get people in.">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Starts">
+          <Input type="datetime-local" value={toLocalInput(ev?.startsAt)} onChange={(e) => setEvent({ startsAt: fromLocalInput(e.target.value) })} />
+        </Field>
+        <Field label="Ends" hint="Optional.">
+          <Input type="datetime-local" disabled={!ev} value={toLocalInput(ev?.endsAt)} onChange={(e) => setEvent({ endsAt: fromLocalInput(e.target.value) })} />
+        </Field>
+      </div>
+      <Field label="Place" hint="A venue and address, or “Online”.">
+        <Input disabled={!ev} maxLength={200} value={ev?.place ?? ''} placeholder="Shibuya Stream Hall, 3-21-3 Shibuya, Tokyo" onChange={(e) => setEvent({ place: e.target.value || undefined })} />
+      </Field>
+      <label className="flex items-start justify-between gap-4 rounded-lg border p-3.5">
+        <span className="flex gap-3">
+          <TicketIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <span className="space-y-0.5">
+            <span className="block text-sm font-medium">Give each spot a ticket</span>
+            <span className="block text-[13px] text-muted-foreground">
+              {holders} gets a ticket with a QR code. You scan it at the door from your phone, and each ticket works once.
+            </span>
+          </span>
+        </span>
+        <Switch checked={s.tickets} onCheckedChange={(tickets) => set({ tickets })} />
+      </label>
+      {s.tickets && (
+        <p className="flex gap-2 rounded-lg bg-midnight-soft px-3.5 py-3 text-[13px] text-foreground/80">
+          <MidnightMark className="mt-0.5 size-4 shrink-0 text-midnight" title="" aria-hidden />
+          The ticket is signed by the key only the guest’s browser holds, and the door checks it against their entry on Midnight. No names are needed.
+        </p>
       )}
     </Section>
   );

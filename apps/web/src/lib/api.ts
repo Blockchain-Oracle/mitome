@@ -84,6 +84,10 @@ export interface FormSummary {
   entry: { kind: 'draw'; winners: number; closesAt: string | null; drawn: boolean } | { kind: 'first-come'; limit: number } | null;
   /** Signed updates posted to everyone who entered. */
   announcements: number;
+  /** The published version gives each spot a ticket. */
+  tickets: boolean;
+  /** Tickets used at the door (in the forms list). */
+  checkedIn?: number;
 }
 export interface FormDetail extends FormSummary {
   draft: FormDocument;

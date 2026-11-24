@@ -6,6 +6,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '
 import { ToggleGroup, ToggleGroupItem } from '@mitome/ui/components/toggle-group';
 import type { FormDetail } from '@/lib/api';
 import { networkOf } from '@/lib/networks';
+import { CheckInBlock } from '@/features/tickets/check-in-block';
 
 type EmbedMode = 'standard' | 'popup' | 'slider' | 'fullpage';
 const MODES: { mode: EmbedMode; label: string; hint: string }[] = [
@@ -39,7 +40,7 @@ function Block({ title, description, children }: { title: string; description?: 
   );
 }
 
-export function SharePanel({ form, onPublish }: { form: FormDetail; onPublish: () => void }) {
+export function SharePanel({ form, onPublish, onSettings }: { form: FormDetail; onPublish: () => void; onSettings: () => void }) {
   const origin = window.location.origin;
   const link = `${origin}/f/${form.slug}`;
   const { copied, copy } = useCopy();
@@ -105,6 +106,9 @@ export function SharePanel({ form, onPublish }: { form: FormDetail; onPublish: (
               Download PNG
             </Button>
           </div>
+        </Block>
+        <Block title="Tickets and check-in" description="Each spot gets a ticket that works once. You check it against Midnight at the door.">
+          <CheckInBlock form={form} onPublish={onPublish} onSettings={onSettings} />
         </Block>
         <Block title="Embed" description="Put the form on your own site. Answers are still sealed in the person’s browser.">
           <ToggleGroup type="single" variant="outline" value={mode} onValueChange={(m) => m && setMode(m as EmbedMode)}>

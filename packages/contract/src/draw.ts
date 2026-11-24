@@ -37,6 +37,14 @@ export function fieldBytes(value: bigint): Uint8Array {
   return out;
 }
 
+/** The inverse of `fieldBytes`: 32 little-endian bytes back to the field element. */
+export function fieldFromBytes(bytes: Uint8Array): bigint {
+  if (bytes.length !== 32) throw new Error('A field element is 32 bytes');
+  let v = 0n;
+  for (let i = 31; i >= 0; i--) v = (v << 8n) | BigInt(bytes[i]!);
+  return v;
+}
+
 function concat(...parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;

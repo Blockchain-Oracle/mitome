@@ -121,13 +121,15 @@ export function PublishDialog({ formId, deployedNetwork, open, onOpenChange, pro
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
         <DialogHeader>
-          <DialogTitle>{phase.kind === 'live' ? 'Your form is live' : 'Publish this form'}</DialogTitle>
+          <DialogTitle>{phase.kind === 'live' ? 'Your form is live' : deployedNetwork ? 'Publish your changes' : 'Publish this form'}</DialogTitle>
           <DialogDescription>
             {phase.kind === 'live'
               ? phase.updatedOnly
                 ? 'People now see the latest version.'
                 : `Recorded on Midnight${phase.seconds ? ` in ${Math.round(phase.seconds)} seconds` : ''}. Answers go into its own contract, and only your team can read them.`
-              : 'Your form gets its own contract on Midnight. People who answer don’t need a wallet: Mitome pays the fees.'}
+              : deployedNetwork
+                ? 'People see them right away. The form keeps its contract on Midnight unless you changed what the contract enforces: its checks or opening times.'
+                : 'Your form gets its own contract on Midnight. People who answer don’t need a wallet: Mitome pays the fees.'}
           </DialogDescription>
         </DialogHeader>
 

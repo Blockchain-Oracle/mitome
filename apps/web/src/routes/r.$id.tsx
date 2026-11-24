@@ -20,6 +20,8 @@ import type { Receipt } from '@/features/respond/types';
 import { networkOf } from '@/lib/networks';
 import { PublicAnnouncements } from '@/features/inbox/public-announcements';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
+import { TicketPass } from '@/features/tickets/ticket-pass';
+import { takeMovedTicket } from '@/features/tickets/ticket-code';
 
 // A public receipt: proof an answer was counted on Midnight, without who sent
 // it or what it said. The browser that sent it can also delete the answer.
@@ -35,17 +37,29 @@ export const Route = createFileRoute('/r/$id')({
 });
 
 const FINAL = new Set(['recorded', 'rejected']);
+/** How often a shown ticket asks whether it has been scanned. */
+const TICKET_POLL_MS = 4_000;
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : null);
 
 function ReceiptPage() {
   const { id } = Route.useParams();
   const queryClient = useQueryClient();
-  const { data: receipt } = useQuery({ ...receiptQuery(id), refetchInterval: (q) => (q.state.data && FINAL.has(q.state.data.status) ? false : 2_000) });
+  const { data: receipt } = useQuery({
+    ...receiptQuery(id),
+    refetchInterval: (q) => {
+      const r = q.state.data;
+      if (!r || !FINAL.has(r.status)) return 2_000;
+      // A ticket waiting at the door: flips to "Checked in" the moment it's scanned.
+      return r.ticket?.holds && !r.ticket.checkedInAt ? TICKET_POLL_MS : false;
+    },
+  });
   const [mine, setMine] = useState<SentAnswer | undefined>();
+  const answerKey = receipt?.answerKey;
   useEffect(() => {
-    void recallAnswer(id).then(setMine);
-  }, [id]);
+    // A ticket moved here from another device arrives in the link's fragment; otherwise, this browser's own.
+    void (async () => setMine((await takeMovedTicket(id, answerKey)) ?? (await recallAnswer(id))))();
+  }, [id, answerKey]);
   useFinishIfStale(receipt, mine);
 
   if (!receipt) return <FormPending />;
@@ -69,6 +83,8 @@ function ReceiptPage() {
             <UsersIcon className="size-4" /> All entries
           </Link>
         </div>
+
+        {recorded && receipt.ticket?.holds && <TicketPass receipt={receipt} mine={mine} />}
 
         <section className="overflow-hidden rounded-2xl border bg-background shadow-window">
           {/* The ticket's top: the seal, stamped once the entry is on Midnight, over a faint field of seals. */}
@@ -95,7 +111,7 @@ function ReceiptPage() {
             <p className="text-sm text-muted-foreground">{deleted ? `Answer deleted by its sender, ${when(receipt.deletedAt)}` : subtitle}</p>
           </div>
           <dl className="grid grid-cols-2 gap-px border-t bg-border text-sm">
-            <Cell label="Entry" value={mine ? entryLabel(BigInt(mine.nullifier)) : `${receipt.id.slice(0, 12)}…`} mono />
+            <Cell label="Entry" value={mine ? entryLabel(BigInt(mine.nullifier)) : (receipt.entry ?? `${receipt.id.slice(0, 12)}…`)} mono />
             <Cell
               label="Network"
               value={
@@ -274,7 +290,7 @@ function DrawResult({ receipt, mine, onClaimed }: { receipt: Receipt; mine: Sent
         <p className="text-muted-foreground">
           {d.winnerCount.toLocaleString()} {d.winnerCount === 1 ? 'winner is' : 'winners are'} drawn after{' '}
           {new Date(d.drawAt * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, by Midnight’s next block. Nobody knows it in advance. Come back to
-          this receipt to see if you won.
+          this receipt to see if you won{receipt.ticket ? '. If you did, your ticket appears here' : ''}.
         </p>
         {entries}
       </section>

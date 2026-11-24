@@ -304,6 +304,50 @@ export const announcement = pgTable(
   (t) => [index().on(t.formId, t.postedAt)],
 );
 
+// --- Tickets and check-in --------------------------------------------------
+
+/**
+ * A door link: lets someone without a Mitome account (a volunteer at the door)
+ * check tickets in for one form, until it's revoked. Only its hash is stored;
+ * the token itself is shown once, as a link and a QR.
+ */
+export const doorLink = pgTable(
+  'door_link',
+  {
+    id: text().primaryKey(),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    /** SHA-256 of the token, hex. */
+    tokenHash: text().notNull(),
+    label: text().notNull(),
+    createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+    revokedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('door_link_token').on(t.tokenHash), index().on(t.formId)],
+);
+
+/**
+ * A ticket used at the door. Keyed by the entry's nullifier (public on chain),
+ * so it says which entry came in and when, never who they are. One per entry.
+ */
+export const checkIn = pgTable(
+  'check_in',
+  {
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    /** Decimal, as in `submission.nullifier`. */
+    nullifier: text().notNull(),
+    checkedInAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    /** Who scanned it: a teammate, or a door link. */
+    byUser: text().references(() => user.id, { onDelete: 'set null' }),
+    byDoorLink: text().references(() => doorLink.id, { onDelete: 'set null' }),
+  },
+  (t) => [primaryKey({ columns: [t.formId, t.nullifier] }), index().on(t.formId, t.checkedInAt)],
+);
+
 // --- Owner lists (emails, accounts, wallets a form accepts) ------------------
 
 export const listKind = pgEnum('list_kind', ['email', 'account', 'wallet']);

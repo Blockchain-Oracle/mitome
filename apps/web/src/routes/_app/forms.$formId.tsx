@@ -99,16 +99,17 @@ function Editor() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+      {/* Sized by the bar's own width (sidebar open or folded), so nothing is ever cut off its end. */}
+      <div className="@container/bar flex h-14 shrink-0 items-center gap-3 border-b px-4">
         <input
           aria-label="Form title"
           value={doc.title}
           onChange={(e) => update((d) => ({ ...d, title: e.target.value, welcome: d.welcome ? { ...d.welcome, title: d.welcome.title === d.title ? e.target.value : d.welcome.title } : d.welcome }))}
-          className="w-0 min-w-24 flex-1 truncate rounded-md bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
+          className="w-0 min-w-28 flex-1 truncate rounded-md bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
         />
         {/* Narrow windows: a picker, so no section is ever cut off the end of the bar. */}
         <Select value={tab} onValueChange={(v) => setTab(v as Tab)}>
-          <SelectTrigger size="sm" className="w-32 shrink-0 lg:hidden" aria-label="Editor section">
+          <SelectTrigger size="sm" className="w-32 shrink-0 @min-[900px]/bar:hidden" aria-label="Editor section">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -119,7 +120,7 @@ function Editor() {
             ))}
           </SelectContent>
         </Select>
-        <nav className="hidden shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5 lg:flex" aria-label="Editor sections">
+        <nav className="hidden shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5 @min-[900px]/bar:flex" aria-label="Editor sections">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -132,24 +133,24 @@ function Editor() {
             </button>
           ))}
         </nav>
-        <FormStatusLabel status={form.status} network={form.network} className="hidden shrink-0 xl:inline-flex" />
+        <FormStatusLabel status={form.status} network={form.network} className="hidden shrink-0 @min-[1060px]/bar:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
         <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
           <HistoryIcon />
         </Button>
         <Button variant="outline" className="shrink-0" onClick={() => setPreviewing(true)} disabled={noQuestions} aria-label="Preview">
           <EyeIcon />
-          <span className="hidden xl:inline">Preview</span>
+          <span className="hidden @min-[1060px]/bar:inline">Preview</span>
         </Button>
         <Button data-tour="publish" className="shrink-0" onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
           <RocketIcon />
-          {form.contractAddress ? <><span className="hidden lg:inline">Publish changes</span><span className="lg:hidden">Publish</span></> : 'Publish'}
+          {form.contractAddress ? <><span className="hidden @min-[900px]/bar:inline">Publish changes</span><span className="@min-[900px]/bar:hidden">Publish</span></> : 'Publish'}
         </Button>
       </div>
       {tab === 'logic' && <LogicPanel doc={doc} update={update} link={`${window.location.origin}/f/${form.slug}`} />}
       {tab === 'theme' && <ThemePanel form={form} doc={doc} update={update} />}
       {tab === 'settings' && <SettingsPanel form={form} doc={doc} update={update} />}
-      {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} />}
+      {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} onSettings={() => setTab('settings')} />}
       {tab === 'results' && <ResultsPanel form={form} />}
       <div className={cn('flex min-h-0 flex-1', tab !== 'content' && 'hidden')}>
         <aside data-tour="outline" className="hidden w-56 shrink-0 border-r bg-sidebar/40 md:block xl:w-64">

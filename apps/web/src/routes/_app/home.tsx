@@ -17,7 +17,7 @@ import { workspaceKeysQuery } from '@/features/account/queries';
 import { openKeepWorkspace } from '@/features/account/keep-workspace';
 import { TEMPLATES } from '@/features/templates/catalog';
 import { useStartFromTemplate } from '@/features/templates/template-grid';
-import { AnnouncementPreview, DrawPreview, InboxPreview, Marker, PreviewStage, ProductCard, Stat, StepItem, type Step } from '@/features/home/parts';
+import { AnnouncementPreview, DrawPreview, InboxPreview, Marker, PreviewStage, ProductCard, Stat, StepItem, TicketPreview, type Step } from '@/features/home/parts';
 import { networkOf } from '@/lib/networks';
 import { DOCS_URL } from '@/lib/constants';
 import { timeAgo } from '@/lib/time';
@@ -44,8 +44,9 @@ function Home() {
   const live = forms.filter((f) => f.contractAddress);
   const firstLive = live[0];
   const drawForm = forms.find((f) => f.entry?.kind === 'draw');
+  const ticketed = forms.find((f) => f.tickets);
   const entries = forms.reduce((n, f) => n + f.responses, 0);
-  const toForm = (id: string, tab?: 'share' | 'results') => <Link to="/forms/$formId" params={{ formId: id }} search={tab ? { tab } : {}} />;
+  const toForm = (id: string, tab?: 'share' | 'results' | 'settings') => <Link to="/forms/$formId" params={{ formId: id }} search={tab ? { tab } : {}} />;
   const toTemplates = <Link to="/templates" />;
 
   const goLive: Step[] = [
@@ -112,7 +113,7 @@ function Home() {
           <h2 id="explore" className="mb-5 text-[19px] font-title tracking-tight">
             Explore and set up
           </h2>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             <ProductCard
               preview={
                 <PreviewStage>
@@ -147,6 +148,36 @@ function Home() {
                     How the draw works <ArrowUpRightIcon className="size-3.5" />
                   </a>
                 )
+              }
+            />
+            <ProductCard
+              preview={
+                <PreviewStage>
+                  <TicketPreview />
+                </PreviewStage>
+              }
+              title="Tickets and check-in"
+              description="Each spot gets a ticket with a code that renews itself. Scan it at the door from your phone; it’s checked against Midnight and works once."
+              steps={[
+                {
+                  id: 'tickets',
+                  title: 'Turn on tickets',
+                  description: 'In a form’s settings, with the event’s date and place.',
+                  done: forms.some((f) => f.tickets),
+                  target: firstLive ? toForm(firstLive.id, 'settings') : toTemplates,
+                },
+                {
+                  id: 'door',
+                  title: 'Check in your first guest',
+                  description: 'Open check-in on your phone, or send a door link.',
+                  done: forms.some((f) => (f.checkedIn ?? 0) > 0),
+                  target: ticketed ? <Link to="/check-in/$formId" params={{ formId: ticketed.id }} /> : firstLive ? toForm(firstLive.id, 'share') : toTemplates,
+                },
+              ]}
+              footer={
+                <a href={`${DOCS_URL}/tickets`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                  How tickets work <ArrowUpRightIcon className="size-3.5" />
+                </a>
               }
             />
             <ProductCard

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AnimatePresence, LazyMotion, domAnimation, m as motion, useIsPresent, useReducedMotion } from 'motion/react';
-import { ArrowRightIcon, BadgeCheckIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, ClockIcon, CornerDownLeftIcon, LockIcon, PauseIcon, ShieldCheckIcon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, BadgeCheckIcon, CalendarDaysIcon, MapPinIcon, TicketIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, ClockIcon, CornerDownLeftIcon, LockIcon, PauseIcon, ShieldCheckIcon, XIcon } from 'lucide-react';
 import type { Block, Ending } from '@mitome/form-schema';
 import { cn } from '@mitome/ui/lib/utils';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
@@ -19,6 +19,7 @@ import { deleteMyAnswer } from './delete';
 import type { PublicForm, ReceiptStatus } from './types';
 import { networkOf } from '@/lib/networks';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
+import { eventWhen } from '@/features/tickets/event';
 
 interface Props {
   form: PublicForm;
@@ -193,8 +194,10 @@ function Welcome({ r }: { r: Respondent }) {
   const w = r.doc.welcome!;
   return (
     <div className="space-y-6">
+      {r.doc.theme.coverImageUrl && <img src={r.doc.theme.coverImageUrl} alt="" className="aspect-[12/5] w-full rounded-[var(--form-radius)] object-cover" />}
       <MidnightChip r={r} />
       <h1 className="text-[32px] leading-tight font-title tracking-tight text-balance md:text-[40px]">{w.title || r.doc.title}</h1>
+      <EventLine r={r} />
       {w.description && <p className="text-lg whitespace-pre-line opacity-70 md:text-xl">{w.description}</p>}
       <div className="flex items-center gap-3 pt-2">
         <FormButton onClick={r.start}>{w.buttonLabel}</FormButton>
@@ -228,6 +231,32 @@ function MidnightChip({ r }: { r: Respondent }) {
       {body}
       <ChevronRightIcon className="-mr-1 size-3.5 opacity-50" />
     </Link>
+  );
+}
+
+/** The event the form lets people into: when, where, and that a ticket comes with the spot. */
+function EventLine({ r }: { r: Respondent }) {
+  const { event, tickets } = r.doc.settings;
+  if (!event) return null;
+  return (
+    <ul className="space-y-1.5 text-base">
+      <li className="flex items-center gap-2.5">
+        <CalendarDaysIcon className="size-4 shrink-0 opacity-60" />
+        {eventWhen(event)}
+      </li>
+      {event.place && (
+        <li className="flex items-start gap-2.5">
+          <MapPinIcon className="mt-1 size-4 shrink-0 opacity-60" />
+          {event.place}
+        </li>
+      )}
+      {tickets && (
+        <li className="flex items-center gap-2.5">
+          <TicketIcon className="size-4 shrink-0 opacity-60" />
+          {r.doc.settings.draw ? 'Winners get a ticket for the door' : 'You get a ticket for the door'}
+        </li>
+      )}
+    </ul>
   );
 }
 

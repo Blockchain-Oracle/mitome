@@ -17,6 +17,7 @@ import { meRoutes } from './routes/me.js';
 import { listRoutes } from './routes/lists.js';
 import { domainRoutes } from './routes/domains.js';
 import { inboxRoutes } from './routes/inbox.js';
+import { checkInRoutes } from './routes/check-in.js';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -50,6 +51,7 @@ const routes = app
   .route('/', listRoutes)
   .route('/', domainRoutes)
   .route('/', inboxRoutes)
+  .route('/', checkInRoutes)
   .route('/', publicRoutes);
 
 app.get('/health', (c) => c.json({ ok: true }));

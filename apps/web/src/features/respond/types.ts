@@ -70,9 +70,36 @@ export interface Receipt {
   deletedAt: string | null;
   createdAt: string;
   error: string | null;
-  form: { title: string; slug: string; contractAddress: string; network: string };
+  /** Hex; the entry's one-time answer key, as the chain records it. */
+  answerKey?: string;
+  /** The entry's short label, as on the entries page. */
+  entry?: string;
+  form: {
+    title: string;
+    slug: string;
+    contractAddress: string;
+    network: string;
+    /** The event a ticket lets them into. */
+    event?: EventDetails | null;
+    coverImageUrl?: string | null;
+  };
   /** For a form with a draw, once this entry is recorded. */
   draw?: ReceiptDraw | null;
+  /** For a form that gives out tickets. */
+  ticket?: ReceiptTicket | null;
+}
+
+export interface EventDetails {
+  /** Unix seconds. */
+  startsAt: number;
+  endsAt?: number;
+  place?: string;
+}
+
+export interface ReceiptTicket {
+  /** true: this entry holds a ticket; false: it doesn't (not drawn, not recorded); null: the draw hasn't happened. */
+  holds: boolean | null;
+  checkedInAt: string | null;
 }
 
 /** What the person's own browser learns about this form before they start. */

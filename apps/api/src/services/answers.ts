@@ -11,6 +11,7 @@
 // stored box is always one the chain vouches for.
 import { and, count, eq, inArray, isNull, lt, ne, or } from 'drizzle-orm';
 import { NotAnAnswerError, inspectAnswerTx } from '@mitome/contract/inspect';
+import { entryLabel } from '@mitome/contract/draw';
 import { equalBytes, fromHex, toHex, verifyAnswer, verifyDeletion, verifyRebuild } from '@mitome/crypto';
 import { formHasChecks, type FormDocument } from '@mitome/form-schema';
 import { db } from '../db/client.js';
@@ -24,6 +25,7 @@ import { allow } from '../lib/rate-limit.js';
 import { chainFor, isStaleProof } from '../midnight/chain.js';
 import { enqueueAnswerRecorded } from './webhooks.js';
 import { receiptDraw } from './draws.js';
+import { receiptTicket } from './tickets.js';
 
 const HOUR = 60 * 60_000;
 const MINUTE = 60_000;
@@ -281,6 +283,8 @@ export async function receipt(id: string) {
       createdAt: submission.createdAt,
       error: submission.error,
       nullifier: submission.nullifier,
+      /** Public on chain under the nullifier; lets a device a ticket was moved to check the key it was given. */
+      answerKey: submission.answerKey,
       formId: form.id,
       publishedVersion: form.publishedVersion,
       form: { title: form.title, slug: form.slug, contractAddress: form.contractAddress, network: form.network },
@@ -296,7 +300,17 @@ export async function receipt(id: string) {
     : [];
   // A draw form's receipt says whether this entry won (the winners are public; the entries page lets anyone check).
   const draw = version && rest.status === 'recorded' ? await receiptDraw(formId, version.document, nullifier) : null;
-  return { ...rest, draw };
+  const ticket = version ? await receiptTicket(formId, version.document, nullifier, rest.status === 'recorded', draw?.won ?? null) : null;
+  // The event the ticket lets them into, and the form's cover, for the ticket's face.
+  const settings = version?.document.settings;
+  return {
+    ...rest,
+    /** The entry's short label (as on the entries page), so a ticket shows it on any device. */
+    entry: entryLabel(BigInt(nullifier)),
+    form: { ...rest.form, event: settings?.event ?? null, coverImageUrl: version?.document.theme.coverImageUrl ?? null },
+    draw,
+    ticket,
+  };
 }
 
 /** "Delete my answer": the sealed box goes; the receipt stays on chain. */

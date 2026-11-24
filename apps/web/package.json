@@ -33,6 +33,7 @@
     "@tanstack/react-table": "9.3.1",
     "@tanstack/react-virtual": "3.14.26",
     "@zkpassport/sdk": "0.20.1",
+    "barcode-detector": "3.2.4",
     "better-auth": "1.7.23",
     "class-variance-authority": "^0.7.1",
     "country-flag-icons": "1.6.20",
@@ -42,7 +43,8 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "simple-icons": "16.37.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "zxing-wasm": "3.1.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

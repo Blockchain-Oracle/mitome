@@ -3,3 +3,4 @@ export * from './bytes.js';
 export * from './sealed-box.js';
 export * from './answers.js';
 export * from './vault.js';
+export * from './tickets.js';

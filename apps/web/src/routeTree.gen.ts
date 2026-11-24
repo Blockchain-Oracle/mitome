@@ -20,10 +20,13 @@ import { Route as AppClaimsRouteImport } from './routes/_app/claims'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
+import { Route as CheckInFormIdRouteImport } from './routes/check-in.$formId'
+import { Route as DoorTokenRouteImport } from './routes/door.$token'
 import { Route as EmbedSlugRouteImport } from './routes/embed.$slug'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
 import { Route as RIdRouteImport } from './routes/r.$id'
+import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as AppFormsIndexRouteImport } from './routes/_app/forms.index'
 import { Route as AppFormsFormIdRouteImport } from './routes/_app/forms.$formId'
 import { Route as FSlugEntriesRouteImport } from './routes/f.$slug_.entries'
@@ -82,6 +85,16 @@ const AppTemplatesRoute = AppTemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => AppRoute,
 } as any)
+const CheckInFormIdRoute = CheckInFormIdRouteImport.update({
+  id: '/check-in/$formId',
+  path: '/check-in/$formId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DoorTokenRoute = DoorTokenRouteImport.update({
+  id: '/door/$token',
+  path: '/door/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EmbedSlugRoute = EmbedSlugRouteImport.update({
   id: '/embed/$slug',
   path: '/embed/$slug',
@@ -100,6 +113,11 @@ const InviteIdRoute = InviteIdRouteImport.update({
 const RIdRoute = RIdRouteImport.update({
   id: '/r/$id',
   path: '/r/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TSlugRoute = TSlugRouteImport.update({
+  id: '/t/$slug',
+  path: '/t/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppFormsIndexRoute = AppFormsIndexRouteImport.update({
@@ -129,10 +147,13 @@ export interface FileRoutesByFullPath {
   '/home': typeof AppHomeRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
+  '/check-in/$formId': typeof CheckInFormIdRoute
+  '/door/$token': typeof DoorTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
   '/invite/$id': typeof InviteIdRoute
   '/r/$id': typeof RIdRoute
+  '/t/$slug': typeof TSlugRoute
   '/forms/$formId': typeof AppFormsFormIdRoute
   '/f/$slug/entries': typeof FSlugEntriesRoute
   '/forms/': typeof AppFormsIndexRoute
@@ -148,10 +169,13 @@ export interface FileRoutesByTo {
   '/home': typeof AppHomeRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
+  '/check-in/$formId': typeof CheckInFormIdRoute
+  '/door/$token': typeof DoorTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
   '/invite/$id': typeof InviteIdRoute
   '/r/$id': typeof RIdRoute
+  '/t/$slug': typeof TSlugRoute
   '/forms/$formId': typeof AppFormsFormIdRoute
   '/f/$slug/entries': typeof FSlugEntriesRoute
   '/forms': typeof AppFormsIndexRoute
@@ -169,10 +193,13 @@ export interface FileRoutesById {
   '/_app/home': typeof AppHomeRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/templates': typeof AppTemplatesRoute
+  '/check-in/$formId': typeof CheckInFormIdRoute
+  '/door/$token': typeof DoorTokenRoute
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
   '/invite/$id': typeof InviteIdRoute
   '/r/$id': typeof RIdRoute
+  '/t/$slug': typeof TSlugRoute
   '/_app/forms/$formId': typeof AppFormsFormIdRoute
   '/f/$slug_/entries': typeof FSlugEntriesRoute
   '/_app/forms/': typeof AppFormsIndexRoute
@@ -190,10 +217,13 @@ export interface FileRouteTypes {
     | '/home'
     | '/settings'
     | '/templates'
+    | '/check-in/$formId'
+    | '/door/$token'
     | '/embed/$slug'
     | '/f/$slug'
     | '/invite/$id'
     | '/r/$id'
+    | '/t/$slug'
     | '/forms/$formId'
     | '/f/$slug/entries'
     | '/forms/'
@@ -209,10 +239,13 @@ export interface FileRouteTypes {
     | '/home'
     | '/settings'
     | '/templates'
+    | '/check-in/$formId'
+    | '/door/$token'
     | '/embed/$slug'
     | '/f/$slug'
     | '/invite/$id'
     | '/r/$id'
+    | '/t/$slug'
     | '/forms/$formId'
     | '/f/$slug/entries'
     | '/forms'
@@ -229,10 +262,13 @@ export interface FileRouteTypes {
     | '/_app/home'
     | '/_app/settings'
     | '/_app/templates'
+    | '/check-in/$formId'
+    | '/door/$token'
     | '/embed/$slug'
     | '/f/$slug'
     | '/invite/$id'
     | '/r/$id'
+    | '/t/$slug'
     | '/_app/forms/$formId'
     | '/f/$slug_/entries'
     | '/_app/forms/'
@@ -246,10 +282,13 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   UnlockRoute: typeof UnlockRoute
+  CheckInFormIdRoute: typeof CheckInFormIdRoute
+  DoorTokenRoute: typeof DoorTokenRoute
   EmbedSlugRoute: typeof EmbedSlugRoute
   FSlugRoute: typeof FSlugRoute
   InviteIdRoute: typeof InviteIdRoute
   RIdRoute: typeof RIdRoute
+  TSlugRoute: typeof TSlugRoute
   FSlugEntriesRoute: typeof FSlugEntriesRoute
 }
 
@@ -332,6 +371,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTemplatesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/check-in/$formId': {
+      id: '/check-in/$formId'
+      path: '/check-in/$formId'
+      fullPath: '/check-in/$formId'
+      preLoaderRoute: typeof CheckInFormIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/door/$token': {
+      id: '/door/$token'
+      path: '/door/$token'
+      fullPath: '/door/$token'
+      preLoaderRoute: typeof DoorTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/embed/$slug': {
       id: '/embed/$slug'
       path: '/embed/$slug'
@@ -358,6 +411,13 @@ declare module '@tanstack/react-router' {
       path: '/r/$id'
       fullPath: '/r/$id'
       preLoaderRoute: typeof RIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/t/$slug': {
+      id: '/t/$slug'
+      path: '/t/$slug'
+      fullPath: '/t/$slug'
+      preLoaderRoute: typeof TSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/forms/': {
@@ -412,10 +472,13 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   UnlockRoute: UnlockRoute,
+  CheckInFormIdRoute: CheckInFormIdRoute,
+  DoorTokenRoute: DoorTokenRoute,
   EmbedSlugRoute: EmbedSlugRoute,
   FSlugRoute: FSlugRoute,
   InviteIdRoute: InviteIdRoute,
   RIdRoute: RIdRoute,
+  TSlugRoute: TSlugRoute,
   FSlugEntriesRoute: FSlugEntriesRoute,
 }
 export const routeTree = rootRouteImport

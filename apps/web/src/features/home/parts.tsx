@@ -128,6 +128,29 @@ export function AnnouncementPreview() {
   );
 }
 
+export function TicketPreview() {
+  return (
+    <div className="space-y-3 text-xs">
+      <div className="flex items-center gap-3">
+        <Seal className="size-9 shrink-0 -rotate-6 text-seal" title="" aria-hidden />
+        <div className="min-w-0">
+          <p className="text-[15px] leading-tight font-title text-seal">Let them in</p>
+          <p className="text-muted-foreground">
+            Entry <span className="font-mono text-foreground">91be0c44</span>, checked in at 19:04
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center justify-between rounded-md bg-muted/70 px-2 py-1.5 tabular-nums">
+        <span>Launch party</span>
+        <span className="text-muted-foreground">142 / 200 in</span>
+      </div>
+      <p className="flex items-center gap-1.5 text-muted-foreground">
+        <MidnightMark className="size-3.5 text-midnight" /> Ticket checked against Midnight
+      </p>
+    </div>
+  );
+}
+
 /** One "Explore and set up" card: preview, what it is, its own steps, and a way in. */
 export function ProductCard({ preview, title, description, steps, footer }: { preview: ReactNode; title: string; description: string; steps: Step[]; footer?: ReactNode }) {
   return (
