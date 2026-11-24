@@ -8,6 +8,7 @@ import { WebhooksSection } from '@/features/account/webhooks-section';
 import { TeamSection } from '@/features/account/team-section';
 import { ListsSection } from '@/features/account/lists-section';
 import { PasskeysSection } from '@/features/account/passkeys-section';
+import { ConnectedAppsSection } from '@/features/account/connected-apps-section';
 
 export const Route = createFileRoute('/_app/settings')({
   staticData: { title: 'Settings' },
@@ -32,6 +33,9 @@ function SettingsPage() {
       </Section>
       <Section title="Verified domain" description="Prove your workspace owns a domain, and your forms show “Published by” it. People answering see who runs the form.">
         <DomainSection />
+      </Section>
+      <Section title="AI agents" id="agents" description="Let Claude, ChatGPT or Cursor build and publish forms for you. They never see answers: those stay sealed to your team’s keys.">
+        <ConnectedAppsSection />
       </Section>
       <Section title="Webhooks" description="Mitome posts each recorded answer to your server, still sealed and signed. Only your team’s keys can open it.">
         <WebhooksSection />

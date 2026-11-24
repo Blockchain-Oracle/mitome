@@ -21,6 +21,8 @@ const Env = z.object({
   /** The public URL of this API (Better Auth's baseURL). */
   BETTER_AUTH_URL: z.url().default('http://localhost:8787'),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  /** Where the API fetches the in-chat form preview (mcp-preview.html) for agents; defaults to the app's origin. */
+  MCP_PREVIEW_ORIGIN: z.url().optional(),
   /** WebAuthn relying party: the app's registrable domain (mitome.io), or localhost. */
   PASSKEY_RP_ID: z.string().default('localhost'),
   RESEND_API_KEY: z.string().optional(),

@@ -17,7 +17,10 @@
     "e2e": "tsx scripts/e2e.ts"
   },
   "dependencies": {
+    "@better-auth/cimd": "1.7.23",
     "@better-auth/drizzle-adapter": "1.7.23",
+    "@better-auth/mcp": "1.7.23",
+    "@better-auth/oauth-provider": "1.7.23",
     "@better-auth/passkey": "1.7.23",
     "@hono/node-server": "2.1.8",
     "@hono/zod-validator": "0.9.1",
@@ -27,6 +30,8 @@
     "@mitome/crypto": "0.1.0",
     "@mitome/db": "0.1.0",
     "@mitome/form-schema": "0.1.0",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/server": "2.4.0",
     "@noble/hashes": "2.4.0",
     "better-auth": "1.7.23",
     "drizzle-orm": "0.45.4",

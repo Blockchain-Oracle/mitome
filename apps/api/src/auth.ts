@@ -88,6 +88,8 @@ export const auth = betterAuth({
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
   plugins: authPlugins,
+  // The jwt plugin's own /token would hand out JWTs for browser sessions; agents get theirs from /oauth2/token.
+  disabledPaths: ['/token'],
   // A guest keeps their workspace by adding an email to the same account (see auth-plugins.ts). The
   // email only changes once the link sent to it is opened, so nobody can claim an address they don't read.
   user: { changeEmail: { enabled: true } },

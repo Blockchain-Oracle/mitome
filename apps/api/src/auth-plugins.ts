@@ -3,7 +3,10 @@
 // Owner sign-in: an email link or a passkey (no passwords). Workspaces and
 // teammates are Better Auth organizations. Kept apart from auth.ts so the
 // schema generator (`npm run auth:schema`) can load it without a database.
-import { magicLink, organization } from 'better-auth/plugins';
+import { jwt, magicLink, organization } from 'better-auth/plugins';
+import { mcp } from '@better-auth/mcp';
+import { cimd } from '@better-auth/cimd';
+import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { anonymous } from 'better-auth/plugins/anonymous';
 import { passkey } from '@better-auth/passkey';
 import { env } from './env.js';
@@ -12,6 +15,28 @@ import { log } from './lib/log.js';
 import { LIMITS } from '@mitome/form-schema';
 
 const appOrigin = env.APP_ORIGINS[0]!;
+
+/**
+ * AI agents (Claude, ChatGPT, Cursor…) connect to Mitome's MCP server at `<api>/mcp`. Its access tokens are
+ * bound to that address (RFC 8707) and carry the workspace the owner approved.
+ */
+export const MCP_RESOURCE = `${new URL(env.BETTER_AUTH_URL).origin}/mcp`;
+/** What an agent may do: read forms and counts, change drafts, publish. Never read answers (they're sealed). */
+export const MCP_SCOPES = ['forms:read', 'forms:write', 'forms:publish'] as const;
+
+/**
+ * The workspace an agent acts in: the one active in the browser that approved it. Membership is checked
+ * again on every tool call (mcp/server.ts), so leaving the workspace cuts the agent off.
+ */
+async function approvedWorkspace({ user, session }: { user: { id: string }; session: Record<string, unknown> }) {
+  const organizationId = session['activeOrganizationId'];
+  if (typeof organizationId !== 'string' || !organizationId) throw new Error('Choose a workspace in Mitome first');
+  // Imported here so the schema generator can load this file without a database.
+  const [{ db }, { member }, { and, eq }] = await Promise.all([import('./db/client.js'), import('./db/schema.js'), import('drizzle-orm')]);
+  const [row] = await db.select({ id: member.id }).from(member).where(and(eq(member.organizationId, organizationId), eq(member.userId, user.id))).limit(1);
+  if (!row) throw new Error('You are not a member of this workspace');
+  return organizationId;
+}
 
 /** Guests get a placeholder address on a domain that can't receive mail. */
 export const GUEST_EMAIL_DOMAIN = 'guest.mitome.invalid';
@@ -23,6 +48,23 @@ const deliver = (email: Parameters<typeof sendEmail>[0]) => {
 };
 
 export const authPlugins = [
+  // Signing keys for agents' access tokens (served at /api/auth/jwks). Its own /token is turned off in auth.ts.
+  jwt({ disableSettingJwtHeader: true }),
+  mcp({
+    resource: MCP_RESOURCE,
+    // OAuth sign-in happens on Mitome's own pages: passkey, email link or "try as guest", then a consent screen.
+    loginPage: `${appOrigin}/oauth/sign-in`,
+    consentPage: `${appOrigin}/oauth/consent`,
+    scopes: ['openid', 'profile', 'email', 'offline_access', ...MCP_SCOPES],
+    // Claude, Claude Code and ChatGPT identify themselves by a metadata document (cimd below); Cursor and
+    // VS Code register themselves, and some of them leave out their application type.
+    allowDynamicClientRegistration: true,
+    allowUnauthenticatedClientRegistration: true,
+    clientRegistrationDefaultApplicationType: 'infer',
+    postLogin: { page: `${appOrigin}/oauth/consent`, shouldRedirect: () => false, consentReferenceId: approvedWorkspace },
+    customAccessTokenClaims: ({ referenceId }) => (referenceId ? { org: referenceId } : {}),
+  }),
+  cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
   magicLink({
     expiresIn: 10 * 60,
     sendMagicLink: async ({ email, url }) =>

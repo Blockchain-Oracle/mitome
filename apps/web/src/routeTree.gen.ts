@@ -25,6 +25,8 @@ import { Route as DoorTokenRouteImport } from './routes/door.$token'
 import { Route as EmbedSlugRouteImport } from './routes/embed.$slug'
 import { Route as FSlugRouteImport } from './routes/f.$slug'
 import { Route as InviteIdRouteImport } from './routes/invite.$id'
+import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
+import { Route as OauthSignInRouteImport } from './routes/oauth.sign-in'
 import { Route as RIdRouteImport } from './routes/r.$id'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as AppFormsIndexRouteImport } from './routes/_app/forms.index'
@@ -110,6 +112,16 @@ const InviteIdRoute = InviteIdRouteImport.update({
   path: '/invite/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthSignInRoute = OauthSignInRouteImport.update({
+  id: '/oauth/sign-in',
+  path: '/oauth/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RIdRoute = RIdRouteImport.update({
   id: '/r/$id',
   path: '/r/$id',
@@ -152,6 +164,8 @@ export interface FileRoutesByFullPath {
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
   '/invite/$id': typeof InviteIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/oauth/sign-in': typeof OauthSignInRoute
   '/r/$id': typeof RIdRoute
   '/t/$slug': typeof TSlugRoute
   '/forms/$formId': typeof AppFormsFormIdRoute
@@ -174,6 +188,8 @@ export interface FileRoutesByTo {
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
   '/invite/$id': typeof InviteIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/oauth/sign-in': typeof OauthSignInRoute
   '/r/$id': typeof RIdRoute
   '/t/$slug': typeof TSlugRoute
   '/forms/$formId': typeof AppFormsFormIdRoute
@@ -198,6 +214,8 @@ export interface FileRoutesById {
   '/embed/$slug': typeof EmbedSlugRoute
   '/f/$slug': typeof FSlugRoute
   '/invite/$id': typeof InviteIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/oauth/sign-in': typeof OauthSignInRoute
   '/r/$id': typeof RIdRoute
   '/t/$slug': typeof TSlugRoute
   '/_app/forms/$formId': typeof AppFormsFormIdRoute
@@ -222,6 +240,8 @@ export interface FileRouteTypes {
     | '/embed/$slug'
     | '/f/$slug'
     | '/invite/$id'
+    | '/oauth/consent'
+    | '/oauth/sign-in'
     | '/r/$id'
     | '/t/$slug'
     | '/forms/$formId'
@@ -244,6 +264,8 @@ export interface FileRouteTypes {
     | '/embed/$slug'
     | '/f/$slug'
     | '/invite/$id'
+    | '/oauth/consent'
+    | '/oauth/sign-in'
     | '/r/$id'
     | '/t/$slug'
     | '/forms/$formId'
@@ -267,6 +289,8 @@ export interface FileRouteTypes {
     | '/embed/$slug'
     | '/f/$slug'
     | '/invite/$id'
+    | '/oauth/consent'
+    | '/oauth/sign-in'
     | '/r/$id'
     | '/t/$slug'
     | '/_app/forms/$formId'
@@ -287,6 +311,8 @@ export interface RootRouteChildren {
   EmbedSlugRoute: typeof EmbedSlugRoute
   FSlugRoute: typeof FSlugRoute
   InviteIdRoute: typeof InviteIdRoute
+  OauthConsentRoute: typeof OauthConsentRoute
+  OauthSignInRoute: typeof OauthSignInRoute
   RIdRoute: typeof RIdRoute
   TSlugRoute: typeof TSlugRoute
   FSlugEntriesRoute: typeof FSlugEntriesRoute
@@ -406,6 +432,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/sign-in': {
+      id: '/oauth/sign-in'
+      path: '/oauth/sign-in'
+      fullPath: '/oauth/sign-in'
+      preLoaderRoute: typeof OauthSignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/r/$id': {
       id: '/r/$id'
       path: '/r/$id'
@@ -477,6 +517,8 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedSlugRoute: EmbedSlugRoute,
   FSlugRoute: FSlugRoute,
   InviteIdRoute: InviteIdRoute,
+  OauthConsentRoute: OauthConsentRoute,
+  OauthSignInRoute: OauthSignInRoute,
   RIdRoute: RIdRoute,
   TSlugRoute: TSlugRoute,
   FSlugEntriesRoute: FSlugEntriesRoute,

@@ -64,9 +64,10 @@ export function WebhooksSection() {
   const formTitle = (id: string | null) => (id ? (forms?.find((f) => f.id === id)?.title ?? 'A form') : 'All forms');
 
   return (
-    <div className="max-w-2xl space-y-4">
+    // A container: the add row stacks whenever its column is narrow, whatever the window size.
+    <div className="@container max-w-2xl space-y-4">
       <form
-        className="flex flex-col gap-2 sm:flex-row"
+        className="flex flex-col gap-2 @lg:flex-row"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
           add.mutate();
@@ -74,7 +75,7 @@ export function WebhooksSection() {
       >
         <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/mitome-webhook" aria-label="Webhook URL" className="flex-1" />
         <Select value={formId} onValueChange={setFormId}>
-          <SelectTrigger className="sm:w-48" aria-label="Which forms">
+          <SelectTrigger className="@lg:w-48" aria-label="Which forms">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

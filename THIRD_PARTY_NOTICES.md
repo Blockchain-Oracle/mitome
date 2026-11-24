@@ -33,5 +33,8 @@ Mitome is licensed under Apache-2.0. It builds on the work below; each keeps its
 | [Source Serif 4](https://github.com/adobe-fonts/source-serif) | SIL Open Font License 1.1 | Editorial text |
 | [barcode-detector](https://github.com/Sec-ant/barcode-detector) and [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (ZXing-C++, Apache-2.0) | MIT | Reading ticket QR codes at the door on browsers without a built-in reader |
 | [node-qrcode](https://github.com/soldair/node-qrcode) | MIT | QR codes for form links and tickets |
+| [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) (Apache-2.0) and [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (MIT) | Apache-2.0, MIT | The MCP server AI agents connect to, and the form preview shown in their chats |
+| Better Auth's MCP, OAuth provider and CIMD plugins | MIT | Signing AI agents in to a workspace |
+| [vite-plugin-singlefile](https://github.com/richardtallent/vite-plugin-singlefile) | MIT | Building the in-chat preview as one file |
 
 Brand names and logos belong to their owners and are used only to name the services Mitome works with.

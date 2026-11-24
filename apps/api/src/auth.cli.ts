@@ -4,4 +4,5 @@
 import { betterAuth } from 'better-auth';
 import { authPlugins } from './auth-plugins.js';
 
-export const auth = betterAuth({ plugins: authPlugins, telemetry: { enabled: false } });
+// The OAuth provider needs a base URL to start; any will do for writing the schema.
+export const auth = betterAuth({ baseURL: 'http://localhost:8787', plugins: authPlugins, telemetry: { enabled: false } });

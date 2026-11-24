@@ -18,8 +18,12 @@ import { listRoutes } from './routes/lists.js';
 import { domainRoutes } from './routes/domains.js';
 import { inboxRoutes } from './routes/inbox.js';
 import { checkInRoutes } from './routes/check-in.js';
+import { connectedAppRoutes } from './routes/connected-apps.js';
+import { mcpRoutes } from './mcp/route.js';
 
 const MAX_BODY_BYTES = 1024 * 1024;
+/** Self-registering AI agents per address per hour (each connection registers once). */
+const OAUTH_REGISTRATIONS_PER_IP_PER_HOUR = 20;
 
 const app = new Hono<AppEnv>();
 
@@ -35,6 +39,10 @@ app.use('/api/*', (c, next) => (c.req.method === 'POST' && /^\/api\/public\/form
 // New guest workspaces ("Try it now") are rate-limited per address.
 app.post('/api/auth/sign-in/anonymous', (c, next) =>
   allow(`guest:${clientIp(c)}`, env.GUEST_SIGNUPS_PER_IP_PER_HOUR, 60 * 60_000) ? next() : c.json({ error: 'Too many new guest workspaces from your network. Try again later.' }, 429),
+);
+// AI agents that register themselves (Cursor, VS Code): open registration, so a cap per address.
+app.post('/api/auth/oauth2/register', (c, next) =>
+  allow(`oauth-register:${clientIp(c)}`, OAUTH_REGISTRATIONS_PER_IP_PER_HOUR, 60 * 60_000) ? next() : c.json({ error: 'too_many_requests', error_description: 'Too many app registrations from your network. Try again later.' }, 429),
 );
 app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
@@ -52,9 +60,13 @@ const routes = app
   .route('/', domainRoutes)
   .route('/', inboxRoutes)
   .route('/', checkInRoutes)
+  .route('/', connectedAppRoutes)
   .route('/', publicRoutes);
 
 app.get('/health', (c) => c.json({ ok: true }));
+
+// AI agents: the MCP server and the OAuth discovery documents MCP clients look for at the root.
+app.route('/', mcpRoutes);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => {

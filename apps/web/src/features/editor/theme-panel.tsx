@@ -219,7 +219,7 @@ function CoverField({ value, onChange }: { value?: string; onChange: (v: string 
           </button>
         ))}
       </div>
-      <UrlField label="Or an image you host" value={own} onChange={(v) => onChange(v)} />
+      <UrlField label="Or your own banner or logo (an https image link)" value={own} onChange={(v) => onChange(v)} />
     </div>
   );
 }
