@@ -10,7 +10,10 @@ export type Device = 'desktop' | 'phone';
  * The real respondent page in preview mode, in an iframe so a phone size gets
  * a phone-sized viewport. Edits to `doc` show up live; bump `run` to restart.
  */
-export function PreviewFrame({ form, doc, device, run, className }: { form: FormDetail; doc: FormDocument; device: Device; run: number; className?: string }) {
+/** What the frame needs of a form: enough to name it (a template preview passes a stand-in). */
+export type PreviewForm = Pick<FormDetail, 'id' | 'slug' | 'network' | 'contractAddress'>;
+
+export function PreviewFrame({ form, doc, device, run, className }: { form: PreviewForm; doc: FormDocument; device: Device; run: number; className?: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const latest = useRef({ doc, run });

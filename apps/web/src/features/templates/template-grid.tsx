@@ -1,8 +1,12 @@
 // This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
 // Template cards: what the form hands out (spots or a draw), and what it checks.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { CheckIcon, TicketIcon } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, EyeIcon, TicketIcon } from 'lucide-react';
+import { Button } from '@mitome/ui/components/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@mitome/ui/components/dialog';
+import { PreviewFrame, type Device } from '@/features/editor/preview-frame';
+import { PreviewToolbar } from '@/features/editor/preview-dialog';
 import { Badge } from '@mitome/ui/components/badge';
 import { Seal } from '@mitome/ui/components/seal';
 import { Spinner } from '@mitome/ui/components/spinner';
@@ -30,15 +34,58 @@ export function useStartFromTemplate(tour = false) {
 }
 
 export function TemplateGrid({ templates, start, startingId, columns = 3 }: { templates: readonly Template[]; start: (t: Template) => void; startingId: string | null; columns?: 2 | 3 }) {
+  const [previewing, setPreviewing] = useState<Template | null>(null);
   return (
-    // As many columns as fit at 280px or more, so cards never squeeze when the sidebar is open.
-    <ul className={cn('grid gap-4', columns === 3 ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))]' : 'sm:grid-cols-2')}>
-      {templates.map((t) => (
-        <li key={t.id}>
-          <TemplateCard template={t} onStart={() => start(t)} pending={startingId === t.id} disabled={startingId !== null} />
-        </li>
-      ))}
-    </ul>
+    <>
+      {/* As many columns as fit at 280px or more, so cards never squeeze when the sidebar is open. */}
+      <ul className={cn('grid gap-4', columns === 3 ? 'grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))]' : 'sm:grid-cols-2')}>
+        {templates.map((t) => (
+          <li key={t.id} className="relative">
+            <TemplateCard template={t} onStart={() => start(t)} pending={startingId === t.id} disabled={startingId !== null} />
+            {t.id !== 'blank' && (
+              <button
+                type="button"
+                onClick={() => setPreviewing(t)}
+                disabled={startingId !== null}
+                className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium shadow-sm ring-1 ring-black/5 transition-colors outline-none hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <EyeIcon className="size-3.5" /> Preview
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <TemplatePreview template={previewing} onClose={() => setPreviewing(null)} onUse={(t) => start(t)} pending={startingId !== null} />
+    </>
+  );
+}
+
+/** A template as people would answer it (nothing is sent), with "Use this template" at hand. */
+function TemplatePreview({ template: t, onClose, onUse, pending }: { template: Template | null; onClose: () => void; onUse: (t: Template) => void; pending: boolean }) {
+  const [device, setDevice] = useState<Device>('desktop');
+  const [run, setRun] = useState(0);
+  const doc = useMemo(() => t?.document(), [t]);
+  const stand = useMemo(() => ({ id: `template-${t?.id ?? ''}`, slug: 'preview', network: null, contractAddress: null }), [t]);
+  return (
+    <Dialog open={!!t} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex h-[calc(100svh-2rem)] max-h-none w-[calc(100vw-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none" showCloseButton>
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4 pr-12">
+          <DialogTitle className="min-w-0 truncate text-sm font-medium">{t?.name}</DialogTitle>
+          <DialogDescription className="sr-only">How this template looks to people answering it. Nothing is sent.</DialogDescription>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <span className="hidden items-center gap-3 sm:flex">
+              <PreviewToolbar device={device} onDevice={setDevice} onRestart={() => setRun((n) => n + 1)} />
+            </span>
+            <Button size="sm" onClick={() => t && onUse(t)} disabled={pending}>
+              {pending ? <Spinner /> : <ArrowRightIcon />} Use this template
+            </Button>
+          </div>
+        </div>
+        <div className={cn('flex min-h-0 flex-1 items-center justify-center bg-muted/50', device === 'phone' && 'p-6')}>
+          {t && doc && <PreviewFrame form={stand} doc={doc} device={device} run={run} />}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
