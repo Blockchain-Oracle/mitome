@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as MyEntriesRouteImport } from './routes/my-entries'
 import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
@@ -40,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyEntriesRoute = MyEntriesRouteImport.update({
+  id: '/my-entries',
+  path: '/my-entries',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreviewRoute = PreviewRouteImport.update({
@@ -150,6 +156,7 @@ const FSlugEntriesRoute = FSlugEntriesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/my-entries': typeof MyEntriesRoute
   '/preview': typeof PreviewRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/my-entries': typeof MyEntriesRoute
   '/preview': typeof PreviewRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
@@ -200,6 +208,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/my-entries': typeof MyEntriesRoute
   '/preview': typeof PreviewRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/my-entries'
     | '/preview'
     | '/setup'
     | '/sign-in'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/my-entries'
     | '/preview'
     | '/setup'
     | '/sign-in'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
+    | '/my-entries'
     | '/preview'
     | '/setup'
     | '/sign-in'
@@ -301,6 +313,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  MyEntriesRoute: typeof MyEntriesRoute
   PreviewRoute: typeof PreviewRoute
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-entries': {
+      id: '/my-entries'
+      path: '/my-entries'
+      fullPath: '/my-entries'
+      preLoaderRoute: typeof MyEntriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/preview': {
@@ -507,6 +527,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  MyEntriesRoute: MyEntriesRoute,
   PreviewRoute: PreviewRoute,
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,

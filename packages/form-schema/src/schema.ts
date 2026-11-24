@@ -237,6 +237,8 @@ export const SettingsSchema = z.object({
       endsAt: z.number().int().positive().optional(),
       /** A venue and address, or "Online". */
       place: optionalText(200),
+      /** The organiser's time zone (IANA, e.g. "Africa/Lagos"): times show in it, labelled, with the viewer's own time beside. */
+      timeZone: z.string().max(64).regex(/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/).optional(),
     })
     .optional(),
   /**
@@ -244,6 +246,8 @@ export const SettingsSchema = z.object({
    * draw (a response limit makes those first come). Each ticket works once.
    */
   tickets: z.boolean().default(false),
+  /** How people reach the organiser (an email, a link or a handle), shown on receipts and after entering. */
+  contact: optionalText(200),
   layout: z.enum(['one_per_screen', 'single_page']).default('one_per_screen'),
   progressBar: z.boolean().default(true),
   allowBack: z.boolean().default(true),

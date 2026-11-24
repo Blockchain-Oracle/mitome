@@ -21,6 +21,8 @@ import { networkOf } from '@/lib/networks';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 import { eventWhen, mapsUrl } from '@/features/tickets/event';
 import { AddToCalendar } from '@/features/tickets/add-to-calendar';
+import { ShareButton } from '@/features/tickets/share-button';
+import { ContactOrganiser } from '@/features/tickets/contact';
 
 interface Props {
   form: PublicForm;
@@ -202,10 +204,14 @@ function Welcome({ r }: { r: Respondent }) {
       <h1 className="text-[32px] leading-tight font-title tracking-tight text-balance md:text-[40px]">{w.title || r.doc.title}</h1>
       <EventLine r={r} />
       {w.description && <p className="text-lg whitespace-pre-line opacity-70 md:text-xl">{w.description}</p>}
-      <div className="flex items-center gap-3 pt-2">
-        <FormButton onClick={r.start}>{w.buttonLabel}</FormButton>
-        <EnterHint />
-      </div>
+      {r.resumable ? (
+        <ResumeCard r={r} />
+      ) : (
+        <div className="flex items-center gap-3 pt-2">
+          <FormButton onClick={r.start}>{w.buttonLabel}</FormButton>
+          <EnterHint />
+        </div>
+      )}
       <SpotsLine r={r} />
       <TimeAndPrivacy r={r} />
     </div>
@@ -237,10 +243,36 @@ function MidnightChip({ r }: { r: Respondent }) {
   );
 }
 
+/** Answers this browser kept from an earlier visit: carry on, or start again. */
+function ResumeCard({ r }: { r: Respondent }) {
+  const p = r.resumable!;
+  const count = Object.keys(p.answers).length;
+  return (
+    <div className="space-y-3 rounded-[var(--form-radius)] border border-current/15 p-4">
+      <p className="font-medium">Continue where you left off?</p>
+      <p className="text-sm opacity-70">
+        You answered {count} {count === 1 ? 'question' : 'questions'} on {new Date(p.savedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}. Your answers were kept in this
+        browser only.
+      </p>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <FormButton onClick={r.continueProgress}>Continue</FormButton>
+        <button type="button" onClick={r.startAfresh} className="text-sm underline-offset-4 opacity-70 hover:underline hover:opacity-100">
+          Start again
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** The event the form lets people into: when, where, and that a ticket comes with the spot. */
-function EventLine({ r }: { r: Respondent }) {
+/** The event's when and where, with "Add to calendar". After answering, the calendar entry points at the receipt instead (`entered`). */
+function EventLine({ r, entered }: { r: Respondent; entered?: { receiptId?: string } }) {
   const { event, tickets } = r.doc.settings;
   if (!event) return null;
+  const origin = window.location.origin;
+  const calendar = entered?.receiptId
+    ? { url: `${origin}/r/${entered.receiptId}`, note: tickets ? 'Your ticket:' : 'Your receipt:' }
+    : { url: `${origin}/f/${r.form.slug}`, note: entered ? 'The form:' : 'Get your spot:' };
   return (
     <ul className="space-y-1.5 text-base">
       <li className="flex items-center gap-2.5">
@@ -259,14 +291,14 @@ function EventLine({ r }: { r: Respondent }) {
           )}
         </li>
       )}
-      {tickets && (
+      {tickets && !entered && (
         <li className="flex items-center gap-2.5">
           <TicketIcon className="size-4 shrink-0 opacity-60" />
           {r.doc.settings.draw ? 'Winners get a ticket for the door' : 'You get a ticket for the door'}
         </li>
       )}
       <li className="pt-1">
-        <AddToCalendar size="sm" entry={{ title: r.doc.title, event, url: `${window.location.origin}/f/${r.form.slug}`, note: 'Get your spot:' }} />
+        <AddToCalendar size="sm" entry={{ title: r.doc.title, event, ...calendar }} />
       </li>
     </ul>
   );
@@ -278,14 +310,21 @@ function SpotsLine({ r }: { r: Respondent }) {
   if (!draw && !spots) return null;
   if (draw)
     return (
-      <p className="rounded-[var(--form-radius)] bg-current/[0.05] px-4 py-3 text-sm">
+      <div className="rounded-[var(--form-radius)] bg-current/[0.05] px-4 py-3 text-sm">
         <span className="font-medium">
           {draw.winnerCount.toLocaleString()} {draw.winnerCount === 1 ? 'spot' : 'spots'}, drawn fairly.
         </span>{' '}
         <span className="opacity-70">
           Midnight’s first block after {new Date(draw.drawAt * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} picks the winners. One entry each.
         </span>
-      </p>
+        {r.mode !== 'preview' && (
+          <AddToCalendar
+            size="sm"
+            className="mt-2 block"
+            entry={{ title: `${r.doc.title}: winners drawn`, event: { startsAt: draw.drawAt, endsAt: draw.drawAt + 900, timeZone: r.doc.settings.event?.timeZone }, url: `${window.location.origin}/f/${r.form.slug}/entries`, note: 'See the winners:' }}
+          />
+        )}
+      </div>
     );
   const left = Math.max(0, spots!.limit - spots!.taken);
   return (
@@ -345,6 +384,7 @@ function BlockScreen({ block, r, active, single = false }: { block: Block; r: Re
   const okLabel = r.isLast ? r.doc.settings.strings.submit : block.type === 'statement' ? block.buttonLabel || 'Continue' : r.doc.settings.strings.next;
   const verified = block.type === 'verification' && r.checks.passed.has(block.check.kind);
 
+  if (r.resumable && !r.doc.welcome?.enabled && block.id === r.doc.blocks[0]?.id) return <ResumeCard r={r} />;
   return (
     <div className="flex items-start gap-3" id={`block-${block.id}`}>
       {n !== undefined && (
@@ -593,8 +633,10 @@ function EndingScreen({ r, embedded }: { r: Respondent; embedded: boolean }) {
           <SealStamp recorded={status === 'recorded' || r.mode === 'preview'} />
           <h1 className="text-[28px] leading-tight font-title tracking-tight text-balance md:text-[34px]">{ending.title}</h1>
           {ending.description && <p className="text-lg whitespace-pre-line opacity-70">{ending.description}</p>}
-          {r.doc.settings.event && r.mode !== 'preview' && (
-            <AddToCalendar
+          {r.mode !== 'preview' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {r.doc.settings.event && (
+                <AddToCalendar
               entry={{
                 title: r.doc.title,
                 event: r.doc.settings.event,
@@ -603,7 +645,11 @@ function EndingScreen({ r, embedded }: { r: Respondent; embedded: boolean }) {
                 note: r.doc.settings.tickets ? 'Your ticket and receipt:' : 'Your receipt:',
               }}
             />
+              )}
+              <ShareButton url={`${window.location.origin}/f/${r.form.slug}`} title={r.doc.title} text="I just entered. Here’s the link." label="Share this form" />
+            </div>
           )}
+          {r.doc.settings.contact && <ContactOrganiser contact={r.doc.settings.contact} />}
         </div>
       ) : (
         <div className="space-y-2">
@@ -753,9 +799,19 @@ function BlockerScreen({ blocker, r }: { blocker: Blocker; r: Respondent }) {
       <span className="flex size-11 items-center justify-center rounded-full bg-current/[0.08]">{c.icon}</span>
       <h1 className="text-[28px] leading-tight font-title tracking-tight text-balance">{c.title}</h1>
       <p className="text-lg opacity-70">{c.text}</p>
+      {blocker.kind === 'not_open' && r.mode !== 'preview' && (
+        <AddToCalendar
+          entry={{ title: `${r.doc.title} opens`, event: { startsAt: blocker.opensAt, endsAt: blocker.opensAt + 1800, timeZone: s.event?.timeZone }, url: `${window.location.origin}/f/${r.form.slug}`, note: 'Answer here:' }}
+        />
+      )}
+      {blocker.kind === 'answered' && s.event && r.mode !== 'preview' && (
+        <div className="rounded-[var(--form-radius)] bg-current/[0.05] px-4 py-3.5">
+          <EventLine r={r} entered={{ receiptId: blocker.receiptId }} />
+        </div>
+      )}
       {blocker.kind === 'answered' && blocker.receiptId && (
         <Link to="/r/$id" params={{ id: blocker.receiptId }} className="inline-flex font-medium underline-offset-4 hover:underline">
-          See your receipt
+          {s.tickets ? 'See your receipt and ticket' : 'See your receipt'}
         </Link>
       )}
       {(blocker.kind === 'full' || blocker.kind === 'closed') && r.mode !== 'preview' && (

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRightIcon, CheckIcon, ChevronDownIcon, CopyIcon, ShieldCheckIcon, Trash2Icon, UsersIcon, XIcon } from 'lucide-react';
+import { ArrowUpRightIcon, CalendarDaysIcon, CheckIcon, ChevronDownIcon, CopyIcon, MapPinIcon, ShieldCheckIcon, Trash2Icon, UsersIcon, XIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { entryLabel } from '@mitome/contract/draw';
 import { Seal } from '@mitome/ui/components/seal';
@@ -20,8 +20,11 @@ import type { Receipt } from '@/features/respond/types';
 import { networkOf } from '@/lib/networks';
 import { PublicAnnouncements } from '@/features/inbox/public-announcements';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
-import { TicketPass } from '@/features/tickets/ticket-pass';
+import { MoveToPhone, TicketPass } from '@/features/tickets/ticket-pass';
 import { takeMovedTicket } from '@/features/tickets/ticket-code';
+import { AddToCalendar } from '@/features/tickets/add-to-calendar';
+import { eventWhen, mapsUrl } from '@/features/tickets/event';
+import { ContactOrganiser } from '@/features/tickets/contact';
 
 // A public receipt: proof an answer was counted on Midnight, without who sent
 // it or what it said. The browser that sent it can also delete the answer.
@@ -142,7 +145,13 @@ function ReceiptPage() {
           </details>
         </section>
 
+        <ReceiptActions receiptId={receipt.id} mine={mine} />
+
         {receipt.draw && <DrawResult receipt={receipt} mine={mine} onClaimed={() => void queryClient.invalidateQueries({ queryKey: receiptQuery(id).queryKey })} />}
+
+        {receipt.form.event && !(recorded && receipt.ticket?.holds) && <EventCard receipt={receipt} event={receipt.form.event} />}
+
+        {receipt.form.contact && <ContactOrganiser contact={receipt.form.contact} className="rounded-xl border bg-background p-4" />}
 
         <PublicAnnouncements slug={receipt.form.slug} network={receipt.form.network} contractAddress={receipt.form.contractAddress} />
 
@@ -292,6 +301,10 @@ function DrawResult({ receipt, mine, onClaimed }: { receipt: Receipt; mine: Sent
           {new Date(d.drawAt * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}, by Midnight’s next block. Nobody knows it in advance. Come back to
           this receipt to see if you won{receipt.ticket ? '. If you did, your ticket appears here' : ''}.
         </p>
+        <AddToCalendar
+          size="sm"
+          entry={{ title: `${receipt.form.title}: winners drawn`, event: { startsAt: d.drawAt, endsAt: d.drawAt + 900, timeZone: receipt.form.event?.timeZone }, url: `${window.location.origin}/r/${receipt.id}`, note: 'See if you won:' }}
+        />
         {entries}
       </section>
     );
@@ -364,3 +377,55 @@ function ClaimForm({ receipt, mine, onClaimed }: { receipt: Receipt; mine: SentA
   );
 }
 
+/** The event this entry is for, on every receipt (the ticket shows it when there is one). */
+function EventCard({ receipt, event }: { receipt: Receipt; event: NonNullable<Receipt['form']['event']> }) {
+  const map = event.place ? mapsUrl(event.place) : null;
+  return (
+    <section className="space-y-3 rounded-xl border bg-background p-5 text-sm">
+      <p className="eyebrow">The event</p>
+      <div className="space-y-1.5">
+        <p className="flex items-center gap-2">
+          <CalendarDaysIcon className="size-4 shrink-0 text-muted-foreground" />
+          {eventWhen(event)}
+        </p>
+        {event.place && (
+          <p className="flex items-start gap-2">
+            <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            {map ? (
+              <a href={map} target="_blank" rel="noreferrer" className="underline decoration-current/30 underline-offset-4 hover:decoration-current">
+                {event.place}
+              </a>
+            ) : (
+              event.place
+            )}
+          </p>
+        )}
+      </div>
+      <AddToCalendar size="sm" entry={{ title: receipt.form.title, event, url: `${window.location.origin}/r/${receipt.id}`, note: 'Your receipt:' }} />
+    </section>
+  );
+}
+
+/** Keep this receipt: copy its link, take the entry to another device, or see every entry from this browser. */
+function ReceiptActions({ receiptId, mine }: { receiptId: string; mine: SentAnswer | undefined }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          void navigator.clipboard.writeText(`${window.location.origin}/r/${receiptId}`);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }}
+      >
+        {copied ? <CheckIcon /> : <CopyIcon />} {copied ? 'Link copied' : 'Copy link'}
+      </Button>
+      {mine && <MoveToPhone mine={mine} label="Open on another device" variant="outline" />}
+      <Link to="/my-entries" className="ml-auto inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        Your entries <ArrowUpRightIcon className="size-3.5" />
+      </Link>
+    </div>
+  );
+}

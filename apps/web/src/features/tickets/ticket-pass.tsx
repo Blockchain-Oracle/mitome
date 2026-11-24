@@ -147,7 +147,7 @@ function Freshness({ signedAt }: { signedAt: number }) {
 }
 
 /** Shows a QR that carries this ticket to a phone (the key rides in the link's fragment, never to a server). */
-function MoveToPhone({ mine }: { mine: SentAnswer }) {
+export function MoveToPhone({ mine, label = 'Open on your phone', variant = 'ghost' }: { mine: SentAnswer; label?: string; variant?: 'ghost' | 'outline' }) {
   const [open, setOpen] = useState(false);
   const [svg, setSvg] = useState<string>();
   useEffect(() => {
@@ -155,14 +155,17 @@ function MoveToPhone({ mine }: { mine: SentAnswer }) {
   }, [open, svg, mine]);
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-        <SmartphoneIcon /> Open on your phone
+      <Button variant={variant} size="sm" onClick={() => setOpen(true)}>
+        <SmartphoneIcon /> {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Take your ticket with you</DialogTitle>
-            <DialogDescription>Scan this with your phone’s camera. Your ticket opens there and works from both devices. Only scan it with your own phone: whoever holds this code holds your ticket.</DialogDescription>
+            <DialogTitle>Take your entry with you</DialogTitle>
+            <DialogDescription>
+              Scan this with your phone’s camera. Your receipt opens there, with your ticket and everything this browser can do (claim a spot, delete your answer). Only scan it with
+              your own phone: whoever holds this code holds your entry.
+            </DialogDescription>
           </DialogHeader>
           <div className="mx-auto size-56 rounded-xl bg-white p-3 ring-1 ring-border [&_svg]:size-full" dangerouslySetInnerHTML={svg ? { __html: svg } : undefined} />
         </DialogContent>

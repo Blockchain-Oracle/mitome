@@ -307,7 +307,7 @@ export async function receipt(id: string) {
     ...rest,
     /** The entry's short label (as on the entries page), so a ticket shows it on any device. */
     entry: entryLabel(BigInt(nullifier)),
-    form: { ...rest.form, event: settings?.event ?? null, coverImageUrl: version?.document.theme.coverImageUrl ?? null },
+    form: { ...rest.form, event: settings?.event ?? null, coverImageUrl: version?.document.theme.coverImageUrl ?? null, contact: settings?.contact ?? null },
     draw,
     ticket,
   };

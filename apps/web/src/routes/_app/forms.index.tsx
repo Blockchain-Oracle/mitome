@@ -107,7 +107,7 @@ function FormRow({ form, archived }: { form: FormSummary; archived: boolean }) {
           {form.title}
         </Link>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <FormStatusLabel status={form.status} network={form.network} />
+          <FormStatusLabel status={form.status} network={form.network} opensAt={form.opensAt} closesAt={form.closesAt} />
           {form.contractAddress && <ContractChip address={form.contractAddress} network={form.network} />}
           {form.entry && <EntryChip entry={form.entry} taken={form.responses} />}
           <span className="text-xs text-subtle-foreground">Edited {timeAgo(form.updatedAt)}</span>

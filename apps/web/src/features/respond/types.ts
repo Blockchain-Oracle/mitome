@@ -82,6 +82,8 @@ export interface Receipt {
     /** The event a ticket lets them into. */
     event?: EventDetails | null;
     coverImageUrl?: string | null;
+    /** How to reach the organiser. */
+    contact?: string | null;
   };
   /** For a form with a draw, once this entry is recorded. */
   draw?: ReceiptDraw | null;
@@ -94,6 +96,8 @@ export interface EventDetails {
   startsAt: number;
   endsAt?: number;
   place?: string;
+  /** IANA zone the organiser set the times in. */
+  timeZone?: string;
 }
 
 export interface ReceiptTicket {

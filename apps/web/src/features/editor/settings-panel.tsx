@@ -17,6 +17,9 @@ import type { FormDetail } from '@/lib/api';
 import { formKeys } from '@/features/forms/queries';
 import { runOwnerAction } from '@/features/forms/owner-actions';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
+import { fromWallClock, toWallClock } from '@mitome/form-schema';
+import { browserTimeZone, usableZone } from '@/features/tickets/event';
+import { TimeZonePicker } from './time-zone-picker';
 
 const toLocalInput = (unix?: number) => {
   if (!unix) return '';
@@ -69,6 +72,11 @@ export function SettingsPanel({ form, doc, update }: { form: FormDetail; doc: Fo
           </div>
           <Field label="Message after it closes">
             <Textarea rows={2} value={s.closedMessage} onChange={(e) => set({ closedMessage: e.target.value })} />
+          </Field>
+        </Section>
+        <Section title="Contact" description="How people reach you about this form.">
+          <Field label="Email, link or handle" hint="Shown on receipts and after someone enters. Optional.">
+            <Input maxLength={200} value={s.contact ?? ''} placeholder="events@acme.xyz" onChange={(e) => set({ contact: e.target.value || undefined })} />
           </Field>
         </Section>
         <Section title="How it feels" description="While people answer.">
@@ -272,21 +280,35 @@ function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (pat
  */
 function EventAndTickets({ settings: s, set }: { settings: Settings; set: (patch: Partial<Settings>) => void }) {
   const ev = s.event;
+  // The times are typed as the clock reads in the event's zone (this computer's, for a new event); people
+  // elsewhere see them labelled with that zone, and their own time beside.
+  const zone = usableZone(ev?.timeZone) ?? browserTimeZone();
   const setEvent = (patch: Partial<NonNullable<Settings['event']>>) => {
-    const next = { ...ev, ...patch };
+    const next = { ...ev, timeZone: zone, ...patch };
     set({ event: next.startsAt ? (next as NonNullable<Settings['event']>) : undefined });
+  };
+  // A new zone keeps the clock times ("19:00"), so the moment moves with it.
+  const moveZone = (to: string) => {
+    if (!ev) return;
+    const shift = (t?: number) => (t ? fromWallClock(toWallClock(t, zone), to) : undefined);
+    set({ event: { ...ev, timeZone: to, startsAt: shift(ev.startsAt)!, endsAt: shift(ev.endsAt) } });
   };
   const holders = s.draw ? 'Each winner of the draw' : s.responseLimit !== undefined ? 'Each of the first spots' : 'Everyone who enters';
   return (
     <Section title="Event and tickets" description="Where your spots get people in.">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Starts">
-          <Input type="datetime-local" value={toLocalInput(ev?.startsAt)} onChange={(e) => setEvent({ startsAt: fromLocalInput(e.target.value) })} />
+          <Input type="datetime-local" value={toWallClock(ev?.startsAt, zone)} onChange={(e) => setEvent({ startsAt: fromWallClock(e.target.value, zone) })} />
         </Field>
         <Field label="Ends" hint="Optional.">
-          <Input type="datetime-local" disabled={!ev} value={toLocalInput(ev?.endsAt)} onChange={(e) => setEvent({ endsAt: fromLocalInput(e.target.value) })} />
+          <Input type="datetime-local" disabled={!ev} value={toWallClock(ev?.endsAt, zone)} onChange={(e) => setEvent({ endsAt: fromWallClock(e.target.value, zone) })} />
         </Field>
       </div>
+      {ev && (
+        <p className="-mt-2 text-xs text-subtle-foreground">
+          Times are in <TimeZonePicker value={zone} onChange={moveZone} />. People elsewhere also see their own time.
+        </p>
+      )}
       <Field label="Place" hint="A venue and address, or “Online”.">
         <Input disabled={!ev} maxLength={200} value={ev?.place ?? ''} placeholder="Shibuya Stream Hall, 3-21-3 Shibuya, Tokyo" onChange={(e) => setEvent({ place: e.target.value || undefined })} />
       </Field>

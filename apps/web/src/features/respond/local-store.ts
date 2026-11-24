@@ -90,6 +90,33 @@ export const savePending = (p: PendingAnswer) => run('readwrite', (s) => s.put(p
 export const pendingFor = (formId: string) => run<PendingAnswer | undefined>('readonly', (s) => s.get(`pending:${formId}`)).catch(() => undefined);
 export const clearPending = (formId: string) => run('readwrite', (s) => s.delete(`pending:${formId}`)).catch(() => undefined);
 
+/** Answers typed but not sent yet, so someone can close the tab and carry on later. Only on this device. */
+export interface Progress {
+  formId: string;
+  /** The published version they were answering; a newer version starts fresh. */
+  version: number;
+  answers: Record<string, unknown>;
+  other: Record<string, string>;
+  /** Where they were, and the way back. */
+  screenId?: string;
+  path: string[];
+  savedAt: number;
+}
+
+export const saveProgress = (p: Progress) => run('readwrite', (s) => s.put(p, `progress:${p.formId}`)).catch(() => undefined);
+export const progressFor = (formId: string) => run<Progress | undefined>('readonly', (s) => s.get(`progress:${formId}`)).catch(() => undefined);
+export const clearProgress = (formId: string) => run('readwrite', (s) => s.delete(`progress:${formId}`)).catch(() => undefined);
+
+/** Every answer this browser has sent, newest first: the "My entries" page. Nothing leaves the device. */
+export async function allAnswers(): Promise<SentAnswer[]> {
+  try {
+    const all = await run<unknown[]>('readonly', (s) => s.getAll());
+    return (all as SentAnswer[]).filter((v) => v && typeof v === 'object' && 'receiptId' in v && 'formTitle' in v).sort((a, b) => b.sentAt - a.sentAt);
+  } catch {
+    return [];
+  }
+}
+
 /** The last answer this browser sent to a form, if any. */
 export async function answerForForm(formId: string): Promise<SentAnswer | undefined> {
   try {

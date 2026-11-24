@@ -65,6 +65,9 @@ const summary = (row: typeof form.$inferSelect, responses: number, published?: F
   announcements,
   /** The published version gives out tickets (the door checks tickets against what people answered). */
   tickets: Boolean(published?.settings.tickets),
+  /** When it opens and closes, as people see it: a live form outside these shows as Scheduled or Ended. */
+  opensAt: (published ?? (row.draft as FormDocument)).settings?.opensAt ?? null,
+  closesAt: (published ?? (row.draft as FormDocument)).settings?.closesAt ?? null,
 });
 
 export const formRoutes = new Hono<AppEnv>()
@@ -113,7 +116,15 @@ export const formRoutes = new Hono<AppEnv>()
       : [];
     const [sealed] = await db.select({ tx: formDraw.recordedTxId }).from(formDraw).where(eq(formDraw.formId, row.id)).limit(1);
     return c.json({
-      form: { ...summary(row, n, published?.document ?? null, Boolean(sealed?.tx)), draft: row.draft, revision: row.revision, publishedVersion: row.publishedVersion, rulesHash: row.rulesHash },
+      form: {
+        ...summary(row, n, published?.document ?? null, Boolean(sealed?.tx)),
+        draft: row.draft,
+        revision: row.revision,
+        publishedVersion: row.publishedVersion,
+        rulesHash: row.rulesHash,
+        /** What people see now, so the editor can show unpublished changes and discard them. */
+        published: published?.document ?? null,
+      },
     });
   })
   .patch('/forms/:id', zValidator('json', z.object({ draft: draftBody, revision: z.number().int().min(1) })), async (c) => {

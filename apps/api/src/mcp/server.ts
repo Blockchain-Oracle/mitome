@@ -13,7 +13,7 @@ import { and, count, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/server';
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from '@modelcontextprotocol/ext-apps/server';
-import { BlockSchema, EndingSchema, FORM_DOCUMENT_VERSION, FormDocumentSchema, SettingsSchema, ThemeSchema, WelcomeSchema, emptyForm, type Block, type FormDocument } from '@mitome/form-schema';
+import { BlockSchema, EndingSchema, FORM_DOCUMENT_VERSION, FormDocumentSchema, SettingsSchema, ThemeSchema, WelcomeSchema, emptyForm, fromWallClock, isKnownZone, type Block, type FormDocument } from '@mitome/form-schema';
 import { db } from '../db/client.js';
 import { checkIn, form, organization, submission, user, vault, workspaceKey } from '../db/schema.js';
 import { env, networks, type Network } from '../env.js';
@@ -112,7 +112,38 @@ async function keysReady(p: Principal) {
 
 // --- Edits ---------------------------------------------------------------------------
 
-const SettingsPatch = patchOf(SettingsSchema);
+// Agents write times the way people say them ("2026-12-12T19:00" in the event's zone): working out Unix
+// seconds by hand is where models slip by a day or a zone. Unix seconds still work.
+const Time = z.union([
+  z.number().int().positive(),
+  z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/, 'Use "2026-12-12T19:00", or Unix seconds'),
+]);
+const EventInput = SettingsSchema.shape.event.unwrap().extend({ startsAt: Time, endsAt: Time.optional() });
+const SettingsPatch = patchOf(SettingsSchema).extend({ opensAt: Time.optional(), closesAt: Time.optional(), event: EventInput.optional() });
+// patchOf() builds its shape dynamically, so the parsed input is typed here.
+type SettingsInput = Record<string, unknown> & { opensAt?: z.infer<typeof Time>; closesAt?: z.infer<typeof Time>; event?: z.infer<typeof EventInput> };
+
+/** Turns clock times into Unix seconds: read in the event's zone (the one given, else the form's), or UTC. */
+function resolveTimes(input: SettingsInput, current: FormDocument['settings']): Partial<FormDocument['settings']> {
+  const zone = input.event?.timeZone ?? current.event?.timeZone ?? 'UTC';
+  if (!isKnownZone(zone)) throw new Error(`Unknown time zone "${zone}". Use an IANA name like Africa/Lagos or America/New_York.`);
+  const unix = (t: number | string | undefined, field: string) => {
+    if (t === undefined || typeof t === 'number') return t;
+    const at = /T[\d:.]+(Z|[+-]\d{2}:?\d{2})$/.test(t) ? Math.floor(Date.parse(t) / 1000) : fromWallClock(t, zone);
+    if (at === undefined || Number.isNaN(at)) throw new Error(`${field} isn’t a date and time I can read: "${t}"`);
+    return at;
+  };
+  const { event, opensAt, closesAt, ...rest } = input;
+  return {
+    ...(rest as Partial<FormDocument['settings']>),
+    ...(opensAt !== undefined && { opensAt: unix(opensAt, 'opensAt') }),
+    ...(closesAt !== undefined && { closesAt: unix(closesAt, 'closesAt') }),
+    ...(event && { event: { ...event, timeZone: event.timeZone ?? current.event?.timeZone, startsAt: unix(event.startsAt, 'event.startsAt')!, endsAt: unix(event.endsAt, 'event.endsAt') } }),
+  };
+}
+
+const SETTINGS_HELP =
+  'Write times as the clock reads where the event is, like "2026-12-12T19:00", and give event.timeZone as the organiser’s IANA zone (e.g. Africa/Lagos): times are read in it and shown labelled with it. With no event, times are UTC unless they carry an offset ("…T19:00+01:00"). draw: winners picked by Midnight after closesAt. responseLimit: first come. event + tickets: a ticket per spot, scanned at the door.';
 const ThemePatch = patchOf(ThemeSchema);
 const WelcomePatch = patchOf(WelcomeSchema);
 const CLEARABLE = ['opensAt', 'closesAt', 'responseLimit', 'draw', 'event'] as const;
@@ -131,7 +162,7 @@ const Change = z.discriminatedUnion('op', [
   z.object({ op: z.literal('set_endings'), endings: z.array(EndingSchema).min(1).max(5) }),
   z.object({
     op: z.literal('set_settings'),
-    settings: SettingsPatch.describe('Times are Unix seconds. draw: winners picked by Midnight after closesAt. responseLimit: first come. event + tickets: a ticket per spot, scanned at the door.'),
+    settings: SettingsPatch.describe(SETTINGS_HELP),
     clear: z.array(z.enum(CLEARABLE)).optional().describe('Settings to remove.'),
   }),
   z.object({ op: z.literal('set_theme'), theme: ThemePatch.describe('Colours as #rrggbb. coverImageUrl: one of /covers/<name>.svg or an https image.') }),
@@ -170,7 +201,7 @@ function applyChange(doc: FormDocument, c: Change): FormDocument {
     case 'set_endings':
       return { ...doc, endings: c.endings };
     case 'set_settings': {
-      const settings = { ...doc.settings, ...stripUndefined(c.settings) } as Record<string, unknown>;
+      const settings = { ...doc.settings, ...stripUndefined(resolveTimes(c.settings as SettingsInput, doc.settings)) } as Record<string, unknown>;
       for (const k of c.clear ?? []) delete settings[k];
       return { ...doc, settings: settings as FormDocument['settings'] };
     }
@@ -287,7 +318,7 @@ export function mitomeMcpServer(p: Principal): McpServer {
         title: z.string().trim().min(1).max(120),
         welcome: WelcomePatch.optional(),
         blocks: z.array(BlockSchema).max(60).optional(),
-        settings: SettingsPatch.optional(),
+        settings: SettingsPatch.optional().describe(SETTINGS_HELP),
         theme: ThemePatch.optional(),
       }),
       annotations: WRITE,
@@ -302,7 +333,7 @@ export function mitomeMcpServer(p: Principal): McpServer {
           version: FORM_DOCUMENT_VERSION,
           welcome: { ...base.welcome!, enabled: true, ...stripUndefined(input.welcome ?? {}) },
           blocks: input.blocks ?? [],
-          settings: { ...base.settings, ...stripUndefined(input.settings ?? {}) },
+          settings: { ...base.settings, ...stripUndefined(resolveTimes((input.settings ?? {}) as SettingsInput, base.settings)) },
           theme: { ...base.theme, ...stripUndefined(input.theme ?? {}) },
         } as FormDocument;
         const [row] = await db.insert(form).values({ id: newId('frm'), organizationId: p.organizationId, slug: newSlug(), title: doc.title, draft: doc, createdBy: p.userId }).returning();

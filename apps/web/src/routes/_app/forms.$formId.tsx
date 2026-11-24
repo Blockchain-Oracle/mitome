@@ -96,6 +96,13 @@ function Editor() {
     })];
   }, [doc, providers]);
   const problemIds = useMemo(() => new Set(problems.map((p) => p.id)), [problems]);
+  // What people see now vs this draft: compared after defaults are filled in, so an untouched draft isn't "changed".
+  const unpublished = useMemo(() => {
+    if (!form.published) return false;
+    const canon = (d: unknown) => JSON.stringify(FormDocumentSchema.safeParse(d).data ?? d);
+    return canon(doc) !== canon(form.published);
+  }, [doc, form.published]);
+  const discard = () => form.published && update(() => form.published!);
   const noQuestions = doc.blocks.length === 0;
 
   return (
@@ -134,7 +141,7 @@ function Editor() {
             </button>
           ))}
         </nav>
-        <FormStatusLabel status={form.status} network={form.network} className="hidden shrink-0 @min-[1060px]/bar:inline-flex" />
+        <FormStatusLabel status={form.status} network={form.network} opensAt={form.opensAt} closesAt={form.closesAt} className="hidden shrink-0 @min-[1060px]/bar:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
         <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
           <HistoryIcon />
@@ -143,7 +150,14 @@ function Editor() {
           <EyeIcon />
           <span className="hidden @min-[1060px]/bar:inline">Preview</span>
         </Button>
-        <Button data-tour="publish" className="shrink-0" onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
+        <Button
+          data-tour="publish"
+          className="relative shrink-0"
+          onClick={() => setPublishing(true)}
+          disabled={form.status === 'publishing' || form.status === 'closed'}
+          title={unpublished ? 'You have changes people can’t see yet' : undefined}
+        >
+          {unpublished && <span aria-label="Unpublished changes" className="absolute -top-1 -right-1 size-2.5 rounded-full bg-seal ring-2 ring-background" />}
           <RocketIcon />
           {form.contractAddress ? <><span className="hidden @min-[900px]/bar:inline">Publish changes</span><span className="@min-[900px]/bar:hidden">Publish</span></> : 'Publish'}
         </Button>
@@ -151,7 +165,7 @@ function Editor() {
       {tab === 'logic' && <LogicPanel doc={doc} update={update} link={`${window.location.origin}/f/${form.slug}`} />}
       {tab === 'theme' && <ThemePanel form={form} doc={doc} update={update} />}
       {tab === 'settings' && <SettingsPanel form={form} doc={doc} update={update} />}
-      {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} onSettings={() => setTab('settings')} />}
+      {tab === 'share' && <SharePanel form={form} unpublished={unpublished} onDiscard={discard} onPublish={() => setPublishing(true)} onSettings={() => setTab('settings')} />}
       {tab === 'results' && <ResultsPanel form={form} />}
       <div className={cn('flex min-h-0 flex-1', tab !== 'content' && 'hidden')}>
         <aside data-tour="outline" className="hidden w-56 shrink-0 border-r bg-sidebar/40 md:block xl:w-64">

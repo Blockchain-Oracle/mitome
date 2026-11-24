@@ -282,7 +282,7 @@ function Home() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{f.title}</span>
                       <span className="mt-0.5 flex items-center gap-3">
-                        <FormStatusLabel status={f.status} network={f.network} />
+                        <FormStatusLabel status={f.status} network={f.network} opensAt={f.opensAt} closesAt={f.closesAt} />
                         <span className="text-xs text-subtle-foreground">Edited {timeAgo(f.updatedAt)}</span>
                       </span>
                     </span>

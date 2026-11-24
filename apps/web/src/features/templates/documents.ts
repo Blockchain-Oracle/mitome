@@ -53,7 +53,7 @@ function eveningIn(days: number, hours = 4) {
   d.setDate(d.getDate() + days);
   d.setHours(19, 0, 0, 0);
   const startsAt = Math.floor(d.getTime() / 1000);
-  return { startsAt, endsAt: startsAt + hours * 3600 };
+  return { startsAt, endsAt: startsAt + hours * 3600, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
 }
 
 function form(

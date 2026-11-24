@@ -40,7 +40,19 @@ function Block({ title, description, children }: { title: string; description?: 
   );
 }
 
-export function SharePanel({ form, onPublish, onSettings }: { form: FormDetail; onPublish: () => void; onSettings: () => void }) {
+export function SharePanel({
+  form,
+  unpublished,
+  onDiscard,
+  onPublish,
+  onSettings,
+}: {
+  form: FormDetail;
+  unpublished: boolean;
+  onDiscard: () => void;
+  onPublish: () => void;
+  onSettings: () => void;
+}) {
   const origin = window.location.origin;
   const link = `${origin}/f/${form.slug}`;
   const { copied, copy } = useCopy();
@@ -83,6 +95,21 @@ export function SharePanel({ form, onPublish, onSettings }: { form: FormDetail; 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6">
+        {unpublished && (
+          <div className="mt-6 flex flex-col gap-3 rounded-xl border border-seal/30 bg-seal-soft px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              <span className="font-medium">You have unpublished changes.</span> <span className="text-muted-foreground">People still see the last published version.</span>
+            </p>
+            <div className="flex shrink-0 gap-2">
+              <Button variant="ghost" size="sm" onClick={onDiscard}>
+                Discard
+              </Button>
+              <Button size="sm" onClick={onPublish}>
+                <RocketIcon /> Publish
+              </Button>
+            </div>
+          </div>
+        )}
         <Block title="Link" description="Anyone with the link can answer. Nobody needs an account or a wallet.">
           <InputGroup>
             <InputGroupInput readOnly value={link} className="font-mono text-sm" onFocus={(e) => e.currentTarget.select()} aria-label="Form link" />

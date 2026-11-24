@@ -21,6 +21,7 @@ import type { PublicForm, PublicDraw } from '@/features/respond/types';
 import { checkDraw, type CheckState, type DrawCheck } from './check-draw';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
 import { AddToCalendar } from '@/features/tickets/add-to-calendar';
+import { ShareButton } from '@/features/tickets/share-button';
 import { eventWhen } from '@/features/tickets/event';
 
 const when = (unix: number) => new Date(unix * 1000).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -91,6 +92,7 @@ export function EntriesPage({ form }: { form: PublicForm }) {
               />
             </div>
           )}
+          <ShareButton size="sm" url={`${window.location.origin}/f/${form.slug}/entries`} title={`Entries: ${form.document.title}`} text="Every entry, recorded on Midnight." label="Share entries" />
         </header>
 
         {myStatus !== 'none' && <YourEntry status={myStatus} label={entryLabel(BigInt(mine!.nullifier))} receiptId={mine!.receiptId} />}

@@ -22,7 +22,7 @@ import type { WirePass } from '@mitome/contract/wire';
 import { ApiError, publicApi } from '@/lib/api';
 import type { Engine, Prepared } from './engine';
 import { checker, type SessionInfo } from './checker';
-import { answerForForm, pendingFor, type SentAnswer } from './local-store';
+import { answerForForm, clearProgress, pendingFor, progressFor, saveProgress, type Progress, type SentAnswer } from './local-store';
 import { sendPending } from './send';
 import { problemWith } from './validate';
 import type { ProofStage, PublicForm, Receipt, ReceiptStatus } from './types';
@@ -370,9 +370,56 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
     });
   };
 
+  // --- Save and come back ------------------------------------------------------
+  // Typed answers are kept in this browser while someone works through the form, so closing the tab
+  // loses nothing. Files aren't kept (they'd need choosing again). Cleared once the entry is sent.
+  const [resumable, setResumable] = useState<Progress | null>(null);
+  useEffect(() => {
+    if (!live) return;
+    void progressFor(form.id).then((p) => {
+      if (p && p.version === form.version && Object.keys(p.answers).length > 0) setResumable(p);
+    });
+  }, [live, form.id, form.version]);
+  useEffect(() => {
+    if (!live || startedAt.current === null || receiptRef.current) return;
+    const keep = Object.fromEntries(Object.entries(answers).filter(([id]) => !files[id]));
+    if (Object.keys(keep).length === 0) return;
+    const t = setTimeout(() => {
+      void saveProgress({
+        formId: form.id,
+        version: form.version,
+        answers: keep,
+        other,
+        screenId: screen.kind === 'block' ? screen.id : undefined,
+        path: history.map((h) => h.id),
+        savedAt: Date.now(),
+      });
+    }, 500);
+    return () => clearTimeout(t);
+  }, [live, answers, other, files, screen, history, form.id, form.version]);
+  const continueProgress = () => {
+    const p = resumable;
+    if (!p) return;
+    begin();
+    setAnswers(p.answers as Answers);
+    setOtherTexts(p.other);
+    setHistory(p.path.map((id) => ({ id, variables: initialVariables(doc) })));
+    setResumable(null);
+    setDirection(1);
+    const at = p.screenId && doc.blocks.some((b) => b.id === p.screenId) ? p.screenId : doc.blocks[0]?.id;
+    setScreen(at ? { kind: 'block', id: at } : { kind: 'ending', id: doc.endings[0]!.id });
+  };
+  const startAfresh = () => {
+    void clearProgress(form.id);
+    setResumable(null);
+    start();
+  };
+
   // --- Submit ----------------------------------------------------------------
   const [sending, setSending] = useState<Sending | null>(null);
   const [receipt, setReceipt] = useState<{ id: string; status: ReceiptStatus | 'stuck' } | null>(null);
+  const receiptRef = useRef(receipt);
+  receiptRef.current = receipt;
   const submitting = useRef(false);
 
   const payloadFor = (endingId: string, visited: string[]): Omit<AnswerPayload, 'version'> => {
@@ -435,6 +482,7 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
       for (const id of visited) if (files[id]) onPathFiles.set(id, files[id]!);
       const result = await engine.send(prepared, payloadFor(endingId, visited), onPathFiles);
       setReceipt({ id: result.receiptId, status: result.status });
+      void clearProgress(form.id);
       setSending(null);
       setDirection(1);
       setScreen({ kind: 'ending', id: endingId });
@@ -537,6 +585,10 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
       setSending(null);
     },
     receipt,
+    /** Answers saved in this browser from an earlier visit, and what to do with them. */
+    resumable,
+    continueProgress,
+    startAfresh,
     engineError,
     /** Tries loading the engine again after a network failure. */
     retryEngine: () => {

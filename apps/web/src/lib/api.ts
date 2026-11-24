@@ -88,12 +88,17 @@ export interface FormSummary {
   tickets: boolean;
   /** Tickets used at the door (in the forms list). */
   checkedIn?: number;
+  /** Unix seconds; a live form before or after these is Scheduled or Ended. */
+  opensAt?: number | null;
+  closesAt?: number | null;
 }
 export interface FormDetail extends FormSummary {
   draft: FormDocument;
   revision: number;
   publishedVersion: number | null;
   rulesHash: string | null;
+  /** The version people see now (null before the first publish). */
+  published?: FormDocument | null;
 }
 
 export interface WorkspaceKeys {
