@@ -25,6 +25,7 @@ import { forgetKeys } from '@/features/keys/device-store';
 import type { Me } from '@/lib/api';
 import { THEME_OPTIONS } from './theme-menu';
 import { openKeepWorkspace } from '@/features/account/keep-workspace';
+import { switchWorkspace } from '@/features/account/workspaces';
 
 const initials = (name: string, email: string) =>
   (name.trim() || email)
@@ -75,6 +76,19 @@ export function AccountMenu({ me }: { me: Me }) {
             <span className="block truncate text-xs text-muted-foreground">{guest ? 'Not kept yet' : who}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          {me.workspaces.length > 1 && (
+            <>
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Workspaces</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={me.workspace?.id} onValueChange={(id) => id !== me.workspace?.id && void switchWorkspace(id)}>
+                {me.workspaces.map((w) => (
+                  <DropdownMenuRadioItem key={w.id} value={w.id} className="truncate">
+                    {w.name}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+            </>
+          )}
           {guest && (
             <DropdownMenuItem onSelect={openKeepWorkspace}>
               <KeyRoundIcon />

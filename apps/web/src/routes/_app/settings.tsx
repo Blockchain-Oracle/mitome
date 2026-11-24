@@ -9,6 +9,7 @@ import { TeamSection } from '@/features/account/team-section';
 import { ListsSection } from '@/features/account/lists-section';
 import { PasskeysSection } from '@/features/account/passkeys-section';
 import { ConnectedAppsSection } from '@/features/account/connected-apps-section';
+import { WorkspaceSection } from '@/features/account/workspace-section';
 
 export const Route = createFileRoute('/_app/settings')({
   staticData: { title: 'Settings' },
@@ -19,6 +20,9 @@ function SettingsPage() {
   return (
     <Page>
       <PageHeader title="Settings" />
+      <Section title="Workspace" id="workspace" description="Where your forms, team and keys live.">
+        <WorkspaceSection />
+      </Section>
       <Section title="Appearance" description="How Mitome looks on this device. Your forms use their own theme.">
         <ThemePicker />
       </Section>
