@@ -24,7 +24,7 @@ function SettingsPage() {
       <Section title="Passkeys" description="Sign in with your face, fingerprint or a security key instead of an email link.">
         <PasskeysSection />
       </Section>
-      <Section title="Team" description="Everyone here can build forms and read their answers. Each person’s own key opens answers; Mitome can’t.">
+      <Section title="Team" id="team" description="Everyone here can build forms and read their answers. Each person’s own key opens answers; Mitome can’t.">
         <TeamSection />
       </Section>
       <Section title="Lists" id="lists" description="Emails, handles or wallets for “on my list” checks. Only salted hashes leave your browser.">

@@ -17,7 +17,7 @@ export const Route = createFileRoute('/unlock')({
     if (!me) throw redirect({ to: '/sign-in', search: { redirect: '/unlock' } });
     if (!me.setup.vault) throw redirect({ to: '/setup' });
     const { unlockedKeys } = await import('@/features/keys/unlocked');
-    if (await unlockedKeys(me.user.id)) throw redirect({ to: '/forms' });
+    if (await unlockedKeys(me.user.id)) throw redirect({ to: '/home' });
     return { me };
   },
   staticData: { title: 'Unlock' },
@@ -38,7 +38,7 @@ function Unlock() {
     setBusy(true);
     try {
       setUnlockedKeys(me.user.id, await restoreKeys(me.user.id, text));
-      await navigate({ to: '/forms' });
+      await navigate({ to: '/home' });
     } catch (err) {
       setError(err instanceof Error ? err.message : "That key didn't work");
       setBusy(false);

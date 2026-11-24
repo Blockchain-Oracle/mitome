@@ -9,12 +9,13 @@ import { Input } from '@mitome/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@mitome/ui/components/select';
 import { Spinner } from '@mitome/ui/components/spinner';
 import { cn } from '@mitome/ui/lib/utils';
-import { api, type WorkspaceKeys } from '@/lib/api';
+import { api } from '@/lib/api';
+import { openKeepWorkspace } from './keep-workspace';
+import { workspaceKeysQuery } from './queries';
 import { authClient } from '@/lib/auth-client';
 import { formsQuery } from '@/features/forms/queries';
 import { runOwnerAction } from '@/features/forms/owner-actions';
 
-const keysQuery = { queryKey: ['workspace', 'keys'] as const, queryFn: () => api<WorkspaceKeys>('/api/workspace/keys') };
 const invitationsQuery = {
   queryKey: ['workspace', 'invitations'] as const,
   queryFn: async () => {
@@ -42,7 +43,7 @@ const initials = (name: string, email: string) => (name || email).split(/[\s@.]+
 export function TeamSection() {
   const { me, keys } = useRouteContext({ from: '/_app' });
   const queryClient = useQueryClient();
-  const team = useQuery(keysQuery);
+  const team = useQuery(workspaceKeysQuery);
   const invitations = useQuery({ ...invitationsQuery, enabled: me.workspace?.role !== 'member' });
   const forms = useQuery(formsQuery());
   const live = (forms.data ?? []).filter((f) => f.contractAddress);
@@ -97,7 +98,7 @@ export function TeamSection() {
       const { error: e } = await authClient.organization.removeMember({ memberIdOrEmail });
       if (e) throw new Error(e.message);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keysQuery.queryKey }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: workspaceKeysQuery.queryKey }),
     onError: (e: Error) => setError(e.message),
   });
 
@@ -181,7 +182,14 @@ export function TeamSection() {
         ))}
       </ul>
 
-      {canManage && (
+      {canManage && me.user.isGuest ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 p-4 text-sm">
+          <p className="text-muted-foreground">Keep this workspace with a passkey or email to invite teammates.</p>
+          <Button size="sm" variant="outline" onClick={openKeepWorkspace}>
+            Keep this workspace
+          </Button>
+        </div>
+      ) : canManage && (
         <form
           className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(e: FormEvent) => {

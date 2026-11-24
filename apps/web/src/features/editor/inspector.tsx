@@ -14,6 +14,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { api } from '@/lib/api';
 import { specOf } from './blocks';
 import type { Selection } from './block-list';
+import { PROVIDER_NAMES, useAccountProviders } from './providers';
 
 type OwnerList = { id: string; kind: ListKind; name: string; entries: number };
 const listsQuery = { queryKey: ['lists'], queryFn: () => api<{ lists: OwnerList[] }>('/api/lists').then((r) => r.lists) };
@@ -363,6 +364,7 @@ function CountryPicker({ value, onChange }: { value: string[]; onChange: (v: str
 }
 
 function CheckSettings({ check: c, setCheck }: { check: Check; setCheck: (c: Check) => void }) {
+  const providers = useAccountProviders();
   switch (c.kind) {
     case 'age':
       return (
@@ -423,11 +425,21 @@ function CheckSettings({ check: c, setCheck }: { check: Check; setCheck: (c: Che
               value={c.providers}
               onValueChange={(providers) => providers.length && setCheck({ ...c, providers: providers as typeof c.providers })}
             >
-              <ToggleGroupItem value="github">GitHub</ToggleGroupItem>
-              <ToggleGroupItem value="discord">Discord</ToggleGroupItem>
-              <ToggleGroupItem value="x">X</ToggleGroupItem>
+              {(['github', 'discord', 'x'] as const).map((p) => (
+                <ToggleGroupItem key={p} value={p} disabled={!providers[p] && !c.providers.includes(p)}>
+                  {PROVIDER_NAMES[p]}
+                </ToggleGroupItem>
+              ))}
             </ToggleGroup>
           </Row>
+          {c.providers.some((p) => !providers[p]) ? (
+            <p className="text-xs text-warning">
+              {c.providers.filter((p) => !providers[p]).map((p) => PROVIDER_NAMES[p]).join(' and ')} sign-in isn’t set up on this Mitome server, so people couldn’t pass this check. Remove it, or
+              set up the provider’s app first.
+            </p>
+          ) : (
+            !providers.any && <p className="text-xs text-muted-foreground">No account sign-ins are set up on this Mitome server yet.</p>
+          )}
           <ListPicker kind="account" value={c.list} onChange={(list) => setCheck({ ...c, list })} />
         </>
       );

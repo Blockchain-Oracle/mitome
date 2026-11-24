@@ -9,7 +9,11 @@ import { Spinner } from '@mitome/ui/components/spinner';
 import { cn } from '@mitome/ui/lib/utils';
 import { api, API_URL, ApiError } from '@/lib/api';
 import { NETWORK_HINTS, networkOf } from '@/lib/networks';
-import { formKeys } from '@/features/forms/queries';
+import { formKeys, midnightStatus } from '@/features/forms/queries';
+import { meQuery } from '@/features/account/queries';
+
+/** Networks a guest workspace may publish to (the API enforces the same). */
+const GUEST_NETWORKS = new Set(['preview', 'local']);
 
 const STEPS = [
   { step: 'preparing', label: 'Preparing your form’s contract' },
@@ -28,10 +32,6 @@ type Phase =
   | { kind: 'live'; contractAddress?: string; seconds?: number; updatedOnly?: boolean }
   | { kind: 'failed'; error: string };
 
-type MidnightStatus = { midnight: { networks: { network: string; status: 'starting' | 'ready' | 'unfunded' | 'error' }[] } };
-
-/** The networks this server publishes to (the first is its default) and whether each is ready. */
-const midnightStatus = { queryKey: ['midnight-status'], queryFn: () => api<MidnightStatus>('/api/status'), staleTime: 30_000 } as const;
 const STATUS_RECHECK_MS = 10_000;
 
 interface Props {
@@ -59,9 +59,12 @@ export function PublishDialog({ formId, deployedNetwork, open, onOpenChange, pro
     refetchInterval: (query) =>
       query.state.data?.midnight.networks.some((n) => n.status !== 'ready') ? STATUS_RECHECK_MS : false,
   });
-  const offered = status?.midnight.networks ?? [];
+  const { data: me } = useQuery(meQuery);
+  const guest = Boolean(me?.user.isGuest);
+  const offered = (status?.midnight.networks ?? []).map((n) => ({ ...n, guestBlocked: guest && !GUEST_NETWORKS.has(n.network) }));
+  const usable = (n: (typeof offered)[number]) => n.status === 'ready' && !n.guestBlocked;
   const [picked, setPicked] = useState<string>();
-  const network = deployedNetwork ?? picked ?? (offered.find((n) => n.status === 'ready') ?? offered[0])?.network;
+  const network = deployedNetwork ?? picked ?? (offered.find(usable) ?? offered[0])?.network;
   const source = useRef<EventSource | null>(null);
   useEffect(() => () => source.current?.close(), []);
   useEffect(() => {
@@ -134,12 +137,22 @@ export function PublishDialog({ formId, deployedNetwork, open, onOpenChange, pro
             <RadioGroup value={network} onValueChange={setPicked} className="grid-cols-2">
               {offered.map((n) => (
                 <FieldLabel key={n.network} htmlFor={`network-${n.network}`}>
-                  <Field orientation="horizontal" data-disabled={n.status !== 'ready'}>
+                  <Field orientation="horizontal" data-disabled={!usable(n)}>
                     <FieldContent>
                       <FieldTitle>{networkOf(n.network).short}</FieldTitle>
-                      <FieldDescription className="text-xs">{n.status === 'ready' ? NETWORK_HINTS[n.network] : n.status === 'starting' ? 'Connecting…' : n.status === 'unfunded' ? 'Waiting for network fees' : 'Not available right now'}</FieldDescription>
+                      <FieldDescription className="text-xs">
+                        {n.guestBlocked
+                          ? 'Keep your workspace to use it'
+                          : n.status === 'ready'
+                            ? NETWORK_HINTS[n.network]
+                            : n.status === 'starting'
+                              ? 'Connecting…'
+                              : n.status === 'unfunded'
+                                ? 'Waiting for network fees'
+                                : 'Not available right now'}
+                      </FieldDescription>
                     </FieldContent>
-                    <RadioGroupItem value={n.network} id={`network-${n.network}`} disabled={n.status !== 'ready'} />
+                    <RadioGroupItem value={n.network} id={`network-${n.network}`} disabled={!usable(n)} />
                   </Field>
                 </FieldLabel>
               ))}

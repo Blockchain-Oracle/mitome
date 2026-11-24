@@ -9,6 +9,15 @@ export const formKeys = {
   detail: (id: string) => ['forms', 'detail', id] as const,
 };
 
+export type NetworkStatus = { network: string; status: 'starting' | 'ready' | 'unfunded' | 'error' };
+
+/** The networks this server publishes to (the first is its default) and whether each is ready. */
+export const midnightStatus = queryOptions({
+  queryKey: ['midnight-status'],
+  queryFn: () => api<{ midnight: { networks: NetworkStatus[] } }>('/api/status'),
+  staleTime: 30_000,
+});
+
 export const formsQuery = (archived = false) =>
   queryOptions({
     queryKey: formKeys.list(archived),

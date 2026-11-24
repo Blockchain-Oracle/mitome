@@ -14,7 +14,10 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as UnlockRouteImport } from './routes/unlock'
+import { Route as AppClaimsRouteImport } from './routes/_app/claims'
+import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTemplatesRouteImport } from './routes/_app/templates'
 import { Route as EmbedSlugRouteImport } from './routes/embed.$slug'
@@ -49,10 +52,25 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UnlockRoute = UnlockRouteImport.update({
   id: '/unlock',
   path: '/unlock',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppClaimsRoute = AppClaimsRouteImport.update({
+  id: '/claims',
+  path: '/claims',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
@@ -105,7 +123,10 @@ export interface FileRoutesByFullPath {
   '/preview': typeof PreviewRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/unlock': typeof UnlockRoute
+  '/claims': typeof AppClaimsRoute
+  '/home': typeof AppHomeRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
   '/embed/$slug': typeof EmbedSlugRoute
@@ -121,7 +142,10 @@ export interface FileRoutesByTo {
   '/preview': typeof PreviewRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/unlock': typeof UnlockRoute
+  '/claims': typeof AppClaimsRoute
+  '/home': typeof AppHomeRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
   '/embed/$slug': typeof EmbedSlugRoute
@@ -139,7 +163,10 @@ export interface FileRoutesById {
   '/preview': typeof PreviewRoute
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
   '/unlock': typeof UnlockRoute
+  '/_app/claims': typeof AppClaimsRoute
+  '/_app/home': typeof AppHomeRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/templates': typeof AppTemplatesRoute
   '/embed/$slug': typeof EmbedSlugRoute
@@ -157,7 +184,10 @@ export interface FileRouteTypes {
     | '/preview'
     | '/setup'
     | '/sign-in'
+    | '/sign-up'
     | '/unlock'
+    | '/claims'
+    | '/home'
     | '/settings'
     | '/templates'
     | '/embed/$slug'
@@ -173,7 +203,10 @@ export interface FileRouteTypes {
     | '/preview'
     | '/setup'
     | '/sign-in'
+    | '/sign-up'
     | '/unlock'
+    | '/claims'
+    | '/home'
     | '/settings'
     | '/templates'
     | '/embed/$slug'
@@ -190,7 +223,10 @@ export interface FileRouteTypes {
     | '/preview'
     | '/setup'
     | '/sign-in'
+    | '/sign-up'
     | '/unlock'
+    | '/_app/claims'
+    | '/_app/home'
     | '/_app/settings'
     | '/_app/templates'
     | '/embed/$slug'
@@ -208,6 +244,7 @@ export interface RootRouteChildren {
   PreviewRoute: typeof PreviewRoute
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
   UnlockRoute: typeof UnlockRoute
   EmbedSlugRoute: typeof EmbedSlugRoute
   FSlugRoute: typeof FSlugRoute
@@ -253,12 +290,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/unlock': {
       id: '/unlock'
       path: '/unlock'
       fullPath: '/unlock'
       preLoaderRoute: typeof UnlockRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/claims': {
+      id: '/_app/claims'
+      path: '/claims'
+      fullPath: '/claims'
+      preLoaderRoute: typeof AppClaimsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/home': {
+      id: '/_app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/settings': {
       id: '/_app/settings'
@@ -327,6 +385,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppClaimsRoute: typeof AppClaimsRoute
+  AppHomeRoute: typeof AppHomeRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
   AppFormsFormIdRoute: typeof AppFormsFormIdRoute
@@ -334,6 +394,8 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppClaimsRoute: AppClaimsRoute,
+  AppHomeRoute: AppHomeRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTemplatesRoute: AppTemplatesRoute,
   AppFormsFormIdRoute: AppFormsFormIdRoute,
@@ -348,6 +410,7 @@ const rootRouteChildren: RootRouteChildren = {
   PreviewRoute: PreviewRoute,
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
   UnlockRoute: UnlockRoute,
   EmbedSlugRoute: EmbedSlugRoute,
   FSlugRoute: FSlugRoute,

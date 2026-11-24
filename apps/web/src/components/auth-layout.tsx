@@ -1,22 +1,22 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import { MitomeMark } from '@mitome/ui/components/mitome-mark';
+import { MitomeLogo } from '@mitome/ui/components/mitome-mark';
 import { Toaster } from '@mitome/ui/components/sonner';
 
-/** Sign-in, setup and unlock: the mark top-left, one calm column in the middle. */
-export function AuthLayout({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+/** Sign-in, unlock and invitations: the logo top-left, one card in the middle (the same look as setup). */
+export function AuthLayout({ children, footer, aside }: { children: ReactNode; footer?: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col bg-sidebar">
-      <header className="flex h-16 items-center px-6">
-        <Link to="/" className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-          <MitomeMark />
-          Mitome
+    <div className="flex min-h-svh flex-col bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))]">
+      <header className="flex h-16 items-center justify-between px-5 sm:px-8">
+        <Link to="/" aria-label="Mitome">
+          <MitomeLogo />
         </Link>
+        {aside}
       </header>
-      <main className="flex flex-1 items-start justify-center px-4 pt-[12vh] pb-16">
-        <div className="w-full max-w-[400px]">{children}</div>
+      <main className="flex flex-1 items-start justify-center px-4 pt-[8vh] pb-16">
+        <div className="w-full max-w-[440px] rounded-2xl bg-background p-7 shadow-float ring-1 ring-foreground/[0.06] sm:p-9">{children}</div>
       </main>
-      {footer && <footer className="px-6 pb-8 text-center text-xs text-subtle-foreground">{footer}</footer>}
+      {footer && <footer className="px-6 pb-8 text-center text-xs text-muted-foreground">{footer}</footer>}
       <Toaster position="bottom-center" />
     </div>
   );
@@ -25,8 +25,8 @@ export function AuthLayout({ children, footer }: { children: ReactNode; footer?:
 export function AuthHeading({ title, description }: { title: string; description?: ReactNode }) {
   return (
     <div className="mb-8 space-y-2">
-      <h1 className="text-2xl font-title tracking-[-0.04em]">{title}</h1>
-      {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      <h1 className="text-[26px] leading-tight font-title tracking-tight">{title}</h1>
+      {description && <p className="text-[15px] text-muted-foreground">{description}</p>}
     </div>
   );
 }

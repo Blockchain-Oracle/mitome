@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { ArrowRightIcon, CalendarIcon, CheckIcon, PlusIcon, StarIcon, UploadIcon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, CalendarIcon, CheckIcon, PencilIcon, PlusIcon, StarIcon, UploadIcon, XIcon } from 'lucide-react';
 import type { Block, FormDocument } from '@mitome/form-schema';
 import { cn } from '@mitome/ui/lib/utils';
 import { themeStyle } from '@/features/respond/theme';
@@ -24,7 +24,11 @@ function Editable({ value, onChange, placeholder, className, label }: { value: s
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      className={cn('w-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-current placeholder:opacity-35', className)}
+      className={cn(
+        // Looks like the text it edits, but shows it's editable: a dashed outline on hover, a solid one while typing.
+        '-mx-2 w-[calc(100%+1rem)] cursor-text resize-none overflow-hidden rounded-md bg-transparent px-2 outline-1 -outline-offset-1 outline-transparent transition-[outline-color] duration-150 placeholder:text-current placeholder:opacity-35 hover:outline-dashed hover:outline-current/25 focus:outline-solid focus:outline-current/40',
+        className,
+      )}
     />
   );
 }
@@ -47,7 +51,7 @@ export function Canvas({ doc, selection, update }: Props) {
       <div className="space-y-4">
         <Editable label="Welcome title" value={w.title} onChange={(title) => setWelcome({ title })} placeholder="Say hello" className="text-[32px] leading-tight font-title tracking-tight" />
         <Editable label="Welcome text" value={w.description ?? ''} onChange={(description) => setWelcome({ description })} placeholder="What this form is for (optional)" className="text-lg opacity-70" />
-        <FormButton>{w.buttonLabel}</FormButton>
+        <EditableButton label={w.buttonLabel} onChange={(buttonLabel) => setWelcome({ buttonLabel })} />
       </div>
     );
   } else if (selection.kind === 'ending') {
@@ -113,9 +117,29 @@ export function Canvas({ doc, selection, update }: Props) {
   }
 
   return (
-    <div className="flex h-full items-center justify-center overflow-y-auto p-6 md:p-12" style={themeStyle(doc.theme)}>
+    <div className="relative flex h-full items-center justify-center overflow-y-auto p-6 md:p-12" style={themeStyle(doc.theme)}>
+      <p className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-sm whitespace-nowrap bg-[color-mix(in_oklab,currentColor_6%,transparent)] px-2 py-1 text-xs opacity-60 select-none">
+        <PencilIcon className="size-3" /> Click any text to change it
+      </p>
       <div className="w-full max-w-[640px]">{body}</div>
     </div>
+  );
+}
+
+/** The welcome screen's start button, with its label edited in place. */
+function EditableButton({ label, onChange, placeholder = 'Start' }: { label: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <span className="inline-flex h-11 items-center gap-2 rounded-[var(--form-radius)] bg-[var(--form-accent)] px-3 text-[15px] font-medium text-[var(--form-button-text)] outline-2 outline-offset-2 outline-transparent transition-[outline-color] hover:outline-dashed hover:outline-[var(--form-accent)]/50 focus-within:outline-solid focus-within:outline-[var(--form-accent)]/60">
+      <input
+        aria-label="Button label"
+        value={label}
+        maxLength={40}
+        onChange={(e) => onChange(e.target.value)}
+        size={Math.max(label.length, 6)}
+        className="cursor-text bg-transparent px-2 text-center outline-none placeholder:text-current/60"
+        placeholder={placeholder}
+      />
+    </span>
   );
 }
 
@@ -232,7 +256,7 @@ function Answer({ block: b, setBlock }: { block: Block; setBlock: (patch: Partia
         </label>
       );
     case 'statement':
-      return <FormButton>{b.buttonLabel || 'Continue'}</FormButton>;
+      return <EditableButton label={b.buttonLabel ?? ''} placeholder="Continue" onChange={(buttonLabel) => setBlock({ buttonLabel: buttonLabel || undefined } as Partial<Block>)} />;
     case 'verification':
       return (
         <div className="max-w-md space-y-4">

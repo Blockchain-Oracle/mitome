@@ -6,14 +6,15 @@
 // and opening/closing times are sealed into the contract, so changing those
 // redeploys it, which is only allowed before the first answer.
 import { EventEmitter } from 'node:events';
-import { and, count, desc, eq, inArray, max } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNotNull, max } from 'drizzle-orm';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { FormDocumentSchema, formHasChecks, rulesHash, type FormDocument } from '@mitome/form-schema';
 import { equalBytes, toHex } from '@mitome/crypto';
 import { formConstructorArgs } from '@mitome/contract/form-args';
 import { env, networks, type Network } from '../env.js';
 import { db } from '../db/client.js';
-import { form, formVersion, publishJob, submission, vault, workspaceKey } from '../db/schema.js';
+import { form, formVersion, publishJob, submission, user, vault, workspaceKey } from '../db/schema.js';
+import { allow } from '../lib/rate-limit.js';
 import { newId } from '../lib/ids.js';
 import { log } from '../lib/log.js';
 import { fail } from '../lib/http.js';
@@ -58,6 +59,8 @@ function checkerKeys() {
   return [{ x: BigInt(x!), y: BigInt(y!) }] as const;
 }
 
+const DAY = 24 * 60 * 60_000;
+
 export type PublishResult = { kind: 'version'; version: number } | { kind: 'deploy'; jobId: string; version: number };
 
 export async function publishForm(formId: string, organizationId: string, userId: string, requested?: Network): Promise<PublishResult> {
@@ -76,6 +79,17 @@ export async function publishForm(formId: string, organizationId: string, userId
 
   // A form stays on the network it was first published to; a new one goes where the owner picked.
   const network = (row.contractAddress ? row.network : requested ?? networks[0]) as Network;
+  // Guests ("Try it now") publish on Preview only, a few forms each, within a daily budget for all guests.
+  const [who] = await db.select({ isAnonymous: user.isAnonymous }).from(user).where(eq(user.id, userId)).limit(1);
+  if (who?.isAnonymous) {
+    if (network !== 'preview' && network !== 'local') return fail(403, 'Guest workspaces publish on Midnight Preview. Keep your workspace with a passkey or email to use other networks.');
+    const [{ live }] = (await db.select({ live: count() }).from(form).where(and(eq(form.organizationId, organizationId), isNotNull(form.contractAddress)))) as [{ live: number }];
+    if (!row.contractAddress && live >= env.GUEST_FORMS_PER_WORKSPACE) {
+      return fail(403, `A guest workspace can publish ${env.GUEST_FORMS_PER_WORKSPACE} forms. Keep your workspace with a passkey or email to publish more.`);
+    }
+    if (!allow('guest-publishes', env.GUEST_PUBLISHES_PER_DAY, DAY)) return fail(429, 'Guest workspaces have published all they can today. Keep your workspace with a passkey or email to publish now.');
+  }
+
   const chain = chainFor(network);
   if (chain.status !== 'ready') return fail(503, `Midnight ${NETWORK_NAMES[network]} isn't ready on this server yet. Try again in a few minutes.`);
 

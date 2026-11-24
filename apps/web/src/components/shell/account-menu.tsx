@@ -1,6 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronsUpDownIcon, LogOutIcon, MonitorIcon, SettingsIcon } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronsUpDownIcon, KeyRoundIcon, LogOutIcon, MonitorIcon, SettingsIcon } from 'lucide-react';
+import { Button } from '@mitome/ui/components/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@mitome/ui/components/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,8 +24,15 @@ import { clearUnlockedKeys } from '@/features/keys/unlocked';
 import { forgetKeys } from '@/features/keys/device-store';
 import type { Me } from '@/lib/api';
 import { THEME_OPTIONS } from './theme-menu';
+import { openKeepWorkspace } from '@/features/account/keep-workspace';
 
-const initials = (name: string, email: string) => (name.trim() || email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join('');
+const initials = (name: string, email: string) =>
+  (name.trim() || email)
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]!.toUpperCase())
+    .join('');
 
 /** Who's signed in and in which workspace; theme and sign-out. */
 export function AccountMenu({ me }: { me: Me }) {
@@ -30,6 +40,12 @@ export function AccountMenu({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const { theme, setTheme } = useTheme();
   const { isMobile, state } = useSidebar();
+  const guest = me.user.isGuest;
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  // A guest has no email: say what they are instead of showing a placeholder address.
+  // Kept with a passkey only: still on the guest placeholder address.
+  const passkeyOnly = !guest && me.user.email.endsWith('@guest.mitome.invalid');
+  const who = guest ? 'Guest · not kept yet' : passkeyOnly ? 'Signed in with a passkey' : me.user.email;
 
   const signOut = async () => {
     // Signing out also forgets this device's copy of the keys.
@@ -41,49 +57,73 @@ export function AccountMenu({ me }: { me: Me }) {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <SidebarMenuButton size="lg" tooltip={me.user.email} className="data-[state=open]:bg-sidebar-accent">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-background text-xs font-medium">{initials(me.user.name, me.user.email)}</span>
-          <span className="grid min-w-0 flex-1 text-left leading-tight">
-            <span className="truncate text-sm font-medium">{me.workspace?.name ?? 'No workspace'}</span>
-            <span className="truncate text-xs text-muted-foreground">{me.user.email}</span>
-          </span>
-          <ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground" />
-        </SidebarMenuButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side={isMobile || state === 'expanded' ? 'top' : 'right'} align="start" className="w-60">
-        <DropdownMenuLabel className="font-normal">
-          <span className="block text-sm font-medium">{me.user.name || me.user.email.split('@')[0]}</span>
-          <span className="block truncate text-xs text-muted-foreground">{me.user.email}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void navigate({ to: '/settings' })}>
-          <SettingsIcon />
-          Settings
-        </DropdownMenuItem>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <MonitorIcon />
-            Theme
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeChoice)}>
-              {THEME_OPTIONS.map((o) => (
-                <DropdownMenuRadioItem key={o.value} value={o.value}>
-                  <o.icon />
-                  {o.label}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut()}>
-          <LogOutIcon />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <SidebarMenuButton size="lg" tooltip={who} className="data-[state=open]:bg-sidebar-accent">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-background text-xs font-medium">{initials(me.user.name, passkeyOnly ? '' : me.user.email)}</span>
+            <span className="grid min-w-0 flex-1 text-left leading-tight">
+              <span className="truncate text-sm font-medium">{me.workspace?.name ?? 'No workspace'}</span>
+              <span className="truncate text-xs text-muted-foreground">{who}</span>
+            </span>
+            <ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground" />
+          </SidebarMenuButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side={isMobile || state === 'expanded' ? 'top' : 'right'} align="start" className="w-60">
+          <DropdownMenuLabel className="font-normal">
+            <span className="block text-sm font-medium">{guest ? 'Guest' : me.user.name || me.user.email.split('@')[0]}</span>
+            <span className="block truncate text-xs text-muted-foreground">{guest ? 'Not kept yet' : who}</span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {guest && (
+            <DropdownMenuItem onSelect={openKeepWorkspace}>
+              <KeyRoundIcon />
+              Keep this workspace
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => void navigate({ to: '/settings' })}>
+            <SettingsIcon />
+            Settings
+          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <MonitorIcon />
+              Theme
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeChoice)}>
+                {THEME_OPTIONS.map((o) => (
+                  <DropdownMenuRadioItem key={o.value} value={o.value}>
+                    <o.icon />
+                    {o.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => (guest ? setConfirmLeave(true) : void signOut())}>
+            <LogOutIcon />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={confirmLeave} onOpenChange={setConfirmLeave}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Leave the guest workspace?</DialogTitle>
+            <DialogDescription>
+              A guest workspace has no email or passkey to sign back in with. If you sign out now, its forms and answers stay where they are, but you can’t open them again.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => void signOut()}>
+              Sign out anyway
+            </Button>
+            <Button onClick={() => (setConfirmLeave(false), openKeepWorkspace())}>Keep it first</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

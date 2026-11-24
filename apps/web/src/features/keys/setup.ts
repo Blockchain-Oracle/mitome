@@ -46,6 +46,19 @@ export async function saveKeys(userId: string, keys: NewKeys) {
   await rememberKeys(userId, keys.contents);
 }
 
+/**
+ * A new recovery key for the keys already on this device, replacing the vault's
+ * old seal (a guest keeping their workspace: their first key was never shown).
+ */
+export async function resealKeys(userId: string, contents: VaultContents): Promise<string> {
+  const recovery = newRecoveryKey();
+  await api('/api/vault', {
+    method: 'PUT',
+    body: { sealed: toBase64Url(sealVault(contents, recovery, userId)), boxPublicKey: toBase64Url(boxPublicKey(contents.boxSecretKey)) },
+  });
+  return formatRecoveryKey(recovery);
+}
+
 /** On a new device: the recovery key opens the vault the server holds. */
 export async function restoreKeys(userId: string, recoveryText: string): Promise<VaultContents> {
   const recovery = parseRecoveryKey(recoveryText);

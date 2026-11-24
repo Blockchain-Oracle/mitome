@@ -273,9 +273,35 @@ export const claim = pgTable(
       .references(() => submission.id, { onDelete: 'cascade' }),
     box: bytea().notNull(),
     signature: bytea().notNull(),
+    /** When the team marked it dealt with (the claims inbox). */
+    handledAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [uniqueIndex('claim_submission').on(t.submissionId), index().on(t.formId, t.createdAt)],
+);
+
+/**
+ * Updates from a form's team to everyone who entered, shown on the entries page
+ * and every receipt. Signed in the team's browser with the workspace owner key,
+ * whose public half is sealed in the form's contract, so anyone can check one
+ * came from the team (signing.ts `announcementIsValid`).
+ */
+export const announcement = pgTable(
+  'announcement',
+  {
+    id: text().primaryKey(),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    body: text().notNull(),
+    /** Part of what was signed, so it can't be re-dated. */
+    postedAt: timestamp({ withTimezone: true }).notNull(),
+    /** The Jubjub Schnorr signature, as JSON (decimal strings). */
+    signature: jsonb().$type<{ announcement: { x: string; y: string }; response: string }>().notNull(),
+    createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [index().on(t.formId, t.postedAt)],
 );
 
 // --- Owner lists (emails, accounts, wallets a form accepts) ------------------

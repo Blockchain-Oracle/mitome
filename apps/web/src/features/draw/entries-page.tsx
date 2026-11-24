@@ -9,6 +9,7 @@ import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon, CheckIcon, CircleDashedIcon, ExternalLinkIcon, XIcon } from 'lucide-react';
 import { entryLabel } from '@mitome/contract/draw';
+import { PublicAnnouncements } from '@/features/inbox/public-announcements';
 import { Seal } from '@mitome/ui/components/seal';
 import { Button } from '@mitome/ui/components/button';
 import { Spinner } from '@mitome/ui/components/spinner';
@@ -70,6 +71,8 @@ export function EntriesPage({ form }: { form: PublicForm }) {
         </header>
 
         {myStatus !== 'none' && <YourEntry status={myStatus} label={entryLabel(BigInt(mine!.nullifier))} receiptId={mine!.receiptId} />}
+
+        <PublicAnnouncements slug={form.slug} network={form.network} contractAddress={form.contractAddress} organiser={form.owner?.domain} />
 
         {draw && <DrawTimeline draw={draw} />}
 

@@ -5,7 +5,7 @@
 import { Hono } from 'hono';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { member, organization, vault, workspaceKey, workspaceKeyShare } from '../db/schema.js';
+import { member, organization, user, vault, workspaceKey, workspaceKeyShare } from '../db/schema.js';
 import { requireUser, type AppEnv } from '../lib/http.js';
 import { chains } from '../midnight/chain.js';
 
@@ -19,6 +19,8 @@ export const meRoutes = new Hono<AppEnv>()
       .innerJoin(organization, eq(organization.id, member.organizationId))
       .where(eq(member.userId, me.id));
     const [myVault] = await db.select({ userId: vault.userId }).from(vault).where(eq(vault.userId, me.id)).limit(1);
+    // Read fresh, not from the session's cookie cache: a guest who just kept their workspace stops being one at once.
+    const [fresh] = await db.select({ email: user.email, isAnonymous: user.isAnonymous }).from(user).where(eq(user.id, me.id)).limit(1);
     const [key] = activeId ? await db.select({ id: workspaceKey.organizationId }).from(workspaceKey).where(eq(workspaceKey.organizationId, activeId)).limit(1) : [];
     const [share] = activeId
       ? await db
@@ -28,7 +30,7 @@ export const meRoutes = new Hono<AppEnv>()
           .limit(1)
       : [];
     return c.json({
-      user: { id: me.id, name: me.name, email: me.email, image: me.image },
+      user: { id: me.id, name: me.name, email: fresh?.email ?? me.email, image: me.image, isGuest: Boolean(fresh?.isAnonymous) },
       workspace: workspaces.find((w) => w.id === activeId) ?? null,
       workspaces,
       setup: { vault: Boolean(myVault), workspaceKey: Boolean(key), myShare: Boolean(share) },

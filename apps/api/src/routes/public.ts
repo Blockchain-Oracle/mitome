@@ -17,6 +17,10 @@ import { ownerBadge } from '../services/domains.js';
 import { relayIndexerQuery } from '../services/indexer-relay.js';
 import { MAX_CLAIM_BYTES, claimSpot, publicDraw } from '../services/draws.js';
 import { allow } from '../lib/rate-limit.js';
+import { desc, eq } from 'drizzle-orm';
+import { db } from '../db/client.js';
+import { announcement } from '../db/schema.js';
+import { toAnnouncementJson } from './inbox.js';
 
 /** Indexer reads per address per minute: a person answering makes a handful. */
 const INDEXER_READS_PER_MINUTE = 240;
@@ -32,7 +36,7 @@ export const MAX_SEALED_FILE_BYTES = LIMITS.fileBytes + 64 * 1024;
  * this server, read from the right: each proxy appends the address it saw, so
  * the entries further left are whatever the client sent and can be forged.
  */
-function clientIp(c: Context): string {
+export function clientIp(c: Context): string {
   const hops = env.TRUST_PROXY_HOPS;
   const chain = (c.req.header('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   if (hops > 0 && chain.length >= hops) return chain[chain.length - hops]!;
@@ -106,6 +110,13 @@ export const publicRoutes = new Hono<AppEnv>()
     if (!draw) return fail(404, 'This form has no draw');
     c.header('cache-control', 'no-store');
     return c.json({ draw });
+  })
+  // The team's signed updates to everyone who entered; each page checks the signatures against the form's contract.
+  .get('/public/forms/:slug/announcements', async (c) => {
+    const { row } = await publishedForm(c.req.param('slug'));
+    const rows = await db.select().from(announcement).where(eq(announcement.formId, row.id)).orderBy(desc(announcement.postedAt));
+    c.header('cache-control', 'public, max-age=30');
+    return c.json({ announcements: rows.map(toAnnouncementJson) });
   })
   .get('/public/receipts/:id', async (c) => c.json({ receipt: await receipt(c.req.param('id')) }))
   .post('/public/receipts/:id/claim', zValidator('json', z.object({ box: base64url(MAX_CLAIM_BYTES), signature: base64url(64) })), async (c) => {

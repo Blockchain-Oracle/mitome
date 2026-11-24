@@ -9,8 +9,8 @@ import { ContractState } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-r
 import { indexerPublicDataProvider } from '@midnight-ntwrk/midnight-js-indexer-public-data-provider';
 import { ledger, Phase } from '@mitome/contract/managed/form/contract/index.js';
 import { drawDigest, fromHex as drawHex } from '@mitome/contract/draw';
-import { ownerActionValue } from '@mitome/contract/signing';
-import { toHex } from '@mitome/crypto';
+import { announcementDigest, announcementIsValid, ownerActionValue } from '@mitome/contract/signing';
+import { fromHex, toHex } from '@mitome/crypto';
 import { networkOf } from '@/lib/networks';
 
 /** A draw result to fingerprint the way `recordDraw` does (only the contract's own code can compute it). */
@@ -20,11 +20,20 @@ export interface ChainDrawCheck {
   winners: string[];
 }
 
+/** A signed update from the team, to check against the owner key the contract holds. */
+export interface ChainAnnouncementCheck {
+  id: string;
+  body: string;
+  postedAt: number;
+  signature: { announcement: { x: string; y: string }; response: string };
+}
+
 export interface ChainRequest {
   id: number;
   network: string;
   contractAddress: string;
   draw?: ChainDrawCheck;
+  announcements?: ChainAnnouncementCheck[];
 }
 
 export interface ChainSnapshot {
@@ -36,6 +45,8 @@ export interface ChainSnapshot {
   drawn: string | null;
   /** With a `draw` request: that result's fingerprint, to compare with `drawn`. */
   drawFingerprint?: string;
+  /** With `announcements`: which were signed by the owner key sealed in this contract. */
+  announcementsValid?: Record<string, boolean>;
 }
 
 export type ChainReply = { id: number; ok: true; chain: ChainSnapshot } | { id: number; ok: false; error: string };
@@ -67,6 +78,15 @@ self.onmessage = async ({ data }: MessageEvent<ChainRequest>) => {
     if (data.draw) {
       const d = data.draw;
       chain.drawFingerprint = ownerActionValue.draw(drawDigest(drawHex(d.blockHash), d.winnerCount, d.winners.map(BigInt))).toString();
+    }
+    if (data.announcements) {
+      const instance = fromHex(data.contractAddress);
+      chain.announcementsValid = Object.fromEntries(
+        data.announcements.map((a) => {
+          const signature = { announcement: { x: BigInt(a.signature.announcement.x), y: BigInt(a.signature.announcement.y) }, response: BigInt(a.signature.response) };
+          return [a.id, announcementIsValid(signature, l.ownerKey, instance, announcementDigest(instance, a.postedAt, a.body))];
+        }),
+      );
     }
     self.postMessage({ id: data.id, ok: true, chain } satisfies ChainReply);
   } catch (err) {

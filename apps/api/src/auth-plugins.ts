@@ -4,6 +4,7 @@
 // teammates are Better Auth organizations. Kept apart from auth.ts so the
 // schema generator (`npm run auth:schema`) can load it without a database.
 import { magicLink, organization } from 'better-auth/plugins';
+import { anonymous } from 'better-auth/plugins/anonymous';
 import { passkey } from '@better-auth/passkey';
 import { env } from './env.js';
 import { actionEmail, sendEmail } from './lib/email.js';
@@ -11,6 +12,10 @@ import { log } from './lib/log.js';
 import { LIMITS } from '@mitome/form-schema';
 
 const appOrigin = env.APP_ORIGINS[0]!;
+
+/** Guests get a placeholder address on a domain that can't receive mail. */
+export const GUEST_EMAIL_DOMAIN = 'guest.mitome.invalid';
+export const isGuestEmail = (email: string) => email.toLowerCase().endsWith(`@${GUEST_EMAIL_DOMAIN}`);
 
 const deliver = (email: Parameters<typeof sendEmail>[0]) => {
   // Not awaited: the response time must not reveal whether an address exists.
@@ -33,6 +38,11 @@ export const authPlugins = [
       ),
   }),
   passkey({ rpID: env.PASSKEY_RP_ID, rpName: 'Mitome', origin: env.APP_ORIGINS }),
+  // "Try it now": a real workspace with no email. A guest keeps it by adding a
+  // passkey or an email to the same account later (never by signing in to a
+  // different one, which would leave the guest's forms behind).
+  // Never delete a guest who signs in to another account: their workspace and its forms would lose their only member.
+  anonymous({ emailDomainName: GUEST_EMAIL_DOMAIN, generateName: () => 'Guest', disableDeleteAnonymousUser: true }),
   organization({
     creatorRole: 'owner',
     // Each member's key is one of the form's answer keys, and a form holds at most 8.

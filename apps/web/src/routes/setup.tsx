@@ -1,14 +1,22 @@
-import { useEffect, useState } from 'react';
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckIcon, CopyIcon, DownloadIcon, KeyRoundIcon } from 'lucide-react';
+import { ArrowRightIcon } from 'lucide-react';
 import { toast } from '@mitome/ui/components/sonner';
 import { Button } from '@mitome/ui/components/button';
+import { Input } from '@mitome/ui/components/input';
+import { Field, FieldLabel } from '@mitome/ui/components/field';
+import { Seal } from '@mitome/ui/components/seal';
 import { Spinner } from '@mitome/ui/components/spinner';
-import { AuthHeading, AuthLayout } from '@/components/auth-layout';
+import { GUEST_STEPS, OnboardingShell, StepHeading, type OnboardingStepId } from '@/components/onboarding';
+import { authClient } from '@/lib/auth-client';
+import type { Me } from '@/lib/api';
 import { meQuery, refreshMe } from '@/features/account/queries';
 import { createKeys, createWorkspaceKey, saveKeys, type NewKeys } from '@/features/keys/setup';
 import { setUnlockedKeys } from '@/features/keys/unlocked';
+import { RecoveryKitCard, SavedCheckbox } from '@/features/keys/recovery-kit-card';
+import { FAIR_TEMPLATES, TEMPLATES } from '@/features/templates/catalog';
+import { TemplateGrid, useStartFromTemplate } from '@/features/templates/template-grid';
 
 /** Where to continue after setting up keys (an invitation, say); local paths only. */
 const localPath = (v: unknown) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : undefined);
@@ -17,65 +25,95 @@ export const Route = createFileRoute('/setup')({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({ redirect: localPath(s['redirect']) }),
   beforeLoad: async ({ context, search }) => {
     const me = await context.queryClient.ensureQueryData(meQuery);
-    if (!me) throw redirect({ to: '/sign-in', search: { redirect: '/setup' } });
+    if (!me) throw redirect({ to: '/sign-up' });
     if (me.setup.vault) {
       const { unlockedKeys } = await import('@/features/keys/unlocked');
-      throw redirect({ to: (await unlockedKeys(me.user.id)) ? (search.redirect ?? '/forms') : '/unlock' });
+      throw redirect({ to: (await unlockedKeys(me.user.id)) ? (search.redirect ?? '/home') : '/unlock' });
     }
     return { me };
   },
-  staticData: { title: 'Set up your keys' },
+  staticData: { title: 'Set up Mitome' },
   component: Setup,
 });
 
 /**
- * First sign-in: make this person's keys in the browser and show the recovery
- * key once. Answers to their forms are sealed to these keys; Mitome only ever
- * holds them encrypted, so it can't read answers, and it can't reset the key.
+ * Steps 2–4 of setup. Answers to a form are sealed to its team's keys, made
+ * here in the browser; Mitome only ever holds them encrypted with the recovery
+ * key, so it can't read answers and can't reset that key. A guest ("Try it
+ * now") skips straight to a first form: their keys are made the same way, and
+ * the recovery kit comes when they save the workspace.
  */
 function Setup() {
   const { me } = Route.useRouteContext();
-  const navigate = useNavigate();
   const { redirect: next } = Route.useSearch();
-  const queryClient = useQueryClient();
+  const guest = me.user.isGuest;
+  const [step, setStep] = useState<OnboardingStepId>(guest ? 'first-form' : 'workspace');
+  const [keysReady, setKeysReady] = useState(false);
   const [keys, setKeys] = useState<NewKeys | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void createKeys(me.user.id).then(setKeys);
   }, [me.user.id]);
 
-  const copy = async () => {
-    if (!keys) return;
-    await navigator.clipboard.writeText(keys.recoveryKey);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
+  return (
+    <OnboardingShell current={step} steps={guest ? GUEST_STEPS : undefined}>
+      {step === 'workspace' && <WorkspaceStep me={me} onDone={() => setStep('protect')} />}
+      {step === 'protect' && <ProtectStep me={me} keys={keys} next={next} onDone={() => (setKeysReady(true), setStep('first-form'))} />}
+      {step === 'first-form' && (guest && !keysReady ? <GuestKeys me={me} keys={keys} onReady={() => setKeysReady(true)} /> : <FirstFormStep guest={guest} />)}
+    </OnboardingShell>
+  );
+}
 
-  const download = () => {
-    if (!keys) return;
-    const text = `Mitome recovery key for ${me.user.email}\n\n${keys.recoveryKey}\n\nKeep this somewhere safe, like a password manager. It is the only way to read your forms' answers on a new device. Mitome can't recover it for you.\n`;
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'mitome-recovery-key.txt' });
-    a.click();
-    URL.revokeObjectURL(url);
-    setSaved(true);
+function WorkspaceStep({ me, onDone }: { me: Me; onDone: () => void }) {
+  const [name, setName] = useState(me.workspace?.name ?? '');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const trimmed = name.trim();
+    if (!me.workspace || !trimmed) return onDone();
+    setBusy(true);
+    if (trimmed !== me.workspace.name) {
+      const { error } = await authClient.organization.update({ organizationId: me.workspace.id, data: { name: trimmed } });
+      if (error) toast.error("Couldn't rename the workspace; you can do it later in Settings.");
+    }
+    setBusy(false);
+    onDone();
   };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+      className="max-w-md"
+    >
+      <StepHeading title="Name your workspace" description="Your forms live here, and teammates you invite later share it. People who answer see this name." />
+      <Field>
+        <FieldLabel htmlFor="workspace">Workspace name</FieldLabel>
+        <Input id="workspace" autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Northwind events" />
+      </Field>
+      <Button type="submit" size="lg" className="mt-8" disabled={busy || !name.trim()}>
+        {busy && <Spinner />}
+        Continue
+        <ArrowRightIcon data-icon="inline-end" />
+      </Button>
+    </form>
+  );
+}
+
+function ProtectStep({ me, keys, next, onDone }: { me: Me; keys: NewKeys | null; next?: string; onDone: () => void }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const finish = async () => {
     if (!keys) return;
     setBusy(true);
     try {
-      await saveKeys(me.user.id, keys);
-      setUnlockedKeys(me.user.id, keys.contents);
-      const workspace = me.workspace;
-      if (workspace && !me.setup.workspaceKey && ['owner', 'admin'].some((r) => workspace.role.includes(r))) {
-        await createWorkspaceKey(workspace.id, me.user.id, keys.contents);
-      }
+      await saveAndUnlock(me, keys);
       await refreshMe(queryClient);
-      await navigate({ to: next ?? '/forms' });
+      if (next) await navigate({ to: next });
+      else onDone();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Setting up your keys failed. Try again.');
       setBusy(false);
@@ -83,46 +121,68 @@ function Setup() {
   };
 
   return (
-    <AuthLayout footer="Your recovery key never leaves this page unless you copy or download it.">
-      <div className="mb-6 flex size-10 items-center justify-center rounded-xl border bg-background">
-        <KeyRoundIcon className="size-5" />
-      </div>
-      <AuthHeading
-        title="Save your recovery key"
-        description="Answers to your forms are encrypted so only you and your teammates can read them. This key unlocks them on a new device. Mitome never sees it and can't reset it."
+    <div className="max-w-xl">
+      <StepHeading
+        title="Protect your answers"
+        description="Answers to your forms are locked so only your team can open them. Not even Mitome can. Your key stays in this browser; this recovery kit opens your answers on any other device."
       />
-      <div className="rounded-xl border bg-background p-4">
-        {keys ? (
-          <p className="grid grid-cols-4 gap-x-3 gap-y-2 font-mono text-[13px] tracking-wide select-all sm:text-sm" aria-label="Recovery key">
-            {keys.recoveryKey.split('-').map((group, i) => (
-              <span key={i}>{group}</span>
-            ))}
-          </p>
-        ) : (
-          <div className="flex h-[124px] items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Spinner />
-            Making your keys…
-          </div>
-        )}
+      <RecoveryKitCard recoveryKey={keys?.recoveryKey ?? null} account={me.user.email} onSaved={() => setSaved(true)} />
+      <div className="mt-6">
+        <SavedCheckbox checked={saved} onChange={setSaved} />
       </div>
-      <div className="mt-3 flex gap-2">
-        <Button variant="outline" className="flex-1" onClick={copy} disabled={!keys}>
-          {copied ? <CheckIcon /> : <CopyIcon />}
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
-        <Button variant="outline" className="flex-1" onClick={download} disabled={!keys}>
-          <DownloadIcon />
-          Download
-        </Button>
-      </div>
-      <label className="mt-6 flex cursor-pointer items-start gap-3 text-sm">
-        <input type="checkbox" className="mt-0.5 size-4 accent-foreground" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-        <span>I've saved my recovery key somewhere safe, like a password manager.</span>
-      </label>
-      <Button size="lg" className="mt-6 h-10 w-full" disabled={!keys || !saved || busy} onClick={finish}>
+      <Button size="lg" className="mt-8" disabled={!keys || !saved || busy} onClick={() => void finish()}>
         {busy && <Spinner />}
         Continue
+        <ArrowRightIcon data-icon="inline-end" />
       </Button>
-    </AuthLayout>
+    </div>
+  );
+}
+
+/** Stores the sealed vault, keeps the keys on this device, and makes the workspace's owner key if it has none. */
+async function saveAndUnlock(me: Me, keys: NewKeys) {
+  await saveKeys(me.user.id, keys);
+  setUnlockedKeys(me.user.id, keys.contents);
+  const workspace = me.workspace;
+  if (workspace && !me.setup.workspaceKey && ['owner', 'admin'].some((r) => workspace.role.includes(r))) {
+    await createWorkspaceKey(workspace.id, me.user.id, keys.contents);
+  }
+}
+
+/** A guest's keys, made and stored without showing a recovery key (they get one when they save the workspace). */
+function GuestKeys({ me, keys, onReady }: { me: Me; keys: NewKeys | null; onReady: () => void }) {
+  const queryClient = useQueryClient();
+  const started = useRef(false);
+  useEffect(() => {
+    if (!keys || started.current) return;
+    started.current = true;
+    void saveAndUnlock(me, keys)
+      .then(() => refreshMe(queryClient))
+      .then(onReady)
+      .catch((err: unknown) => toast.error(err instanceof Error ? err.message : 'Setting up failed. Reload to try again.'));
+  }, [keys, me, onReady, queryClient]);
+  return (
+    <div className="flex min-h-64 flex-col items-center justify-center gap-4 text-center">
+      <Seal className="size-14 animate-pulse" />
+      <p className="text-lg font-title tracking-tight">Making your guest workspace…</p>
+      <p className="max-w-sm text-sm text-muted-foreground">Your keys are being made in this browser. Answers to your forms will be sealed to them.</p>
+    </div>
+  );
+}
+
+function FirstFormStep({ guest }: { guest: boolean }) {
+  const { start, startingId } = useStartFromTemplate(true);
+  const blank = TEMPLATES.find((t) => t.id === 'blank')!;
+  return (
+    <div>
+      <StepHeading
+        title={guest ? 'Your workspace is ready' : 'Make your first form'}
+        description="Pick a form that hands out something limited. Every entry is one real person, and the spots go first come or by a draw nobody can rig. You can change everything."
+      />
+      <TemplateGrid templates={[...FAIR_TEMPLATES, blank]} start={start} startingId={startingId} columns={2} />
+      <Link to="/home" className="mt-6 inline-block text-sm text-muted-foreground hover:text-foreground">
+        Skip for now
+      </Link>
+    </div>
   );
 }

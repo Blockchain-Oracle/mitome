@@ -17,6 +17,7 @@ import {
   sampleJubjubSchnorrSk,
   type JubjubPoint,
 } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { OwnerAction, Phase, pureCircuits, type Pass } from '../contract/managed/form/contract/index.js';
 
 export type JubjubSchnorrSignature = Pass['signature'];
@@ -35,6 +36,14 @@ export const EMPTY_CHECKER_SLOT: JubjubPoint = { x: 0n, y: 1n };
 
 const passMessageType = new CompactTypeVector(PASS_MESSAGE_LENGTH, CompactTypeField);
 const ownerMessageType = new CompactTypeVector(OWNER_MESSAGE_LENGTH, CompactTypeField);
+/**
+ * Announcements are signed as [tag, form, digest]: three fields, never the
+ * four of an owner action, so a signed announcement can't be passed off as an
+ * action the contract would accept.
+ */
+const ANNOUNCEMENT_MESSAGE_LENGTH = 3;
+const announcementMessageType = new CompactTypeVector(ANNOUNCEMENT_MESSAGE_LENGTH, CompactTypeField);
+const utf8 = new TextEncoder();
 
 /** A fresh Jubjub Schnorr signing key (a scalar). Keep it secret. */
 export const newSigningKey = (): bigint => sampleJubjubSchnorrSk();
@@ -108,6 +117,44 @@ export function ownerActionIsValid(
 ): boolean {
   try {
     return jubjubSchnorrVerify(ownerMessageType, pureCircuits.ownerMessage(instance, action, value, nonce), ownerKey, signature);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What an announcement's signature covers: the form's contract, when it was
+ * posted (ms since 1970) and its exact text.
+ */
+export function announcementDigest(instance: Uint8Array, postedAtMs: number, body: string): Uint8Array {
+  const text = utf8.encode(body);
+  const when = new Uint8Array(8);
+  new DataView(when.buffer).setBigUint64(0, BigInt(postedAtMs));
+  const parts = [utf8.encode('mitome:announcement:v1'), instance, when, text];
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    all.set(part, offset);
+    offset += part.length;
+  }
+  return sha256(all);
+}
+
+const announcementMessage = (instance: Uint8Array, digest: Uint8Array) => [
+  pureCircuits.keyField(sha256(utf8.encode('mitome:announcement'))),
+  pureCircuits.keyField(instance),
+  pureCircuits.keyField(digest),
+];
+
+/** Signs an announcement with the workspace owner key. Runs in the team's browser. */
+export function signAnnouncement(ownerSigningKey: bigint, instance: Uint8Array, digest: Uint8Array): JubjubSchnorrSignature {
+  return jubjubSchnorrSign(announcementMessageType, announcementMessage(instance, digest), ownerSigningKey);
+}
+
+/** Whether an announcement was signed by the owner key sealed in the form's contract. */
+export function announcementIsValid(signature: JubjubSchnorrSignature, ownerKey: JubjubPoint, instance: Uint8Array, digest: Uint8Array): boolean {
+  try {
+    return jubjubSchnorrVerify(announcementMessageType, announcementMessage(instance, digest), ownerKey, signature);
   } catch {
     return false;
   }

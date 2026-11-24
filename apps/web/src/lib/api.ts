@@ -60,7 +60,8 @@ export interface Workspace {
   role: string;
 }
 export interface Me {
-  user: { id: string; name: string; email: string; image: string | null };
+  /** `isGuest`: a "Try it now" workspace with no email or passkey yet. */
+  user: { id: string; name: string; email: string; image: string | null; isGuest: boolean };
   workspace: Workspace | null;
   workspaces: Workspace[];
   setup: { vault: boolean; workspaceKey: boolean; myShare: boolean };
@@ -79,6 +80,10 @@ export interface FormSummary {
   publishedAt: string | null;
   updatedAt: string;
   archivedAt: string | null;
+  /** How spots are handed out, as people see it (published version first). */
+  entry: { kind: 'draw'; winners: number; closesAt: string | null; drawn: boolean } | { kind: 'first-come'; limit: number } | null;
+  /** Signed updates posted to everyone who entered. */
+  announcements: number;
 }
 export interface FormDetail extends FormSummary {
   draft: FormDocument;

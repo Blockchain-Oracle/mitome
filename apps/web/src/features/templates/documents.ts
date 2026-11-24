@@ -29,12 +29,11 @@ const q = {
 };
 
 const check = {
-  person: (): Block => ({ id: id('v'), type: 'verification', title: 'Confirm you are a real person', description: 'Scan your passport or ID with the ZKPassport app. Nothing on it is shared.', check: { kind: 'person' } }),
+  person: (): Block => ({ id: id('v'), type: 'verification', title: 'Confirm you’re one real person', description: 'Tap your passport on your phone. Nothing on it is shared, and you can enter only once.', check: { kind: 'person' } }),
   age: (minAge = 18): Block => ({ id: id('v'), type: 'verification', title: `Confirm you are ${minAge} or older`, description: 'Only "yes" is shared, never your date of birth.', check: { kind: 'age', minAge } }),
   country: (): Block => ({ id: id('v'), type: 'verification', title: 'Confirm where you are from', description: 'Only whether your country is allowed is shared.', check: { kind: 'country', mode: 'block', countries: ['PRK', 'IRN', 'SYR', 'CUB'] } }),
   identity: (): Block => ({ id: id('v'), type: 'verification', title: 'Confirm your identity', description: 'A valid document, checked against sanctions lists. Your name and number stay with you.', check: { kind: 'identity', sanctions: true, faceMatch: false } }),
   workEmail: (domain = 'yourcompany.com'): Block => ({ id: id('v'), type: 'verification', title: 'Confirm your work email', description: "We'll send you a code. The form's team never sees your address.", check: { kind: 'email', mode: 'domain', domains: [domain] } }),
-  account: (): Block => ({ id: id('v'), type: 'verification', title: 'Connect your GitHub or Discord', description: 'Only that you have an account is shared.', check: { kind: 'account', providers: ['github', 'discord'] } }),
   token: (): Block => ({
     id: id('v'),
     type: 'verification',
@@ -44,14 +43,25 @@ const check = {
   }),
 };
 
-function form(title: string, welcome: string, blocks: Block[], ending = 'Thanks, your answer is in.'): FormDocument {
+const DAY = 24 * 60 * 60;
+/** A closing time `days` from now, on the hour, so a template's draw date reads cleanly. */
+const closesIn = (days: number) => Math.ceil((Date.now() / 1000 + days * DAY) / 3600) * 3600;
+
+function form(
+  title: string,
+  welcome: string,
+  blocks: Block[],
+  ending = 'Thanks, your answer is in.',
+  settings: Record<string, unknown> = {},
+  buttonLabel = 'Start',
+): FormDocument {
   return FormDocumentSchema.parse({
     version: FORM_DOCUMENT_VERSION,
     title,
-    welcome: { enabled: true, title, description: welcome, buttonLabel: 'Start' },
+    welcome: { enabled: true, title, description: welcome, buttonLabel },
     blocks,
     endings: [{ id: id('end'), type: 'thank_you', title: ending }],
-    settings: {},
+    settings,
     theme: {},
   });
 }
@@ -66,25 +76,65 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
       settings: {},
       theme: {},
     }),
+  // Fair entry: scarce spots, one real person each, nobody keeps an ID.
+  'ticket-lottery': () =>
+    form(
+      'Win a ticket',
+      '20 tickets, drawn after entries close. One entry per person; nobody can enter twice or rig the draw.',
+      [q.short('What should we call you?', true), q.consent('Fair play', 'I’m entering once, for myself.'), check.person()],
+      'You’re in the draw. Keep your receipt to see if you won.',
+      { closesAt: closesIn(7), draw: { winners: 20 } },
+      'Enter the draw',
+    ),
+  'limited-drop': () =>
+    form(
+      'Limited drop',
+      '100 pieces for real fans, not resellers. Over 18s only; one entry each, drawn after entries close.',
+      [q.choice('Which size?', ['S', 'M', 'L', 'XL']), check.age(18), check.person()],
+      'You’re in the draw. Keep your receipt to see if you won.',
+      { closesAt: closesIn(3), draw: { winners: 100 } },
+      'Enter the draw',
+    ),
+  'beta-spots': () =>
+    form(
+      'Beta testers',
+      '40 spots, first come. One per person, so every spot goes to someone real.',
+      [q.short('What should we call you?', true), q.choice('Which phone will you test on?', ['iPhone', 'Android']), q.email('Where should we send your invite?'), check.person()],
+      'Your spot is saved. Watch your inbox.',
+      { responseLimit: 40, fullMessage: 'All 40 beta spots are taken. Thanks for your interest.' },
+      'Grab a spot',
+    ),
+  workshop: () =>
+    form(
+      'Workshop seats',
+      '30 seats, first come. One seat per person.',
+      [q.short('Your name', true), q.choice('How much have you built before?', ['Just starting', 'A few projects', 'I ship for a living']), q.email('Where should we send the details?')],
+      'Your seat is booked.',
+      { responseLimit: 30, fullMessage: 'The workshop is full. Thanks for stopping by.' },
+      'Book a seat',
+    ),
+  giveaway: () =>
+    form(
+      'Giveaway',
+      '3 winners, drawn by Midnight after entries close. Real people only, one entry each.',
+      [q.short('What should we call you?', true), check.person(), check.country()],
+      'You’re in. Keep your receipt to see if you won.',
+      { closesAt: closesIn(5), draw: { winners: 3 } },
+      'Enter',
+    ),
   waitlist: () =>
     form('Join the waitlist', 'One spot per person. No bots, no duplicates.', [q.email('Where should we send your invite?'), q.short('What will you use it for?'), check.person()], "You're on the list."),
   allowlist: () =>
     form(
       'Allowlist sign-up',
       'Prove you qualify without sharing your documents.',
-      [q.short('Your wallet address', true), q.url('Link to your X profile'), check.person(), check.country(), check.identity()],
+      [q.short('Wallet to add to the allowlist', true), check.person(), check.country(), check.identity()],
       "You're on the allowlist.",
     ),
-  beta: () =>
-    form('Beta testers', 'Help us shape what we build next.', [
-      q.short('What should we call you?', true),
-      q.choice('How do you build?', ['Solo', 'In a small team', 'At a large company']),
-      q.long('What would you test first?'),
-      check.account(),
-    ]),
   application: () =>
     form('Grant application', 'Tell us about your project. One application per person.', [
       q.short('Project name', true),
+      q.email('How can we reach you?'),
       q.url('Link to the project'),
       q.long('What will you build with the grant?', true),
       q.choice('How much are you asking for?', ['Under $5k', '$5k to $25k', 'Over $25k']),
@@ -111,7 +161,7 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
     form(
       'Airdrop eligibility',
       'Real, unique people only. Your documents never leave your phone.',
-      [q.short('Your wallet address', true), check.person(), check.country(), check.identity()],
+      [q.short('Wallet to receive the airdrop', true), check.person(), check.country(), check.identity()],
       "You're eligible. Watch your wallet.",
     ),
 };

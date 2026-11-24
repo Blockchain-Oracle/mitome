@@ -36,6 +36,10 @@ const Env = z.object({
   CHECKER_VERIFYING_KEY: z.string().regex(/^\d+,\d+$/).optional(),
   /** Answers sponsored per IP address per hour, across all forms. */
   SPONSOR_PER_IP_PER_HOUR: z.coerce.number().int().default(30),
+  /** "Try it now" guests: new guest workspaces per address per hour, forms each guest can publish, and guest publishes per day in all. */
+  GUEST_SIGNUPS_PER_IP_PER_HOUR: z.coerce.number().int().default(5),
+  GUEST_FORMS_PER_WORKSPACE: z.coerce.number().int().default(3),
+  GUEST_PUBLISHES_PER_DAY: z.coerce.number().int().default(40),
   /** Answers sponsored per form per minute (bot floods). */
   SPONSOR_PER_FORM_PER_MINUTE: z.coerce.number().int().default(60),
   /** Reverse proxies in front of the API (Coolify's Traefik: 1). 0 ignores X-Forwarded-For. */

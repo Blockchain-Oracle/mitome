@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { Link, createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftIcon, FingerprintIcon, MailIcon } from 'lucide-react';
 import { Button } from '@mitome/ui/components/button';
@@ -12,12 +12,13 @@ import { meQuery, refreshMe } from '@/features/account/queries';
 
 export const Route = createFileRoute('/sign-in')({
   // A plain validator rather than zod: this file's route options are in the main bundle.
-  validateSearch: (s: Record<string, unknown>): { redirect?: string; error?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; error?: string; notice?: 'keep-device' } => ({
     redirect: typeof s['redirect'] === 'string' && s['redirect'].startsWith('/') && !s['redirect'].startsWith('//') ? s['redirect'] : undefined,
     error: typeof s['error'] === 'string' ? s['error'].slice(0, 100) : undefined,
+    notice: s['notice'] === 'keep-device' ? 'keep-device' : undefined,
   }),
   beforeLoad: async ({ context, search }) => {
-    if (await context.queryClient.ensureQueryData(meQuery)) throw redirect({ to: search.redirect ?? '/forms' });
+    if (await context.queryClient.ensureQueryData(meQuery)) throw redirect({ to: search.redirect ?? '/home' });
   },
   staticData: { title: 'Sign in' },
   component: SignIn,
@@ -30,7 +31,7 @@ const LINK_ERRORS: Record<string, string> = {
 };
 
 function SignIn() {
-  const { redirect: next, error: linkError } = Route.useSearch();
+  const { redirect: next, error: linkError, notice } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
@@ -39,7 +40,7 @@ function SignIn() {
 
   const signedIn = async () => {
     await refreshMe(queryClient);
-    await navigate({ to: next ?? '/forms' });
+    await navigate({ to: next ?? '/home' });
   };
 
   // Offer saved passkeys in the email field's autofill (conditional UI).
@@ -58,7 +59,7 @@ function SignIn() {
     const origin = window.location.origin;
     const { error: failed } = await authClient.signIn.magicLink({
       email,
-      callbackURL: `${origin}${next ?? '/forms'}`,
+      callbackURL: `${origin}${next ?? '/home'}`,
       // Someone new sets up their keys first, then carries on (to an invitation, say).
       newUserCallbackURL: `${origin}/setup${next ? `?redirect=${encodeURIComponent(next)}` : ''}`,
       errorCallbackURL: `${origin}/sign-in`,
@@ -106,8 +107,20 @@ function SignIn() {
   }
 
   return (
-    <AuthLayout footer="Mitome never asks for a password.">
-      <AuthHeading title="Sign in to Mitome" description="Build forms that check, without collecting." />
+    <AuthLayout
+      footer="Mitome never asks for a password."
+      aside={
+        <Link to="/sign-up" className="text-sm text-muted-foreground hover:text-foreground">
+          New to Mitome? <span className="font-medium text-foreground">Create an account</span>
+        </Link>
+      }
+    >
+      <AuthHeading title="Welcome back" description="Sign in with the email link or the passkey you set up." />
+      {notice === 'keep-device' && (
+        <p className="mb-6 rounded-lg bg-muted/70 px-3.5 py-3 text-sm text-muted-foreground">
+          To keep a guest workspace, open the email link in the same browser where you started it. Nothing changed.
+        </p>
+      )}
       <form onSubmit={sendLink} className="space-y-4">
         <Field data-invalid={error ? true : undefined}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -120,11 +133,10 @@ function SignIn() {
             placeholder="you@company.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-10"
           />
           {error && <FieldError>{error}</FieldError>}
         </Field>
-        <Button type="submit" size="lg" className="h-10 w-full" disabled={state !== 'idle' || !email}>
+        <Button type="submit" size="lg" className="w-full" disabled={state !== 'idle' || !email}>
           {state === 'sending' ? <Spinner /> : null}
           Continue with email
         </Button>
@@ -134,7 +146,7 @@ function SignIn() {
         or
         <div className="h-px flex-1 bg-border" />
       </div>
-      <Button variant="outline" size="lg" className="h-10 w-full" onClick={usePasskey} disabled={state !== 'idle'}>
+      <Button variant="outline" size="lg" className="w-full" onClick={usePasskey} disabled={state !== 'idle'}>
         {state === 'passkey' ? <Spinner /> : <FingerprintIcon />}
         Sign in with a passkey
       </Button>

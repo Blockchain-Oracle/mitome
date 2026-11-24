@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouteContext } from '@tanstack/react-router';
-import { CirclePauseIcon, CirclePlayIcon, LockIcon } from 'lucide-react';
+import { ChevronDownIcon, CirclePauseIcon, CirclePlayIcon, LockIcon } from 'lucide-react';
+import { cn } from '@mitome/ui/lib/utils';
 import type { FormDocument, Settings } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
 import { Input } from '@mitome/ui/components/input';
@@ -25,10 +26,10 @@ const fromLocalInput = (v: string) => (v ? Math.floor(new Date(v).getTime() / 10
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-6 border-b py-8 last:border-b-0 md:grid-cols-[220px_minmax(0,1fr)]">
+    <section className="grid gap-5 border-b py-7 last:border-b-0 md:grid-cols-[200px_minmax(0,1fr)]">
       <div className="space-y-1">
         <h2 className="text-sm font-medium">{title}</h2>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="text-[13px] text-muted-foreground">{description}</p>}
       </div>
       <div className="min-w-0 space-y-5">{children}</div>
     </section>
@@ -48,13 +49,14 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 export function SettingsPanel({ form, doc, update }: { form: FormDetail; doc: FormDocument; update: (change: (d: FormDocument) => FormDocument) => void }) {
   const s = doc.settings;
   const set = (patch: Partial<Settings>) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } }));
-  const sealed = form.contractAddress ? 'Sealed into the form’s contract when you publish. After answers arrive, changing it needs a copy of the form.' : 'Sealed into the form’s contract when you publish.';
+  const sealed = form.contractAddress ? 'Sealed into the contract. After answers arrive, changing it needs a copy.' : 'Sealed into the contract when you publish.';
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6">
         {form.contractAddress && <LiveControls form={form} />}
-        <Section title="When it’s open" description="Midnight enforces these times, not just this page.">
+        <FairEntry settings={s} set={set} sealed={sealed} />
+        <Section title="When it’s open" description="Midnight enforces these times.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Opens" hint={sealed}>
               <Input type="datetime-local" value={toLocalInput(s.opensAt)} onChange={(e) => set({ opensAt: fromLocalInput(e.target.value) })} />
@@ -63,12 +65,11 @@ export function SettingsPanel({ form, doc, update }: { form: FormDetail; doc: Fo
               <Input type="datetime-local" value={toLocalInput(s.closesAt)} onChange={(e) => set({ closesAt: fromLocalInput(e.target.value) })} />
             </Field>
           </div>
-          <Field label="Message when closed">
+          <Field label="Message after it closes">
             <Textarea rows={2} value={s.closedMessage} onChange={(e) => set({ closedMessage: e.target.value })} />
           </Field>
         </Section>
-        <FairEntry settings={s} set={set} sealed={sealed} />
-        <Section title="How it feels" description="What people see while answering.">
+        <Section title="How it feels" description="While people answer.">
           <Field label="Layout">
             <ToggleGroup type="single" variant="outline" value={s.layout} onValueChange={(layout) => layout && set({ layout: layout as Settings['layout'] })}>
               <ToggleGroupItem value="one_per_screen">One question at a time</ToggleGroupItem>
@@ -78,21 +79,29 @@ export function SettingsPanel({ form, doc, update }: { form: FormDetail; doc: Fo
           <Toggle label="Progress bar" checked={s.progressBar} onChange={(progressBar) => set({ progressBar })} />
           <Toggle label="Let people go back" checked={s.allowBack} onChange={(allowBack) => set({ allowBack })} />
         </Section>
-        <Section title="Words" description="Write these in your form’s language.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Next button">
-              <Input value={s.strings.next} maxLength={30} onChange={(e) => set({ strings: { ...s.strings, next: e.target.value } })} />
-            </Field>
-            <Field label="Submit button">
-              <Input value={s.strings.submit} maxLength={30} onChange={(e) => set({ strings: { ...s.strings, submit: e.target.value } })} />
-            </Field>
-            <Field label="When a required answer is missing">
-              <Input value={s.strings.required} maxLength={80} onChange={(e) => set({ strings: { ...s.strings, required: e.target.value } })} />
-            </Field>
-            <Field label="“Other” choice">
-              <Input value={s.strings.otherChoice} maxLength={30} onChange={(e) => set({ strings: { ...s.strings, otherChoice: e.target.value } })} />
-            </Field>
-          </div>
+        <Section title="Words" description="Buttons and messages, in your form’s language.">
+          <details className="group rounded-lg border">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <span>
+                “{s.strings.next}”, “{s.strings.submit}” and 2 more
+              </span>
+              <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="grid gap-4 border-t p-4 sm:grid-cols-2">
+              <Field label="Next button">
+                <Input value={s.strings.next} maxLength={30} onChange={(e) => set({ strings: { ...s.strings, next: e.target.value } })} />
+              </Field>
+              <Field label="Submit button">
+                <Input value={s.strings.submit} maxLength={30} onChange={(e) => set({ strings: { ...s.strings, submit: e.target.value } })} />
+              </Field>
+              <Field label="When a required answer is missing">
+                <Input value={s.strings.required} maxLength={80} onChange={(e) => set({ strings: { ...s.strings, required: e.target.value } })} />
+              </Field>
+              <Field label="“Other” choice">
+                <Input value={s.strings.otherChoice} maxLength={30} onChange={(e) => set({ strings: { ...s.strings, otherChoice: e.target.value } })} />
+              </Field>
+            </div>
+          </details>
         </Section>
       </div>
     </div>
@@ -135,7 +144,7 @@ function LiveControls({ form }: { form: FormDetail }) {
 
   const busy = pending !== null || form.status === 'publishing';
   return (
-    <Section title="Answers" description="Signed with your workspace key and enforced by the form’s contract.">
+    <Section title="Answers" description="Signed here, enforced on Midnight.">
       <div className="flex flex-wrap gap-2">
         {form.status === 'paused' ? (
           <Button variant="outline" disabled={busy} onClick={() => void change('OPEN')}>
@@ -175,6 +184,11 @@ function LiveControls({ form }: { form: FormDetail }) {
 }
 
 type EntryMode = 'open' | 'first' | 'draw';
+const MODES: { id: EntryMode; label: string; hint: string }[] = [
+  { id: 'open', label: 'No limit', hint: 'Anyone can answer, once each.' },
+  { id: 'first', label: 'First come', hint: 'The first ones in get the spots.' },
+  { id: 'draw', label: 'Fair draw', hint: 'Midnight picks winners after close.' },
+];
 
 /**
  * How scarce spots are handed out. "First come": the first N answers get in.
@@ -189,15 +203,31 @@ function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (pat
     if (next === 'draw') set({ responseLimit: undefined, draw: { winners: s.draw?.winners ?? 10 } });
   };
   return (
-    <Section title="Spots" description="For sign-ups with limited places: tickets, seats, beta invites, giveaways.">
-      <ToggleGroup type="single" variant="outline" value={mode} onValueChange={(v) => v && choose(v as EntryMode)} className="flex-wrap">
-        <ToggleGroupItem value="open">No limit</ToggleGroupItem>
-        <ToggleGroupItem value="first">First come</ToggleGroupItem>
-        <ToggleGroupItem value="draw">Draw winners</ToggleGroupItem>
-      </ToggleGroup>
+    <Section title="Spots" description="Tickets, seats, invites: how they’re handed out.">
+      <div role="radiogroup" aria-label="How spots are handed out" className="grid gap-2 sm:grid-cols-3">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="radio"
+            aria-checked={mode === m.id}
+            onClick={() => choose(m.id)}
+            className={cn(
+              'flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/40',
+              mode === m.id && 'border-foreground bg-muted/50',
+            )}
+          >
+            <span className="flex w-full items-center justify-between text-sm font-medium">
+              {m.label}
+              <span aria-hidden className={cn('size-3.5 rounded-full border', mode === m.id ? 'border-4 border-foreground' : 'border-border-strong')} />
+            </span>
+            <span className="text-xs text-muted-foreground">{m.hint}</span>
+          </button>
+        ))}
+      </div>
       {mode === 'first' && (
         <>
-          <Field label="Spots" hint="The form stops taking answers once they're taken. People see how many are left.">
+          <Field label="Spots" hint="People see how many are left.">
             <Input
               type="number"
               min={1}
@@ -223,9 +253,9 @@ function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (pat
               onChange={(e) => set({ draw: { winners: Math.min(10_000, Math.max(1, Number(e.target.value) || 1)) } })}
             />
           </Field>
-          <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
-            Everyone can enter until the closing time. A minute later, the next Midnight block is the dice roll: nobody, you included, can know it
-            in advance, and anyone can check the winners. Each person enters once.
+          <p className="flex gap-2 rounded-lg bg-midnight-soft px-3.5 py-3 text-[13px] text-foreground/80">
+            <span aria-hidden className="mt-1.5 size-1.5 shrink-0 bg-midnight" />A minute after entries close, Midnight’s next block picks the winners. Nobody can know it in advance, and anyone can
+            check.
           </p>
           {!s.closesAt && <p className="text-sm text-warning">Set a closing time above. The draw happens right after it.</p>}
         </>
@@ -233,4 +263,3 @@ function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (pat
     </Section>
   );
 }
-

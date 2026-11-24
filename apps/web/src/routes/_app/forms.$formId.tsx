@@ -12,6 +12,8 @@ import { useDraft, type SaveState } from '@/features/editor/use-draft';
 import { BlockList, type Selection } from '@/features/editor/block-list';
 import { Canvas } from '@/features/editor/canvas';
 import { Inspector } from '@/features/editor/inspector';
+import { EditorTour, tourSeen } from '@/features/editor/tour';
+import { useAccountProviders } from '@/features/editor/providers';
 import { PublishDialog } from '@/features/editor/publish-dialog';
 import { PreviewDialog } from '@/features/editor/preview-dialog';
 import { HistorySheet } from '@/features/editor/history-sheet';
@@ -32,7 +34,16 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
+/** Sample domains templates start with; publishing waits until they're replaced. */
+const PLACEHOLDER_DOMAINS = new Set(['yourcompany.com', 'example.com']);
+
 export const Route = createFileRoute('/_app/forms/$formId')({
+  // `tab`: which part of the editor is open, so links (Home, the inbox) can land on it.
+  // `tour`: the first-run tour, after onboarding's "Make your first form".
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab; tour?: boolean } => ({
+    tab: TABS.some((t) => t.id === s['tab']) ? (s['tab'] as Tab) : undefined,
+    tour: s['tour'] === true || s['tour'] === 'true' ? true : undefined,
+  }),
   staticData: { title: 'Form' },
   loader: async ({ context, params }) => ({ crumb: (await context.queryClient.ensureQueryData(formQuery(params.formId))).title }),
   pendingComponent: EditorSkeleton,
@@ -55,18 +66,31 @@ function Editor() {
   const [publishing, setPublishing] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [history, setHistory] = useState(false);
-  const [tab, setTab] = useState<Tab>(form.contractAddress ? 'share' : 'content');
+  const navigate = Route.useNavigate();
+  const tab: Tab = Route.useSearch({ select: (s) => s.tab }) ?? (form.contractAddress ? 'share' : 'content');
+  const setTab = (t: Tab) => void navigate({ search: (prev) => ({ ...prev, tab: t }), replace: true });
+  // First form after onboarding: a short tour, once per browser.
+  const touring = Route.useSearch({ select: (s) => s.tour === true }) && !tourSeen();
 
+  const providers = useAccountProviders();
   // Live validation: what would stop this form from publishing, by block.
   const problems = useMemo(() => {
+    // A template's sample email domain is a reminder, not something to publish with.
+    const placeholders = doc.blocks
+      .filter((b) => b.type === 'verification' && b.check.kind === 'email' && b.check.mode === 'domain' && b.check.domains?.some((d) => PLACEHOLDER_DOMAINS.has(d)))
+      .map((b) => ({ id: b.id, message: `${b.title || 'Email check'}: replace the sample domain with your team’s email domain` }));
+    const unsupported = doc.blocks
+      .filter((b) => b.type === 'verification' && b.check.kind === 'account' && b.check.providers.some((p) => !providers[p]))
+      .map((b) => ({ id: b.id, message: `${b.title || 'Account check'}: that sign-in isn’t set up on this Mitome server` }));
+    placeholders.push(...unsupported);
     const result = FormDocumentSchema.safeParse(doc);
-    if (result.success) return [] as { id: string; message: string }[];
-    return result.error.issues.map((issue) => {
+    if (result.success) return placeholders;
+    return [...placeholders, ...result.error.issues.map((issue) => {
       const [root, at] = issue.path;
       const id = root === 'blocks' ? (typeof at === 'number' ? doc.blocks[at]?.id : String(at)) : undefined;
       return { id: id ?? `form-${issue.message}`, message: id ? `${doc.blocks.find((b) => b.id === id)?.title || 'A block'}: ${issue.message}` : issue.message };
-    });
-  }, [doc]);
+    })];
+  }, [doc, providers]);
   const problemIds = useMemo(() => new Set(problems.map((p) => p.id)), [problems]);
   const noQuestions = doc.blocks.length === 0;
 
@@ -84,6 +108,7 @@ function Editor() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
+              data-tour={`${t.id}-tab`}
               aria-current={tab === t.id}
               className={cn('shrink-0 rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', tab === t.id && 'bg-background font-medium text-foreground shadow-sm')}
             >
@@ -100,7 +125,7 @@ function Editor() {
           <EyeIcon />
           <span className="hidden xl:inline">Preview</span>
         </Button>
-        <Button className="shrink-0" onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
+        <Button data-tour="publish" className="shrink-0" onClick={() => setPublishing(true)} disabled={form.status === 'publishing' || form.status === 'closed'}>
           <RocketIcon />
           {form.contractAddress ? <><span className="hidden lg:inline">Publish changes</span><span className="lg:hidden">Publish</span></> : 'Publish'}
         </Button>
@@ -111,16 +136,17 @@ function Editor() {
       {tab === 'share' && <SharePanel form={form} onPublish={() => setPublishing(true)} />}
       {tab === 'results' && <ResultsPanel form={form} />}
       <div className={cn('flex min-h-0 flex-1', tab !== 'content' && 'hidden')}>
-        <aside className="hidden w-64 shrink-0 border-r bg-sidebar/40 md:block">
+        <aside data-tour="outline" className="hidden w-64 shrink-0 border-r bg-sidebar/40 md:block">
           <BlockList doc={doc} selection={selection} onSelect={setSelection} update={update} problems={problemIds} />
         </aside>
-        <main className="min-w-0 flex-1">
+        <main data-tour="canvas" className="min-w-0 flex-1">
           <Canvas doc={doc} selection={selection} update={update} />
         </main>
         <aside className="hidden w-80 shrink-0 overflow-y-auto border-l lg:block">
           <Inspector doc={doc} selection={selection} update={update} />
         </aside>
       </div>
+      {touring && tab === 'content' && <EditorTour onDone={() => void navigate({ search: (prev) => ({ ...prev, tour: undefined }), replace: true })} />}
       <PreviewDialog form={form} doc={doc} open={previewing} onOpenChange={setPreviewing} />
       <HistorySheet form={form} open={history} onOpenChange={setHistory} flush={flush} reload={reload} />
       <PublishDialog

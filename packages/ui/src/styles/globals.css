@@ -1,12 +1,15 @@
 /*
  * Mitome design tokens.
  *
- * Direction: an airy white world with ink text and faint hairlines (after
- * Luma, Refero style c812b493), soft capsule actions with a long layered
- * shadow, and one signature of Mitome's own: the vermilion seal (認). Vermilion
- * is never decoration: `--seal` (and its older name `--verified`) marks things
- * that were sealed: an entry recorded on Midnight, a check that passed, a
- * winner, a verified owner. Everything else is ink on white.
+ * Direction: a warm-white
+ * canvas with white panels grouped by fine warm rules rather than shadows;
+ * calm regular-weight headings where emphasis is dark-versus-muted wording; a
+ * light serif for editorial support text; small uppercase mono labels; compact
+ * rectangular actions. Two signal colours with fixed roles, a Japanese pairing:
+ * shu vermilion `--seal` marks what was sealed,
+ * recorded or won; kon navy `--midnight` marks Midnight itself (network,
+ * contract, proof, and `--verified`: checked against Midnight). Everything else is ink on white. The square hanko seal is
+ * the small marker that annotates sections.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -21,10 +24,14 @@
 @theme inline {
   --font-sans: "Geist Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
-  /* Headings sit at a medium weight with slightly tight tracking, never bold. */
-  --font-weight-title: 500;
+  /* Editorial support under big headings (onboarding, empty states, landing), never UI labels. */
+  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+  /* Headings: regular-to-book weight, tight tracking; emphasis comes from wording and tone, never bold. */
+  --font-weight-title: 460;
 
   --color-background: var(--background);
+  --color-canvas: var(--canvas);
+  --color-chalk: var(--chalk);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -47,6 +54,9 @@
   --color-seal: var(--seal);
   --color-seal-foreground: var(--seal-foreground);
   --color-seal-soft: var(--seal-soft);
+  --color-midnight: var(--midnight);
+  --color-midnight-foreground: var(--midnight-foreground);
+  --color-midnight-soft: var(--midnight-soft);
   --color-verified: var(--verified);
   --color-verified-foreground: var(--verified-foreground);
   --color-success: var(--success);
@@ -68,7 +78,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* 10px controls (lg), 14px cards and windows (xl), 20px large frames (2xl); actions are capsules. */
+  /* 4px marks (sm), 6px actions (md), 8px fields (lg), 11px cards (xl), 16px windows and frames (2xl). */
   --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
@@ -92,6 +102,28 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* No 300 ms double-tap delay or grey flash on controls (phones). */
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
   ::selection {
     background: color-mix(in oklab, var(--seal) 18%, transparent);
   }
@@ -106,4 +138,14 @@
   .theme-switching *::after {
     transition: none !important;
   }
+}
+
+/* A small uppercase mono label above a heading or group ("FAIR ENTRY", "STEP 2"). */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }

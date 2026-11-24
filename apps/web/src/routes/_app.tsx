@@ -9,6 +9,7 @@ import { CommandMenu } from '@/components/shell/command-menu';
 import { useGoToHotkeys } from '@/components/shell/use-go-to-hotkeys';
 import { meQuery } from '@/features/account/queries';
 import { shareWithNewMembers } from '@/features/keys/setup';
+import { GuestBanner, KeepWorkspaceDialog, useKeptNotice } from '@/features/account/keep-workspace';
 
 /**
  * The owner app: sidebar, header and a scrolling page. Respondent pages live
@@ -35,6 +36,7 @@ const sidebarOpen = () => !document.cookie.split('; ').includes('sidebar_state=f
 function AppLayout() {
   useGoToHotkeys();
   const { me, keys } = Route.useRouteContext();
+  useKeptNotice(me);
 
   // Teammates who just set up their keys get the workspace owner key from whoever opens the app next.
   useEffect(() => {
@@ -45,13 +47,15 @@ function AppLayout() {
     <TooltipProvider delayDuration={300}>
       <SidebarProvider defaultOpen={sidebarOpen()} className="h-svh">
         <AppSidebar me={me} />
-        <SidebarInset className="min-w-0 overflow-hidden md:peer-data-[variant=inset]:shadow-window">
+        <SidebarInset className="min-w-0 overflow-hidden">
           <AppHeader />
+          <GuestBanner me={me} />
           <div data-scroll-restoration-id="app-main" className="flex-1 overflow-y-auto">
             <Outlet />
           </div>
         </SidebarInset>
         <CommandMenu />
+        <KeepWorkspaceDialog me={me} keys={keys} />
       </SidebarProvider>
       <Toaster position="bottom-right" />
     </TooltipProvider>

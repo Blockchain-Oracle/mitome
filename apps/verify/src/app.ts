@@ -119,6 +119,18 @@ app.get('/v1/accounts/callback/:provider', async (c) => {
 });
 
 app.get('/health', (c) => c.json({ ok: true }));
+// Which account checks this checker can run, so the editor can mark the others "not set up"
+// instead of letting a form fail for the people answering it.
+app.get('/v1/providers', (c) => {
+  c.header('cache-control', 'public, max-age=300');
+  return c.json({
+    accounts: {
+      github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+      discord: Boolean(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET),
+      x: Boolean(env.X_CLIENT_ID && env.X_CLIENT_SECRET),
+    },
+  });
+});
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => {
   if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);

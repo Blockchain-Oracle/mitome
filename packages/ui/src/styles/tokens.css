@@ -5,106 +5,120 @@
  */
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
+  --radius: 0.5rem;
 
+  /* Panels and the main reading surface sit white on a warm-white canvas. */
   --background: #ffffff;
-  --foreground: #151515;
+  --canvas: #faf9f6;
+  /* The stage behind previews of real UI (product cards, captures). */
+  --chalk: #f1eee9;
+  --foreground: #111111;
   --card: #ffffff;
-  --card-foreground: #151515;
+  --card-foreground: #111111;
   --popover: #ffffff;
-  --popover-foreground: #151515;
-  --primary: #151515;
+  --popover-foreground: #111111;
+  --primary: #111111;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f4;
-  --secondary-foreground: #151515;
-  --muted: #f6f6f6;
-  --muted-foreground: #696969;
-  --subtle-foreground: #8f8f8f;
-  --accent: #f2f2f2;
-  --accent-foreground: #151515;
-  --border: #ececec;
-  --border-strong: #d4d4d4;
-  --input: #e2e2e2;
-  --ring: #9c9c9c;
+  --secondary: #f3f1ed;
+  --secondary-foreground: #111111;
+  --muted: #f5f3ef;
+  --muted-foreground: #5f5c57;
+  --subtle-foreground: #8b8780;
+  --accent: #f1eee9;
+  --accent-foreground: #111111;
+  /* Rules group things; elevation is kept for what floats (menus, dialogs). */
+  --border: #e8e4de;
+  --border-strong: #d3cec6;
+  --input: #ddd8d0;
+  --ring: #6f6b65;
 
-  --seal: #d8382b;
+  /* Shu vermilion: sealed, recorded, won. Never decoration. */
+  --seal: #d4382a;
   --seal-foreground: #ffffff;
-  --seal-soft: #fdf1ef;
-  --verified: var(--seal);
-  --verified-foreground: var(--seal-foreground);
+  --seal-soft: #fcefec;
+  /* Kon navy: Midnight itself (network, contract, proof, "Protected by Midnight"); checked against Midnight = verified. */
+  --midnight: #23409a;
+  --midnight-foreground: #ffffff;
+  --midnight-soft: #eef1f9;
+  --verified: var(--midnight);
+  --verified-foreground: var(--midnight-foreground);
   --success: #1f7a3a;
   --warning: #a35c00;
   --destructive: #b42318;
 
-  --chart-1: #151515;
-  --chart-2: #696969;
-  --chart-3: #8f8f8f;
-  --chart-4: #d4d4d4;
-  --chart-5: #d8382b;
+  --chart-1: #111111;
+  --chart-2: #5f5c57;
+  --chart-3: #8b8780;
+  --chart-4: #d3cec6;
+  --chart-5: #23409a;
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #151515;
-  --sidebar-primary: #151515;
+  --sidebar: #faf9f6;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #111111;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f4f4;
-  --sidebar-accent-foreground: #151515;
-  --sidebar-border: #ececec;
-  --sidebar-ring: #9c9c9c;
+  --sidebar-accent: #f1eee9;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: #e8e4de;
+  --sidebar-ring: #6f6b65;
 
-  /* A hairline window with two soft drops, for popovers, dialogs and panes. */
-  --window-shadow: 0 0 0 1px rgb(21 21 21 / 0.08), 0 2px 3px 0 rgb(0 0 0 / 0.03), 0 12px 24px -6px rgb(0 0 0 / 0.08);
-  /* The long, layered lift under the main action and floating cards. */
-  --float-shadow: 0 3px 3px 0 rgb(0 0 0 / 0.03), 0 8px 7px 0 rgb(0 0 0 / 0.04), 0 17px 14px 0 rgb(0 0 0 / 0.05),
-    0 35px 29px 0 rgb(0 0 0 / 0.06), 0 96px 80px 0 rgb(0 0 0 / 0.07);
+  /* A hairline window with ambient and direct light, for popovers, dialogs and panes. */
+  --window-shadow: 0 0 0 1px rgb(17 17 17 / 0.08), 0 1px 2px 0 rgb(17 17 17 / 0.04), 0 12px 28px -8px rgb(17 17 17 / 0.12);
+  /* A quiet lift for the one framed card on a page (onboarding). */
+  --float-shadow: 0 0 0 1px rgb(17 17 17 / 0.06), 0 2px 4px 0 rgb(17 17 17 / 0.03), 0 24px 48px -16px rgb(17 17 17 / 0.1);
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: #0c0c0d;
-  --foreground: #f1f1f1;
-  --card: #131314;
-  --card-foreground: #f1f1f1;
-  --popover: #161617;
-  --popover-foreground: #f1f1f1;
-  --primary: #f1f1f1;
-  --primary-foreground: #0c0c0d;
-  --secondary: #1c1c1e;
-  --secondary-foreground: #f1f1f1;
-  --muted: #19191a;
-  --muted-foreground: #a3a3a3;
-  --subtle-foreground: #7a7a7a;
-  --accent: #212123;
-  --accent-foreground: #f1f1f1;
-  --border: #262628;
-  --border-strong: #3a3a3d;
-  --input: #2c2c2f;
-  --ring: #8a8a8a;
+  --background: #171614;
+  --canvas: #11100f;
+  --chalk: #1f1d1a;
+  --foreground: #f2f0ec;
+  --card: #1a1917;
+  --card-foreground: #f2f0ec;
+  --popover: #1d1c19;
+  --popover-foreground: #f2f0ec;
+  --primary: #f2f0ec;
+  --primary-foreground: #11100f;
+  --secondary: #23211e;
+  --secondary-foreground: #f2f0ec;
+  --muted: #211f1c;
+  --muted-foreground: #a9a59d;
+  --subtle-foreground: #7f7b74;
+  --accent: #262420;
+  --accent-foreground: #f2f0ec;
+  --border: #2c2a26;
+  --border-strong: #3d3a35;
+  --input: #34312c;
+  --ring: #a9a59d;
 
-  --seal: #ff5d47;
-  --seal-foreground: #160403;
-  --seal-soft: #2a1412;
-  --verified: var(--seal);
-  --verified-foreground: var(--seal-foreground);
+  --seal: #ff6a52;
+  --seal-foreground: #1a0503;
+  --seal-soft: #2c1512;
+  --midnight: #94a8ff;
+  --midnight-foreground: #0b1030;
+  --midnight-soft: #1a1f38;
+  --verified: var(--midnight);
+  --verified-foreground: var(--midnight-foreground);
   --success: #5cc27a;
   --warning: #ffb020;
   --destructive: #ff6b5e;
 
-  --chart-1: #f1f1f1;
-  --chart-2: #a3a3a3;
-  --chart-3: #7a7a7a;
-  --chart-4: #3a3a3d;
-  --chart-5: #ff5d47;
+  --chart-1: #f2f0ec;
+  --chart-2: #a9a59d;
+  --chart-3: #7f7b74;
+  --chart-4: #3d3a35;
+  --chart-5: #94a8ff;
 
-  --sidebar: #0c0c0d;
-  --sidebar-foreground: #f1f1f1;
-  --sidebar-primary: #f1f1f1;
-  --sidebar-primary-foreground: #0c0c0d;
-  --sidebar-accent: #1c1c1e;
-  --sidebar-accent-foreground: #f1f1f1;
-  --sidebar-border: #1f1f21;
-  --sidebar-ring: #8a8a8a;
+  --sidebar: #11100f;
+  --sidebar-foreground: #f2f0ec;
+  --sidebar-primary: #f2f0ec;
+  --sidebar-primary-foreground: #11100f;
+  --sidebar-accent: #23211e;
+  --sidebar-accent-foreground: #f2f0ec;
+  --sidebar-border: #24221f;
+  --sidebar-ring: #a9a59d;
 
-  --window-shadow: 0 0 0 1px #2a2a2d, 0 12px 24px -6px rgb(0 0 0 / 0.6);
-  --float-shadow: 0 0 0 1px #2a2a2d, 0 24px 48px -12px rgb(0 0 0 / 0.7);
+  --window-shadow: 0 0 0 1px #2f2c28, 0 12px 28px -8px rgb(0 0 0 / 0.6);
+  --float-shadow: 0 0 0 1px #2f2c28, 0 24px 48px -16px rgb(0 0 0 / 0.7);
 }

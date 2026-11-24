@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'react';
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { ArchiveIcon, ArchiveRestoreIcon, CopyIcon, MoreHorizontalIcon, PlusIcon, SearchIcon, ShieldCheckIcon } from 'lucide-react';
+import { ArchiveIcon, ArchiveRestoreIcon, ArrowUpRightIcon, CopyIcon, MoreHorizontalIcon, PlusIcon, SearchIcon, ShieldCheckIcon } from 'lucide-react';
 import { Button } from '@mitome/ui/components/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@mitome/ui/components/empty';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@mitome/ui/components/dropdown-menu';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@mitome/ui/components/input-group';
 import { Skeleton } from '@mitome/ui/components/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@mitome/ui/components/tooltip';
-import { MitomeMark } from '@mitome/ui/components/mitome-mark';
+import { Seal } from '@mitome/ui/components/seal';
 import { toast } from '@mitome/ui/components/sonner';
 import { Page, PageHeader } from '@/components/page';
 import { formsQuery, useArchiveForm, useDuplicateForm } from '@/features/forms/queries';
 import { FormStatusLabel } from '@/features/forms/status';
-import { CHECK_LABELS } from '@/features/templates/catalog';
+import { CHECK_LABELS, FAIR_TEMPLATES } from '@/features/templates/catalog';
+import { TemplateGrid, useStartFromTemplate } from '@/features/templates/template-grid';
+import { networkOf } from '@/lib/networks';
 import { timeAgo } from '@/lib/time';
 import type { FormSummary } from '@/lib/api';
 import { cn } from '@mitome/ui/lib/utils';
@@ -104,8 +105,10 @@ function FormRow({ form, archived }: { form: FormSummary; archived: boolean }) {
         <Link to="/forms/$formId" params={{ formId: form.id }} className="block truncate text-[15px] font-medium outline-none after:absolute after:inset-0 focus-visible:underline">
           {form.title}
         </Link>
-        <div className="mt-1 flex items-center gap-3">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <FormStatusLabel status={form.status} network={form.network} />
+          {form.contractAddress && <ContractChip address={form.contractAddress} network={form.network} />}
+          {form.entry && <EntryChip entry={form.entry} taken={form.responses} />}
           <span className="text-xs text-subtle-foreground">Edited {timeAgo(form.updatedAt)}</span>
         </div>
       </div>
@@ -120,9 +123,12 @@ function FormRow({ form, archived }: { form: FormSummary; archived: boolean }) {
           <TooltipContent>{form.checks.map((c) => CHECK_LABELS[c]).join(' · ')}</TooltipContent>
         </Tooltip>
       )}
-      <div className="w-24 text-right text-sm tabular-nums">
-        {form.responses}
-        <span className="ml-1 text-xs text-subtle-foreground">{form.responses === 1 ? 'answer' : 'answers'}</span>
+      <div className="w-28 text-right">
+        <div className="text-sm tabular-nums">
+          {form.responses}
+          <span className="ml-1 text-xs text-subtle-foreground">{form.entry ? 'entered' : form.responses === 1 ? 'answer' : 'answers'}</span>
+        </div>
+        {form.contractAddress && <div className="text-[11px] text-subtle-foreground">on Midnight</div>}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -169,29 +175,69 @@ function FormRow({ form, archived }: { form: FormSummary; archived: boolean }) {
 }
 
 function NoForms() {
+  const { start, startingId } = useStartFromTemplate(true);
   return (
     <Page>
-      <PageHeader title="Forms" />
-      <Empty className="min-h-[420px] border bg-sidebar/60">
-        <EmptyHeader>
-          <EmptyMedia className="mb-3">
-            <MitomeMark className="size-10" />
-          </EmptyMedia>
-          <EmptyTitle className="text-base font-title tracking-tight">No forms yet</EmptyTitle>
-          <EmptyDescription>
-            Make a form that can check someone’s age, country or that they’re a real person, without ever collecting their documents.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button asChild>
-            <Link to="/templates">
-              <PlusIcon />
-              New form
-            </Link>
+      <PageHeader
+        title="Forms"
+        actions={
+          <Button variant="outline" asChild>
+            <Link to="/templates">All templates</Link>
           </Button>
-        </EmptyContent>
-      </Empty>
+        }
+      />
+      <p className="eyebrow mb-3 flex items-center gap-2">
+        <span aria-hidden className="size-2 bg-seal" /> Start with a fair-entry form
+      </p>
+      <p className="mb-6 max-w-2xl font-serif text-[17px] leading-relaxed text-muted-foreground">
+        Each hands out something limited: one real person, one entry, with spots going first come or drawn on Midnight. Change anything after.
+      </p>
+      <TemplateGrid templates={FAIR_TEMPLATES} start={start} startingId={startingId} />
     </Page>
+  );
+}
+
+/** The form's own Midnight contract, short, linked to a public explorer where the network has one. */
+function ContractChip({ address, network }: { address: string; network: string | null }) {
+  const net = networkOf(network);
+  const short = `${address.slice(0, 6)}…${address.slice(-4)}`;
+  const body = (
+    <>
+      <span aria-hidden className="size-1.5 bg-midnight" />
+      <span className="font-mono">{short}</span>
+      {net.explorer && <ArrowUpRightIcon className="size-3" />}
+    </>
+  );
+  const className = 'relative z-10 inline-flex items-center gap-1.5 text-xs text-muted-foreground';
+  return net.explorer ? (
+    <a href={net.explorer(address)} target="_blank" rel="noreferrer" className={cn(className, 'hover:text-midnight')} aria-label={`Contract ${short} on ${net.label}`}>
+      {body}
+    </a>
+  ) : (
+    <span className={className} title={`Contract on ${net.label}`}>
+      {body}
+    </span>
+  );
+}
+
+/** How the form hands out spots, from what people see. */
+function EntryChip({ entry, taken }: { entry: NonNullable<FormSummary['entry']>; taken: number }) {
+  if (entry.kind === 'first-come') {
+    const left = Math.max(0, entry.limit - taken);
+    return <span className="text-xs text-muted-foreground tabular-nums">{left === 0 ? `Full · ${entry.limit} spots` : `${left} of ${entry.limit} spots left`}</span>;
+  }
+  if (entry.drawn)
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-seal">
+        <Seal variant="solid" className="size-3.5" /> Drawn · {entry.winners} {entry.winners === 1 ? 'winner' : 'winners'}
+      </span>
+    );
+  const closes = entry.closesAt ? new Date(entry.closesAt) : null;
+  return (
+    <span className="text-xs text-muted-foreground">
+      Draw · {entry.winners} {entry.winners === 1 ? 'winner' : 'winners'}
+      {closes && (closes.getTime() > Date.now() ? ` · closes ${timeAgo(closes)}` : ' · drawing soon')}
+    </span>
   );
 }
 

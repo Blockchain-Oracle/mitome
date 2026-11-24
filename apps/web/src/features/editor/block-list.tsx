@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@mitome/ui/components/p
 import { Sortable, SortableContent, SortableItem, SortableItemHandle } from '@mitome/ui/components/sortable';
 import { cn } from '@mitome/ui/lib/utils';
 import { BLOCKS, BLOCK_GROUPS, newBlockId, specOf, type BlockSpec } from './blocks';
+import { useAccountProviders } from './providers';
 
 export type Selection = { kind: 'welcome' } | { kind: 'block'; id: string } | { kind: 'ending'; id: string };
 
@@ -23,6 +24,7 @@ interface Props {
 export function BlockList({ doc, selection, onSelect, update, problems }: Props) {
   const [adding, setAdding] = useState(false);
   const usedChecks = new Set(doc.blocks.flatMap((b) => (b.type === 'verification' ? [b.check.kind] : [])));
+  const providers = useAccountProviders();
 
   const add = (spec: BlockSpec) => {
     const block = spec.create(newBlockId);
@@ -94,14 +96,15 @@ export function BlockList({ doc, selection, onSelect, update, problems }: Props)
                   <CommandGroup key={group} heading={group === 'Checks' ? 'Checks (proven, not typed)' : group}>
                     {BLOCKS.filter((s) => s.group === group).map((spec) => {
                       const taken = spec.kind.startsWith('check:') && usedChecks.has(spec.kind.slice(6) as never);
+                      const notSetUp = spec.kind === 'check:account' && !providers.any;
                       return (
-                        <CommandItem key={spec.kind} value={`${spec.label} ${spec.hint}`} disabled={taken} onSelect={() => add(spec)} className="gap-3 py-2">
+                        <CommandItem key={spec.kind} value={`${spec.label} ${spec.hint}`} disabled={taken || notSetUp} onSelect={() => add(spec)} className="gap-3 py-2">
                           <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-md border bg-background', spec.group === 'Checks' && 'text-foreground')}>
                             <spec.icon className="size-3.5" />
                           </span>
                           <span className="min-w-0">
                             <span className="block text-sm">{spec.label}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{taken ? 'Already on this form' : spec.hint}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{taken ? 'Already on this form' : notSetUp ? 'Not set up on this Mitome server yet' : spec.hint}</span>
                           </span>
                         </CommandItem>
                       );

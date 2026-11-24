@@ -10,11 +10,13 @@ import { log } from './lib/log.js';
 import { withSession, type AppEnv } from './lib/http.js';
 import { keyRoutes } from './routes/keys.js';
 import { formRoutes } from './routes/forms.js';
-import { MAX_SEALED_FILE_BYTES, publicRoutes } from './routes/public.js';
+import { MAX_SEALED_FILE_BYTES, clientIp, publicRoutes } from './routes/public.js';
+import { allow } from './lib/rate-limit.js';
 import { webhookRoutes } from './routes/webhooks.js';
 import { meRoutes } from './routes/me.js';
 import { listRoutes } from './routes/lists.js';
 import { domainRoutes } from './routes/domains.js';
+import { inboxRoutes } from './routes/inbox.js';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -29,6 +31,10 @@ const fileLimit = bodyLimit({ maxSize: MAX_SEALED_FILE_BYTES, onError: tooLarge 
 app.use('/api/*', (c, next) => (c.req.method === 'POST' && /^\/api\/public\/forms\/[^/]+\/files$/.test(c.req.path) ? fileLimit : jsonLimit)(c, next));
 
 // Better Auth: sign-in links, passkeys, sessions, workspaces and invitations.
+// New guest workspaces ("Try it now") are rate-limited per address.
+app.post('/api/auth/sign-in/anonymous', (c, next) =>
+  allow(`guest:${clientIp(c)}`, env.GUEST_SIGNUPS_PER_IP_PER_HOUR, 60 * 60_000) ? next() : c.json({ error: 'Too many new guest workspaces from your network. Try again later.' }, 429),
+);
 app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
 // People answering forms are never looked up: public routes don't read sessions,
@@ -43,6 +49,7 @@ const routes = app
   .route('/', webhookRoutes)
   .route('/', listRoutes)
   .route('/', domainRoutes)
+  .route('/', inboxRoutes)
   .route('/', publicRoutes);
 
 app.get('/health', (c) => c.json({ ok: true }));

@@ -18,6 +18,7 @@ import { deleteMyAnswer } from '@/features/respond/delete';
 import { FormPending, ReceiptMissing, publicFormQuery, receiptQuery } from '@/features/respond/queries';
 import type { Receipt } from '@/features/respond/types';
 import { networkOf } from '@/lib/networks';
+import { PublicAnnouncements } from '@/features/inbox/public-announcements';
 
 // A public receipt: proof an answer was counted on Midnight, without who sent
 // it or what it said. The browser that sent it can also delete the answer.
@@ -89,6 +90,8 @@ function ReceiptPage() {
         </section>
 
         {receipt.draw && <DrawResult receipt={receipt} mine={mine} onClaimed={() => void queryClient.invalidateQueries({ queryKey: receiptQuery(id).queryKey })} />}
+
+        <PublicAnnouncements slug={receipt.form.slug} network={receipt.form.network} contractAddress={receipt.form.contractAddress} />
 
         <section className="flex gap-3 rounded-xl border bg-background p-5 text-sm">
           <ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-verified" />

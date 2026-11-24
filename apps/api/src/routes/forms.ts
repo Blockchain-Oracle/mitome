@@ -13,7 +13,7 @@ import { checksOf, emptyForm, FormDocumentSchema, type FormDocument } from '@mit
 import { toBase64Url, toHex } from '@mitome/crypto';
 import { Phase } from '@mitome/contract/signing';
 import { db } from '../db/client.js';
-import { answerFile, form, formVersion, ownerAction, submission, user } from '../db/schema.js';
+import { announcement, answerFile, form, formDraw, formVersion, ownerAction, submission, user } from '../db/schema.js';
 import { getFile } from '../lib/files.js';
 import { base64url, fieldText, signatureJson } from '../lib/encoding.js';
 import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
@@ -38,7 +38,18 @@ async function ownForm(id: string, organizationId: string) {
   return row ?? fail(404, 'No such form');
 }
 
-const summary = (row: typeof form.$inferSelect, responses: number) => ({
+/**
+ * How a form hands out its spots, from what people see: the published version
+ * once there is one, else the draft. `drawn` is set once the result is sealed on chain.
+ */
+function entryOf(doc: FormDocument, drawSealed: boolean) {
+  const { draw, responseLimit, closesAt } = doc.settings;
+  if (draw) return { kind: 'draw' as const, winners: draw.winners, closesAt: closesAt ?? null, drawn: drawSealed };
+  if (responseLimit) return { kind: 'first-come' as const, limit: responseLimit };
+  return null;
+}
+
+const summary = (row: typeof form.$inferSelect, responses: number, published?: FormDocument | null, drawSealed = false, announcements = 0) => ({
   id: row.id,
   slug: row.slug,
   title: row.title,
@@ -50,6 +61,8 @@ const summary = (row: typeof form.$inferSelect, responses: number) => ({
   publishedAt: row.publishedAt,
   updatedAt: row.updatedAt,
   archivedAt: row.archivedAt,
+  entry: entryOf(published ?? (row.draft as FormDocument), drawSealed),
+  announcements,
 });
 
 export const formRoutes = new Hono<AppEnv>()
@@ -62,13 +75,17 @@ export const formRoutes = new Hono<AppEnv>()
       .where(eq(submission.status, 'recorded'))
       .groupBy(submission.formId)
       .as('responses');
+    const posts = db.select({ formId: announcement.formId, n: count().as('posts') }).from(announcement).groupBy(announcement.formId).as('posts');
     const rows = await db
-      .select({ form, n: responses.n })
+      .select({ form, n: responses.n, published: formVersion.document, drawTx: formDraw.recordedTxId, posts: posts.n })
       .from(form)
       .leftJoin(responses, eq(responses.formId, form.id))
+      .leftJoin(posts, eq(posts.formId, form.id))
+      .leftJoin(formVersion, and(eq(formVersion.formId, form.id), eq(formVersion.version, form.publishedVersion)))
+      .leftJoin(formDraw, eq(formDraw.formId, form.id))
       .where(and(eq(form.organizationId, organizationId), archived ? isNotNull(form.archivedAt) : isNull(form.archivedAt)))
       .orderBy(desc(form.updatedAt));
-    return c.json({ forms: rows.map((r) => summary(r.form, Number(r.n ?? 0))) });
+    return c.json({ forms: rows.map((r) => summary(r.form, Number(r.n ?? 0), r.published, Boolean(r.drawTx), Number(r.posts ?? 0))) });
   })
   .post('/forms', zValidator('json', z.object({ title: z.string().trim().min(1).max(120).optional(), document: draftBody.optional() })), async (c) => {
     const { user, organizationId } = await requireWorkspace(c);
