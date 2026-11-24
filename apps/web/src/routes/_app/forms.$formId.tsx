@@ -108,16 +108,16 @@ function Editor() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Sized by the bar's own width (sidebar open or folded), so nothing is ever cut off its end. */}
-      <div className="@container/bar flex h-14 shrink-0 items-center gap-3 border-b px-4">
+      <div className="@container/bar flex h-14 shrink-0 items-center gap-2 border-b px-3 @min-[560px]/bar:gap-3 @min-[560px]/bar:px-4">
         <input
           aria-label="Form title"
           value={doc.title}
           onChange={(e) => update((d) => ({ ...d, title: e.target.value, welcome: d.welcome ? { ...d.welcome, title: d.welcome.title === d.title ? e.target.value : d.welcome.title } : d.welcome }))}
-          className="w-0 min-w-28 flex-1 truncate rounded-md bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
+          className="w-0 min-w-16 flex-1 truncate rounded-md @min-[560px]/bar:min-w-28 bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
         />
         {/* Narrow windows: a picker, so no section is ever cut off the end of the bar. */}
         <Select value={tab} onValueChange={(v) => setTab(v as Tab)}>
-          <SelectTrigger size="sm" className="w-32 shrink-0 @min-[900px]/bar:hidden" aria-label="Editor section">
+          <SelectTrigger size="sm" className="w-28 shrink-0 @min-[560px]/bar:w-32 @min-[900px]/bar:hidden" aria-label="Editor section">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -143,7 +143,8 @@ function Editor() {
         </nav>
         <FormStatusLabel status={form.status} network={form.network} opensAt={form.opensAt} closesAt={form.closesAt} className="hidden shrink-0 @min-[1060px]/bar:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
-        <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
+        {/* Phones: no room for history; it's on any wider screen. */}
+        <Button variant="ghost" size="icon" className="hidden shrink-0 text-muted-foreground @min-[560px]/bar:inline-flex" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
           <HistoryIcon />
         </Button>
         <Button variant="outline" className="shrink-0" onClick={() => setPreviewing(true)} disabled={noQuestions} aria-label="Preview">
@@ -201,9 +202,10 @@ function Editor() {
 function SaveIndicator({ state, onReload }: { state: SaveState; onReload: () => void }) {
   if (state === 'conflict')
     return (
-      <Button variant="outline" size="sm" onClick={onReload} className="text-warning">
+      <Button variant="outline" size="sm" onClick={onReload} className="shrink-0 text-warning" title="This form changed in another tab">
         <RefreshCwIcon />
-        Changed in another tab: load it
+        <span className="hidden @min-[700px]/bar:inline">Changed in another tab: load it</span>
+        <span className="@min-[700px]/bar:hidden">Load latest</span>
       </Button>
     );
   const content = {

@@ -175,17 +175,15 @@ export function GuestsView({ doc, formId, responses }: { doc: FormDocument; form
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{g.name || <span className="text-muted-foreground">No name given</span>}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {g.email && <>{g.email} · </>}
+                  {g.email && <span className="block truncate text-xs text-muted-foreground">{g.email}</span>}
+                  <span className="block text-xs whitespace-nowrap text-muted-foreground">
                     Entry <span className="font-mono">{g.entry}</span>
                   </span>
+                  <Badges guest={g} className="mt-1.5 sm:hidden" />
                 </span>
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <StateBadge guest={g} />
-                  {s.claimed && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Claimed</span>}
-                </span>
+                <Badges guest={g} className="hidden sm:flex" />
                 {tickets && g.holds && (
-                  <span className="ml-auto shrink-0 sm:ml-0">
+                  <span className="shrink-0">
                     {s.checkedInAt ? (
                       <Button variant="ghost" size="sm" onClick={() => undo.mutate(s.nullifier)} disabled={busy} title="Undo this check-in">
                         {busy ? <Spinner /> : <Undo2Icon />} Undo
@@ -203,6 +201,15 @@ export function GuestsView({ doc, formId, responses }: { doc: FormDocument; form
         </ul>
       )}
     </section>
+  );
+}
+
+function Badges({ guest: g, className }: { guest: Guest; className?: string }) {
+  return (
+    <span className={cn('flex flex-wrap items-center gap-1.5', className)}>
+      <StateBadge guest={g} />
+      {g.response.submission.claimed && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Claimed</span>}
+    </span>
   );
 }
 

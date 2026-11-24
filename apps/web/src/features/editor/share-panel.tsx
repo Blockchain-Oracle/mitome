@@ -234,8 +234,10 @@ function CustomLink({ form, origin }: { form: FormDetail; origin: string }) {
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <InputGroup className="min-w-0 flex-1">
-          <InputGroupAddon className="font-mono text-xs text-muted-foreground">{origin.replace(/^https?:\/\//, '')}/f/</InputGroupAddon>
+        <InputGroup className="w-full sm:w-auto sm:min-w-0 sm:flex-1">
+          <InputGroupAddon className="font-mono text-xs text-muted-foreground">
+            <span className="hidden sm:inline">{origin.replace(/^https?:\/\//, '')}</span>/f/
+          </InputGroupAddon>
           <InputGroupInput
             autoFocus
             value={slug}
@@ -246,7 +248,7 @@ function CustomLink({ form, origin }: { form: FormDetail; origin: string }) {
             aria-invalid={Boolean(problem) || save.isError}
           />
         </InputGroup>
-        <div className="flex gap-2">
+        <div className="ml-auto flex gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={() => (setEditing(false), save.reset())}>
             Cancel
           </Button>
