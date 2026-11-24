@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckIcon, ChevronRightIcon, CopyIcon, DownloadIcon, KeyRoundIcon, PlusIcon, Trash2Icon, WebhookIcon } from 'lucide-react';
+import { CheckIcon, ChevronRightIcon, CopyIcon, DownloadIcon, KeyRoundIcon, PlusIcon, SendIcon, Trash2Icon, WebhookIcon, XIcon } from 'lucide-react';
 import { useRouteContext } from '@tanstack/react-router';
 import { boxPublicKey, toBase64Url, toHex } from '@mitome/crypto';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@mitome/ui/components/dialog';
@@ -207,6 +207,9 @@ function WebhookRow({ hook, scope, onToggle, onRemove }: { hook: Webhook; scope:
     enabled: open,
     refetchInterval: open ? 10_000 : false,
   });
+  const test = useMutation({
+    mutationFn: () => api<{ ok: boolean; status: number | null; error: string | null; ms: number }>(`/api/webhooks/${hook.id}/test`, { method: 'POST' }),
+  });
   return (
     <li className="p-3">
       <div className="flex items-center gap-3">
@@ -223,7 +226,22 @@ function WebhookRow({ hook, scope, onToggle, onRemove }: { hook: Webhook; scope:
         </Button>
       </div>
       {open && (
-        <div className="mt-3 pl-6">
+        <div className="mt-3 space-y-3 pl-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <Button variant="outline" size="sm" onClick={() => test.mutate()} disabled={test.isPending}>
+              {test.isPending ? <Spinner /> : <SendIcon />} Send a test
+            </Button>
+            {test.data ? (
+              <span className={cn('flex items-center gap-1.5 text-xs', test.data.ok ? 'text-success' : 'text-destructive')} role="status">
+                {test.data.ok ? <CheckIcon className="size-3.5" /> : <XIcon className="size-3.5" />}
+                {test.data.ok ? `Your server answered ${test.data.status} in ${test.data.ms} ms` : `Didn’t arrive: ${test.data.error}`}
+              </span>
+            ) : test.isError ? (
+              <span className="text-xs text-destructive">{test.error.message}</span>
+            ) : (
+              <span className="text-xs text-muted-foreground">A signed webhook.test event, to check your endpoint and its signature check.</span>
+            )}
+          </div>
           {deliveries.isPending ? (
             <Spinner />
           ) : deliveries.data?.length ? (

@@ -8,7 +8,7 @@ import { form, webhook, webhookDelivery } from '../db/schema.js';
 import { fail, requireWorkspace, type AppEnv } from '../lib/http.js';
 import { newId } from '../lib/ids.js';
 import { webhookUrlProblem } from '../lib/public-url.js';
-import { newWebhookSecret } from '../services/webhooks.js';
+import { newWebhookSecret, sendTest } from '../services/webhooks.js';
 
 const MAX_WEBHOOKS = 20;
 
@@ -53,6 +53,16 @@ export const webhookRoutes = new Hono<AppEnv>()
     const { organizationId } = await requireWorkspace(c, 'admin');
     await db.delete(webhook).where(and(eq(webhook.id, c.req.param('id')), eq(webhook.organizationId, organizationId)));
     return c.json({ ok: true });
+  })
+  .post('/webhooks/:id/test', async (c) => {
+    const { organizationId } = await requireWorkspace(c, 'admin');
+    const [hook] = await db
+      .select({ id: webhook.id, url: webhook.url, secret: webhook.secret, formId: webhook.formId })
+      .from(webhook)
+      .where(and(eq(webhook.id, c.req.param('id')), eq(webhook.organizationId, organizationId)))
+      .limit(1);
+    if (!hook) return fail(404, 'No such webhook');
+    return c.json(await sendTest(hook));
   })
   .get('/webhooks/:id/deliveries', async (c) => {
     const { organizationId } = await requireWorkspace(c);

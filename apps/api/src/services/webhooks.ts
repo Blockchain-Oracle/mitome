@@ -72,24 +72,7 @@ async function deliverDue() {
       await db.update(webhookDelivery).set({ status: 'failed', lastError: 'Answer no longer exists' }).where(eq(webhookDelivery.id, d.id));
       continue;
     }
-    const body = JSON.stringify(payload);
-    const timestamp = Math.floor(Date.now() / 1000);
-    let status: number | undefined;
-    // Checked at every delivery too: DNS can change after the webhook was saved.
-    let error: string | undefined = (await webhookUrlProblem(url)) ?? undefined;
-    if (!error) try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'webhook-id': d.id, 'webhook-timestamp': String(timestamp), 'webhook-signature': signWebhook(secret, d.id, timestamp, body) },
-        body,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        redirect: 'manual',
-      });
-      status = res.status;
-      if (!res.ok) error = `HTTP ${res.status}`;
-    } catch (err) {
-      error = err instanceof Error ? err.message : String(err);
-    }
+    const { status, error } = await postSigned(url, secret, d.id, JSON.stringify(payload));
     const attempts = d.attempts + 1;
     if (!error) {
       await db.update(webhookDelivery).set({ status: 'delivered', attempts, responseStatus: status, lastError: null }).where(eq(webhookDelivery.id, d.id));
@@ -107,6 +90,55 @@ async function deliverDue() {
         .where(eq(webhookDelivery.id, d.id));
     }
   }
+}
+
+/** Posts a signed body; says how the server answered (status) or why it didn't (error). */
+async function postSigned(url: string, secret: string, id: string, body: string): Promise<{ status?: number; error?: string }> {
+  // Checked at every delivery too: DNS can change after the webhook was saved.
+  const problem = await webhookUrlProblem(url);
+  if (problem) return { error: problem };
+  const timestamp = Math.floor(Date.now() / 1000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'webhook-id': id, 'webhook-timestamp': String(timestamp), 'webhook-signature': signWebhook(secret, id, timestamp, body) },
+      body,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      redirect: 'manual',
+    });
+    return { status: res.status, error: res.ok ? undefined : `HTTP ${res.status}` };
+  } catch (err) {
+    return { error: whyNot(err) };
+  }
+}
+
+/** Why a POST didn't get an answer, in words (fetch only says "fetch failed"; the reason is in its cause). */
+function whyNot(err: unknown): string {
+  if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) return `No answer within ${TIMEOUT_MS / 1000} seconds`;
+  const code = (err as { cause?: { code?: string } })?.cause?.code ?? '';
+  if (code === 'ECONNREFUSED') return 'Your server refused the connection';
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return 'That host name doesn’t resolve';
+  if (code === 'ECONNRESET' || code === 'UND_ERR_SOCKET') return 'Your server closed the connection';
+  if (/CERT|SSL|TLS/.test(code)) return 'Its TLS certificate isn’t valid';
+  return err instanceof Error ? err.message : String(err);
+}
+
+export const WEBHOOK_TEST = 'webhook.test';
+
+/**
+ * "Send a test": a signed webhook.test event, posted now and reported back (not queued, not retried), so you
+ * can check your endpoint and its signature check before real answers arrive.
+ */
+export async function sendTest(hook: { id: string; url: string; secret: string; formId: string | null }) {
+  const id = newId('dlv');
+  const body = JSON.stringify({
+    type: WEBHOOK_TEST,
+    timestamp: new Date().toISOString(),
+    data: { webhookId: hook.id, formId: hook.formId, message: 'A test from Mitome. Real deliveries are answer.recorded events, with the answer still sealed.' },
+  });
+  const started = Date.now();
+  const { status, error } = await postSigned(hook.url, hook.secret, id, body);
+  return { ok: !error, status: status ?? null, error: error ?? null, ms: Date.now() - started };
 }
 
 export function startWebhookWorker() {
