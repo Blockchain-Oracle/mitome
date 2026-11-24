@@ -815,9 +815,17 @@ function BlockerScreen({ blocker, r }: { blocker: Blocker; r: Respondent }) {
         </div>
       )}
       {blocker.kind === 'answered' && blocker.receiptId && (
-        <Link to="/r/$id" params={{ id: blocker.receiptId }} className="inline-flex font-medium underline-offset-4 hover:underline">
-          {s.tickets ? 'See your receipt and ticket' : 'See your receipt'}
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link to="/r/$id" params={{ id: blocker.receiptId }} className="inline-flex font-medium underline-offset-4 hover:underline">
+            {s.tickets ? 'See your receipt and ticket' : 'See your receipt'}
+          </Link>
+          {/* Every entry this browser made, not only this form's. */}
+          {r.mode !== 'preview' && (
+            <Link to="/my-entries" target={window.self !== window.top ? '_blank' : undefined} className="inline-flex opacity-70 underline-offset-4 hover:underline hover:opacity-100">
+              All your entries
+            </Link>
+          )}
+        </div>
       )}
       {(blocker.kind === 'full' || blocker.kind === 'closed') && r.mode !== 'preview' && (
         <Link

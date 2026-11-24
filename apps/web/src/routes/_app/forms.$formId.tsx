@@ -169,7 +169,8 @@ function Editor() {
         >
           {unpublished && <span aria-label="Unpublished changes" className="absolute -top-1 -right-1 size-2.5 rounded-full bg-seal ring-2 ring-background" />}
           <RocketIcon />
-          {form.contractAddress ? <><span className="hidden @min-[900px]/bar:inline">Publish changes</span><span className="@min-[900px]/bar:hidden">Publish</span></> : 'Publish'}
+          {/* The long label only once the section tabs and the status fit beside it (a 1024 px window cut it off). */}
+          {form.contractAddress ? <><span className="hidden @min-[1100px]/bar:inline">Publish changes</span><span className="@min-[1100px]/bar:hidden">Publish</span></> : 'Publish'}
         </Button>
       </div>
       {tab === 'logic' && <LogicPanel doc={doc} update={update} link={`${window.location.origin}/f/${form.slug}`} />}

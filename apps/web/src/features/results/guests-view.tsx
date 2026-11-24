@@ -5,7 +5,8 @@
 // team finds someone here (a dead phone at the door) and checks them in by hand.
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CheckIcon, CopyIcon, DownloadIcon, SearchIcon, Undo2Icon, UsersIcon } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { ArrowRightIcon, CheckIcon, CopyIcon, DownloadIcon, SearchIcon, Undo2Icon, UsersIcon } from 'lucide-react';
 import { entryLabel } from '@mitome/contract/draw';
 import type { Block, FormDocument } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
@@ -154,7 +155,11 @@ export function GuestsView({ doc, formId, responses }: { doc: FormDocument; form
       {tickets && (
         <p className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground tabular-nums">{counts.in}</span> of {draw ? counts.won : counts.all} checked in
-          {guestsIn > 0 && <>, with {guestsIn} {guestsIn === 1 ? 'guest' : 'guests'}</>}. Names come from answers opened in this browser; the door only sees entry numbers.
+          {guestsIn > 0 && <>, with {guestsIn} {guestsIn === 1 ? 'guest' : 'guests'}</>}. Names come from answers opened in this browser; the door only sees entry numbers.{' '}
+          {/* On the day, this is where the team looks: the scanner is one press away, not only under Share. */}
+          <Link to="/check-in/$formId" params={{ formId }} className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline focus-visible:underline">
+            Open check-in <ArrowRightIcon className="size-3.5" />
+          </Link>
         </p>
       )}
 

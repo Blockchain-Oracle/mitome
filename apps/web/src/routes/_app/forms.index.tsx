@@ -134,7 +134,7 @@ function FormRow({ form, view }: { form: FormSummary; view: FormsView }) {
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <FormStatusLabel status={form.status} network={form.network} opensAt={form.opensAt} closesAt={form.closesAt} />
           {form.contractAddress && <ContractChip address={form.contractAddress} network={form.network} />}
-          {form.entry && <EntryChip entry={form.entry} taken={form.responses} />}
+          {form.entry && <EntryChip formId={form.id} entry={form.entry} taken={form.responses} />}
           <span className="text-xs text-subtle-foreground">Edited {timeAgo(form.updatedAt)}</span>
         </div>
       </div>
@@ -149,13 +149,29 @@ function FormRow({ form, view }: { form: FormSummary; view: FormsView }) {
           <TooltipContent>{form.checks.map((c) => CHECK_LABELS[c]).join(' · ')}</TooltipContent>
         </Tooltip>
       )}
-      <div className="w-28 text-right">
-        <div className="text-sm tabular-nums">
-          {form.responses}
-          <span className="ml-1 text-xs text-subtle-foreground">{form.entry ? 'entered' : form.responses === 1 ? 'answer' : 'answers'}</span>
+      {/* The count opens the answers (the row itself opens the editor's questions). */}
+      {form.contractAddress ? (
+        <Link
+          to="/forms/$formId"
+          params={{ formId: form.id }}
+          search={{ tab: 'results' }}
+          className="relative z-10 w-28 rounded-md text-right underline-offset-4 outline-none hover:underline focus-visible:underline"
+          aria-label={`${form.responses} ${form.entry ? 'entered' : 'answers'}: open results for ${form.title}`}
+        >
+          <div className="text-sm tabular-nums">
+            {form.responses}
+            <span className="ml-1 text-xs text-subtle-foreground">{form.entry ? 'entered' : form.responses === 1 ? 'answer' : 'answers'}</span>
+          </div>
+          <div className="text-[11px] text-subtle-foreground">on Midnight</div>
+        </Link>
+      ) : (
+        <div className="w-28 text-right">
+          <div className="text-sm tabular-nums">
+            {form.responses}
+            <span className="ml-1 text-xs text-subtle-foreground">{form.entry ? 'entered' : form.responses === 1 ? 'answer' : 'answers'}</span>
+          </div>
         </div>
-        {form.contractAddress && <div className="text-[11px] text-subtle-foreground">on Midnight</div>}
-      </div>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon-sm" className="relative z-10 text-muted-foreground" aria-label={`Actions for ${form.title}`}>
@@ -323,16 +339,22 @@ function ContractChip({ address, network }: { address: string; network: string |
 }
 
 /** How the form hands out spots, from what people see. */
-function EntryChip({ entry, taken }: { entry: NonNullable<FormSummary['entry']>; taken: number }) {
+function EntryChip({ formId, entry, taken }: { formId: string; entry: NonNullable<FormSummary['entry']>; taken: number }) {
   if (entry.kind === 'first-come') {
     const left = Math.max(0, entry.limit - taken);
     return <span className="text-xs text-muted-foreground tabular-nums">{left === 0 ? `Full · ${entry.limit} spots` : `${left} of ${entry.limit} spots left`}</span>;
   }
   if (entry.drawn)
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-seal">
+      // The result lives in Results (the Draw panel, with the public entries page one press further).
+      <Link
+        to="/forms/$formId"
+        params={{ formId }}
+        search={{ tab: 'results' }}
+        className="relative z-10 inline-flex items-center gap-1 text-xs text-seal underline-offset-4 outline-none hover:underline focus-visible:underline"
+      >
         <Seal variant="solid" className="size-3.5" /> Drawn · {entry.winners} {entry.winners === 1 ? 'winner' : 'winners'}
-      </span>
+      </Link>
     );
   const closes = entry.closesAt ? new Date(entry.closesAt) : null;
   return (
