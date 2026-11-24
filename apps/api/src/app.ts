@@ -20,6 +20,7 @@ import { inboxRoutes } from './routes/inbox.js';
 import { checkInRoutes } from './routes/check-in.js';
 import { connectedAppRoutes } from './routes/connected-apps.js';
 import { mcpRoutes } from './mcp/route.js';
+import { ogRoutes } from './routes/og.js';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 /** Self-registering AI agents per address per hour (each connection registers once). */
@@ -67,6 +68,9 @@ app.get('/health', (c) => c.json({ ok: true }));
 
 // AI agents: the MCP server and the OAuth discovery documents MCP clients look for at the root.
 app.route('/', mcpRoutes);
+
+// Link previews for shared form links (the app's web server sends chat apps and social sites here).
+app.route('/', ogRoutes);
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 app.onError((err, c) => {

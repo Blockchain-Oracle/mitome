@@ -34,6 +34,9 @@ RUN test -n "$VITE_API_URL" && test -n "$VITE_CHECKER_URL" && npm run build --wo
 RUN find apps/web/dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.wasm' -o -name '*.prover' -o -name '*.verifier' -o -name '*.bzkir' -o -name '*.zkir' \) -size +1k -exec gzip -k -9 {} +
 
 FROM nginx:1.27.5-alpine
+ARG VITE_API_URL
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+# Link previews go to the API: fill in its origin (no path) for proxy_pass.
+RUN api="$(echo "$VITE_API_URL" | sed -E 's#^(https?://[^/]+).*#\1#')" && test -n "$api" && sed -i "s#__API_URL__#${api}#g" /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
 EXPOSE 80
