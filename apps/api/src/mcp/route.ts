@@ -63,7 +63,27 @@ const openIdMetadata = oauthProviderOpenIdConfigMetadata(auth);
 /** The mcp plugin answers the protected-resource document itself when Better Auth's handler sees the root path. */
 const protectedResource = (req: Request) => auth.handler(req);
 
+/**
+ * The API's own favicon (Mitome's seal), for apps that show a server by its address's icon. Fetched once from
+ * the web app, which owns the files.
+ */
+const icons = new Map<string, { body: ArrayBuffer; type: string }>();
+async function icon(file: 'favicon.svg' | 'mitome-mark.png') {
+  let hit = icons.get(file);
+  if (!hit) {
+    const res = await fetch(`${env.APP_ORIGINS[0]}/${file}`);
+    if (!res.ok) return new Response(null, { status: 404 });
+    hit = { body: await res.arrayBuffer(), type: file.endsWith('.svg') ? 'image/svg+xml' : 'image/png' };
+    icons.set(file, hit);
+  }
+  return new Response(hit.body, { headers: { 'content-type': hit.type, 'cache-control': 'public, max-age=86400' } });
+}
+
 export const mcpRoutes = new Hono()
+  .get('/favicon.svg', () => icon('favicon.svg'))
+  .get('/favicon.ico', () => icon('mitome-mark.png'))
+  .get('/favicon.png', () => icon('mitome-mark.png'))
+  .get('/apple-touch-icon.png', () => icon('mitome-mark.png'))
   // Discovery documents are public and read by any client, from anywhere.
   .use('/.well-known/*', cors({ origin: '*', allowMethods: ['GET', 'OPTIONS'] }))
   .get('/.well-known/oauth-protected-resource', (c) => protectedResource(c.req.raw))

@@ -16,7 +16,7 @@ import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from '@model
 import { BlockSchema, EndingSchema, FORM_DOCUMENT_VERSION, FormDocumentSchema, SettingsSchema, ThemeSchema, WelcomeSchema, emptyForm, type Block, type FormDocument } from '@mitome/form-schema';
 import { db } from '../db/client.js';
 import { checkIn, form, organization, submission, user, vault, workspaceKey } from '../db/schema.js';
-import { env, NETWORKS } from '../env.js';
+import { env, networks, type Network } from '../env.js';
 import { newId, newSlug } from '../lib/ids.js';
 import { latestPublishJob, publishForm } from '../services/publish.js';
 import { publicDraw } from '../services/draws.js';
@@ -198,7 +198,17 @@ async function previewHtml() {
 
 export function mitomeMcpServer(p: Principal): McpServer {
   const server = new McpServer(
-    { name: 'mitome', title: 'Mitome', version: '1.0.0', websiteUrl: APP },
+    {
+      name: 'mitome',
+      title: 'Mitome',
+      version: '1.0.0',
+      websiteUrl: APP,
+      // Mitome's seal, so agents' connector lists show it rather than a blank square.
+      icons: [
+        { src: `${APP}/mitome-mark.png`, mimeType: 'image/png', sizes: ['512x512'] },
+        { src: `${APP}/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+      ],
+    },
     {
       instructions:
         'Mitome makes private forms on the Midnight network: answers are sealed in the browser and only the form’s team can read them, so you can build, publish and count, never read answers. ' +
@@ -227,7 +237,8 @@ export function mitomeMcpServer(p: Principal): McpServer {
           workspace: w?.name ?? null,
           keysReady: ready,
           setupUrl: ready ? null : `${APP}/setup`,
-          networks: [...NETWORKS],
+          // The networks this server publishes to (the first is the default).
+          networks: [...networks],
           permissions: [...p.scopes].filter((s) => s.startsWith('forms:')),
         };
         return ok(
@@ -376,8 +387,8 @@ export function mitomeMcpServer(p: Principal): McpServer {
     {
       title: 'Publish a form',
       description:
-        'Publishes the draft. The first time, Mitome deploys the form’s own contract on Midnight (about 20 seconds) and pays the fees; after that, changes go live at once. network: preview (default) or preprod.',
-      inputSchema: z.object({ formId: z.string(), network: z.enum(NETWORKS).optional() }),
+        `Publishes the draft. The first time, Mitome deploys the form’s own contract on Midnight (about 20 seconds) and pays the fees; after that, changes go live at once. network: ${networks.join(' or ')} (default ${networks[0]}).`,
+      inputSchema: z.object({ formId: z.string(), network: z.enum(networks as [Network, ...Network[]]).optional() }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     ({ formId, network }) =>
