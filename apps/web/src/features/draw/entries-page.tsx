@@ -127,7 +127,9 @@ export function EntriesPage({ form }: { form: PublicForm }) {
             Recorded on {net.label}.{' '}
             {provesPerson(form)
               ? 'Each entry is one real person, proven in their own browser; nobody, Mitome included, keeps anyone’s ID.'
-              : 'One entry per browser, each with its own receipt; nobody, Mitome included, can add or remove one without it showing here.'}
+              : form.checks.length
+                ? 'One entry per verified passport, email, account or wallet, proven in the person’s own browser; nobody, Mitome included, keeps what they proved.'
+                : 'One entry per browser, each with its own receipt; nobody, Mitome included, can remove or change one without it showing here.'}
           </p>
           {net.explorer && (
             <a href={net.explorer(form.contractAddress)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground">
@@ -141,13 +143,15 @@ export function EntriesPage({ form }: { form: PublicForm }) {
   );
 }
 
-/** Whether the form proves each entry is a different person (a person or identity check); otherwise it's one per browser. */
+/** Whether the form proves each entry is a different person (a person or identity check). */
 const provesPerson = (form: PublicForm) => form.checks.includes('person') || form.checks.includes('identity');
+/** One entry per what: a person, a verified passport, email, account or wallet (any check), or a browser (no checks). */
+const onePer = (form: PublicForm) => (provesPerson(form) ? 'person' : form.checks.length ? 'verified identity' : 'browser');
 
 function headline(draw: PublicDraw | null, form: PublicForm): string {
   if (!draw) {
     if (form.spots) return `${Math.max(0, form.spots.limit - form.spots.taken).toLocaleString()} of ${form.spots.limit.toLocaleString()} spots left. First come, first served.`;
-    return provesPerson(form) ? 'Every entry is recorded on Midnight, one per person.' : 'Every entry is recorded on Midnight, one per browser.';
+    return `Every entry is recorded on Midnight, one per ${onePer(form)}.`;
   }
   const n = draw.winnerCount.toLocaleString();
   if (draw.state === 'open') return `Entries close ${when(draw.closesAt)}. Then ${n} ${draw.winnerCount === 1 ? 'winner is' : 'winners are'} drawn by Midnight’s next block.`;

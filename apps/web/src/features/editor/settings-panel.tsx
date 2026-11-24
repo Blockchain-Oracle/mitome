@@ -267,7 +267,7 @@ function FairEntry({ settings: s, set, sealed }: { settings: Settings; set: (pat
             <MidnightMark className="mt-0.5 size-4 text-midnight" title="" aria-hidden />A minute after entries close, Midnight’s next block picks the winners. Nobody can know it in advance, and anyone can
             check.
           </p>
-          {!s.closesAt && <p className="text-sm text-warning">Set a closing time above. The draw happens right after it.</p>}
+          {!s.closesAt && <p className="text-sm text-warning">Set a closing time in “When it’s open” below. The draw happens right after it.</p>}
         </>
       )}
     </Section>

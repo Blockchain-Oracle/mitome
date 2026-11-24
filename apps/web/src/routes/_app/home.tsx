@@ -235,7 +235,7 @@ function Home() {
             </a>
           </div>
           <div className="mt-5 grid gap-6 sm:grid-cols-3">
-            <Stat label="Forms with a contract" value={live.length} hint="Each one enforces one entry per person." />
+            <Stat label="Forms with a contract" value={live.length} hint="Each one records every entry once, with its own receipt." />
             <Stat label="Entries recorded" value={entries.toLocaleString()} hint="Each proven in the person’s own browser." />
             <Stat
               label="Networks"

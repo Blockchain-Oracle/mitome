@@ -45,6 +45,8 @@ const FINAL = new Set(['recorded', 'rejected']);
 const TICKET_POLL_MS = 4_000;
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : null);
+/** The receipt's grid cells: day and time, short enough for half a phone's width (the year is in the line above). */
+const whenShort = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : null);
 
 function ReceiptPage() {
   const { id } = Route.useParams();
@@ -125,8 +127,8 @@ function ReceiptPage() {
                 </span>
               }
             />
-            <Cell label="Sent" value={when(receipt.createdAt) ?? '…'} />
-            <Cell label="Recorded" value={recorded ? (when(receipt.recordedAt) ?? '…') : rejected ? 'No' : 'Recording…'} />
+            <Cell label="Sent" value={whenShort(receipt.createdAt) ?? '…'} />
+            <Cell label="Recorded" value={recorded ? (whenShort(receipt.recordedAt) ?? '…') : rejected ? 'No' : 'Recording…'} />
           </dl>
           <details className="group border-t">
             <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-3.5 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">

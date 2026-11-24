@@ -5,7 +5,7 @@
 // subject key, so the pass it ends in only works with their secret.
 import { and, eq, lt, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
-import { form, formVersion, verificationSession } from '@mitome/db';
+import { form, formSlugAlias, formVersion, verificationSession } from '@mitome/db';
 import { checksOf, type Check, type CheckKind, type FormDocument } from '@mitome/form-schema';
 import { db } from './db.js';
 
@@ -28,14 +28,24 @@ export interface FormForChecks {
   checks: Check[];
 }
 
+/** A form's id from its link, or from a link it had before (a custom link keeps the old one working). */
+async function formIdForSlug(slug: string): Promise<string | undefined> {
+  const [current] = await db.select({ id: form.id }).from(form).where(eq(form.slug, slug)).limit(1);
+  if (current) return current.id;
+  const [alias] = await db.select({ id: formSlugAlias.formId }).from(formSlugAlias).where(eq(formSlugAlias.slug, slug)).limit(1);
+  return alias?.id;
+}
+
 export async function publishedForm(by: { slug?: string; id?: string }): Promise<FormForChecks> {
+  const id = by.id ?? (await formIdForSlug(by.slug!));
+  if (!id) return fail(404, 'This form does not exist');
   const [row] = await db
     .select({ f: form, document: formVersion.document })
     .from(form)
     .innerJoin(formVersion, and(eq(formVersion.formId, form.id), eq(formVersion.version, form.publishedVersion)))
-    .where(by.slug ? eq(form.slug, by.slug) : eq(form.id, by.id!))
+    .where(eq(form.id, id))
     .limit(1);
-  if (!row || !row.f.contractAddress || !row.f.rulesHash || row.f.archivedAt) return fail(404, 'This form does not exist');
+  if (!row || !row.f.contractAddress || !row.f.rulesHash || row.f.archivedAt || row.f.deletedAt) return fail(404, 'This form does not exist');
   if (row.f.status !== 'live') return fail(410, 'This form is not accepting answers');
   return {
     id: row.f.id,

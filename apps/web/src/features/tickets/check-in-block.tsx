@@ -80,7 +80,7 @@ function Door({ form }: { form: FormDetail }) {
           <div className="space-y-1">
             <p className="font-medium">Scan tickets with your phone</p>
             <p className="text-sm text-muted-foreground">
-              Point your phone’s camera here to open check-in there, signed in as you.{' '}
+              Point your phone’s camera here to open check-in there (sign in on it if asked; a guest workspace can’t, so give that phone a door link below).{' '}
               {door.data && (
                 <span className="text-foreground">
                   {door.data.checkIns.length} of {door.data.holders} in so far.

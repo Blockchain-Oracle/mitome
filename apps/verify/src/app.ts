@@ -51,7 +51,7 @@ app.use('/v1/*', bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error
 
 const routes = app
   .basePath('/v1')
-  .post('/sessions', zValidator('json', z.object({ slug: z.string().regex(/^[a-z0-9]{8}$/), subject: z.string().regex(/^\d{1,80}$/) })), async (c) => {
+  .post('/sessions', zValidator('json', z.object({ slug: z.string().min(3).max(48).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), subject: z.string().regex(/^\d{1,80}$/) })), async (c) => {
     limit(c, 'sessions', 120);
     const { slug, subject } = c.req.valid('json');
     const { id, form } = await createSession(slug, subject);
