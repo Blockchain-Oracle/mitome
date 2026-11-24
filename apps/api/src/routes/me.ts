@@ -3,10 +3,14 @@
 // Everything the owner app needs on load: who you are, your workspaces, and
 // what's still to set up (keys) before you can publish.
 import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { member, organization, user, vault, workspaceKey, workspaceKeyShare } from '../db/schema.js';
-import { requireUser, type AppEnv } from '../lib/http.js';
+import { fail, requireUser, type AppEnv } from '../lib/http.js';
+import { allow } from '../lib/rate-limit.js';
+import { digestSetting, sendDigestNow, setDigest } from '../services/digest.js';
 import { chains } from '../midnight/chain.js';
 
 export const meRoutes = new Hono<AppEnv>()
@@ -37,4 +41,21 @@ export const meRoutes = new Hono<AppEnv>()
     });
   })
   // The networks new forms can be published to, the first being the default, and whether each is ready.
+  // Your own settings: for now, the daily email.
+  .get('/me/settings', async (c) => c.json(await digestSetting(requireUser(c).id)))
+  .patch('/me/settings', zValidator('json', z.object({ digest: z.boolean() })), async (c) => {
+    const me = requireUser(c);
+    await setDigest(me.id, c.req.valid('json').digest);
+    return c.json(await digestSetting(me.id));
+  })
+  .post('/me/digest', async (c) => {
+    const me = requireUser(c);
+    if (!allow(`digest-now:${me.id}`, 3, 60 * 60_000)) fail(429, 'That’s a few already this hour. Try again later.');
+    try {
+      await sendDigestNow(me);
+    } catch (err) {
+      fail(422, err instanceof Error ? err.message : 'Couldn’t send it');
+    }
+    return c.json({ sent: true, to: me.email });
+  })
   .get('/status', (c) => c.json({ midnight: { networks: [...chains.values()].map((ch) => ({ network: ch.network, status: ch.status })) } }));

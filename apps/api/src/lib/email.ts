@@ -11,6 +11,8 @@ export interface Email {
   subject: string;
   text: string;
   html: string;
+  /** Extra headers, like List-Unsubscribe. */
+  headers?: Record<string, string>;
 }
 
 export async function sendEmail(email: Email): Promise<void> {
@@ -23,7 +25,7 @@ export async function sendEmail(email: Email): Promise<void> {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env.EMAIL_FROM, to: email.to, subject: email.subject, text: email.text, html: email.html }),
+    body: JSON.stringify({ from: env.EMAIL_FROM, to: email.to, subject: email.subject, text: email.text, html: email.html, ...(email.headers && { headers: email.headers }) }),
   });
   if (!res.ok) throw new Error(`Resend refused the email: ${res.status} ${await res.text()}`);
 }

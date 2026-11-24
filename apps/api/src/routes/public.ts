@@ -21,6 +21,7 @@ import { desc, eq } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { announcement } from '../db/schema.js';
 import { toAnnouncementJson } from './inbox.js';
+import { setDigest, unsubscribeTokenOk } from '../services/digest.js';
 
 /** Indexer reads per address per minute: a person answering makes a handful. */
 const INDEXER_READS_PER_MINUTE = 240;
@@ -43,7 +44,20 @@ export function clientIp(c: Context): string {
   return getConnInfo(c).remote.address || 'unknown';
 }
 
+/** The daily email's "turn these off" link (GET from the email, POST from mail apps' one-click button). */
+async function digestOff(c: Context<AppEnv>) {
+  const u = c.req.query('u') ?? '';
+  const t = c.req.query('t') ?? '';
+  if (!u || !unsubscribeTokenOk(u, t)) return c.html(page('This link doesn’t work', 'Turn the daily email off in Mitome’s Settings instead.'), 400);
+  await setDigest(u, false);
+  return c.html(page('You won’t get the daily email anymore', 'Changed your mind? Turn it back on in Mitome’s Settings.'));
+}
+const page = (title: string, text: string) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="margin:0;padding:64px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#171717;background:#fafafa"><main style="max-width:420px;margin:0 auto"><p style="font-weight:600">Mitome</p><h1 style="font-size:22px;font-weight:600">${title}</h1><p style="color:#555;line-height:1.5">${text}</p><p><a href="${env.APP_ORIGINS[0]}/settings#email" style="color:#171717">Open Settings</a></p></main></body></html>`;
+
 export const publicRoutes = new Hono<AppEnv>()
+  .get('/public/digest/off', digestOff)
+  .post('/public/digest/off', digestOff)
   .get('/public/forms/:slug', async (c) => {
     const { row, document } = await publishedForm(c.req.param('slug'));
     const limit = document.settings.responseLimit;

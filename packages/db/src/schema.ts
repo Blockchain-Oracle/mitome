@@ -106,6 +106,18 @@ export const form = pgTable(
   (t) => [index().on(t.organizationId, t.updatedAt)],
 );
 
+/** A person's own settings (a row only once they change one; no row means the defaults). */
+export const userSetting = pgTable('user_setting', {
+  userId: text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  /** A daily email with what happened on their forms, sent only on days something did (on by default). */
+  digest: boolean().default(true).notNull(),
+  /** When the last digest went out, so a restart never sends two in a day. */
+  lastDigestAt: timestamp({ withTimezone: true }),
+  ...timestamps,
+});
+
 /**
  * A form's earlier links: changing the slug keeps the old one working (posters and QR codes stay printed), so
  * public lookups fall back to these. A slug is either a form's or an alias, never both.

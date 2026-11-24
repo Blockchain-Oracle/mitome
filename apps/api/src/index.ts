@@ -21,6 +21,7 @@ const { failInterruptedPublishes } = await import('./services/publish.js');
 const { pruneAbandoned, resumeInFlightAnswers } = await import('./services/answers.js');
 const { startWebhookWorker } = await import('./services/webhooks.js');
 const { startDrawService, stopDrawService } = await import('./services/draws.js');
+const { startDigests } = await import('./services/digest.js');
 
 await migrateDatabase();
 await failInterruptedPublishes();
@@ -33,6 +34,7 @@ for (const started of startChains()) {
 }
 startWebhookWorker();
 startDrawService();
+startDigests();
 setInterval(() => void pruneAbandoned().catch(() => undefined), 60 * 60_000).unref();
 
 const shutdown = async () => {
