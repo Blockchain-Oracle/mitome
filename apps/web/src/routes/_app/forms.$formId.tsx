@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { AlertTriangleIcon, CheckIcon, CloudOffIcon, EyeIcon, HistoryIcon, RefreshCwIcon, RocketIcon } from 'lucide-react';
+import { AlertTriangleIcon, CheckIcon, CloudOffIcon, EyeIcon, HistoryIcon, Redo2Icon, RefreshCwIcon, RocketIcon, Undo2Icon } from 'lucide-react';
 import { FormDocumentSchema } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
 import { Skeleton } from '@mitome/ui/components/skeleton';
@@ -55,7 +55,8 @@ export const Route = createFileRoute('/_app/forms/$formId')({
 function Editor() {
   const { formId } = Route.useParams();
   const { data: form } = useSuspenseQuery(formQuery(formId));
-  const { doc, update, state, reload, flush } = useDraft(form);
+  const { doc, update, state, reload, flush, undo, redo, canUndo, canRedo } = useDraft(form);
+  useUndoKeys(undo, redo);
   const firstSelection = (): Selection => (doc.welcome?.enabled ? { kind: 'welcome' } : doc.blocks[0] ? { kind: 'block', id: doc.blocks[0].id } : { kind: 'ending', id: doc.endings[0]!.id });
   const [chosen, setSelection] = useState<Selection>(firstSelection);
   // What's selected may disappear (deleted, or a restored version without it): fall back to the start.
@@ -143,6 +144,14 @@ function Editor() {
         </nav>
         <FormStatusLabel status={form.status} network={form.network} opensAt={form.opensAt} closesAt={form.closesAt} className="hidden shrink-0 @min-[1060px]/bar:inline-flex" />
         <SaveIndicator state={state} onReload={reload} />
+        <div className="hidden shrink-0 items-center @min-[700px]/bar:flex">
+          <Button variant="ghost" size="icon" className="text-muted-foreground" onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${MOD}Z)`}>
+            <Undo2Icon />
+          </Button>
+          <Button variant="ghost" size="icon" className="text-muted-foreground" onClick={redo} disabled={!canRedo} aria-label="Redo" title={`Redo (${MOD}⇧Z)`}>
+            <Redo2Icon />
+          </Button>
+        </div>
         {/* Phones: no room for history; it's on any wider screen. */}
         <Button variant="ghost" size="icon" className="hidden shrink-0 text-muted-foreground @min-[560px]/bar:inline-flex" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
           <HistoryIcon />
@@ -197,6 +206,29 @@ function Editor() {
       />
     </div>
   );
+}
+
+const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
+
+/**
+ * ⌘Z / Ctrl+Z steps back through edits, ⇧⌘Z / Ctrl+Y forward. Inside a text field the browser's own undo
+ * handles the typing, so only edits made elsewhere (adding, moving, deleting, toggles) go through here.
+ */
+function useUndoKeys(undo: () => void, redo: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      e.preventDefault();
+      if (key === 'y' || e.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo]);
 }
 
 function SaveIndicator({ state, onReload }: { state: SaveState; onReload: () => void }) {
