@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/* Mitome's look: the same tokens as the app, imported from packages/ui so the two never drift:
+   white, ink text, faint hairlines, capsule actions, and vermilion only for the seal (`--seal`,
+   also called `--verified`): an entry recorded, a check passed, a winner, a verified owner. */
+@import "../../../packages/ui/src/styles/tokens.css";
+
+@source "../components/**/*.tsx";
+@source "../lib/**/*.tsx";
+@source "../content/**/*.mdx";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The site's quiet section ground. */
+:root {
+  --canvas: #f8f8f7;
+}
+.dark {
+  --canvas: #080809;
+}
+
+@theme {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --color-canvas: var(--canvas);
+  --color-ink: var(--foreground);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-text-2: var(--muted-foreground);
+  --color-text-3: var(--subtle-foreground);
+  --color-seal: var(--seal);
+  --color-verified: var(--verified);
+  --color-success: var(--success);
+  --color-warn: var(--warning);
+  --color-danger: var(--destructive);
+
+  --shadow-window: var(--window-shadow);
+  --shadow-float: var(--float-shadow);
+}
+
+/* Fumadocs' palette, mapped onto the app's tokens (which switch with the .dark class). */
+:root,
+.dark {
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-muted: var(--muted);
+  --color-fd-muted-foreground: var(--muted-foreground);
+  --color-fd-popover: var(--background);
+  --color-fd-popover-foreground: var(--foreground);
+  --color-fd-card: var(--background);
+  --color-fd-card-foreground: var(--foreground);
+  --color-fd-border: var(--border);
+  --color-fd-primary: var(--foreground);
+  --color-fd-primary-foreground: var(--background);
+  --color-fd-secondary: var(--muted);
+  --color-fd-secondary-foreground: var(--foreground);
+  --color-fd-accent: var(--muted);
+  --color-fd-accent-foreground: var(--foreground);
+  --color-fd-ring: var(--border-strong);
+  --color-fd-info: var(--verified);
+  --color-fd-success: var(--success);
+  --color-fd-warning: var(--warning);
+  --color-fd-error: var(--destructive);
+}
+.dark #nd-sidebar {
+  --color-fd-muted: var(--muted);
+}
+
+body {
+  background: var(--color-fd-background);
+  -webkit-font-smoothing: antialiased;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Titles: Geist at a light-heavy weight, tight, like the app's (font-weight 450 titles). */
+#nd-page h1 {
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1.05;
+}
+.prose h2 {
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+.prose h3 {
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+.prose code {
+  font-family: var(--font-mono);
+}
+
+/* Behind each page's title: a faint dot grid, the paper a seal is pressed onto, fading out. */
+#nd-page {
+  position: relative;
+  isolation: isolate;
+}
+#nd-page::before {
+  content: "";
+  position: absolute;
+  inset: -5rem -3rem auto;
+  height: 18rem;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 0);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(60% 70% at 30% 20%, black, transparent 75%);
+}
+
+/* Diagram pairs: show the one that matches the theme. */
+.diagram-dark {
+  display: none;
+}
+.dark .diagram-light {
+  display: none;
+}
+.dark .diagram-dark {
+  display: block;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none !important;
+  }
+}

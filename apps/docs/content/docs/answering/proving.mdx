@@ -1,0 +1,48 @@
+---
+title: "Proving a fact"
+description: "How a person passes each check, from their side, and what leaves their device when they do."
+icon: ScanFace
+---
+
+## With a passport or ID card
+
+<Shot src="/shots/wide/respond-passport.webp" url="/f/3gjkhzcx" alt="Desktop: the check 'Confirm you are 18 or older' with what the form learns and what's never shared, a QR code, 'Scan with your phone's camera' and 'On your phone already? Open the app'" />
+
+Age, country, real person and identity checks use [ZKPassport](https://zkpassport.id), a free app that reads the chip inside a passport or ID card with the phone's NFC.
+
+1. On a desktop they scan the QR code with their phone; on a phone, **Open ZKPassport** switches to the app.
+2. The app lists what the form asks ("18 or older", "not from these countries"); the form's page says "Check your phone and tap Accept".
+3. The phone makes a zero-knowledge proof of only those facts. Their name, date of birth, nationality, document number and photo stay on the phone.
+4. Mitome's checker verifies the proof and the check turns to **Verified**.
+
+One scan covers every passport check on the form. ZKPassport gives a different anonymous identifier for each form, so two forms can't tell they saw the same passport.
+
+<Phone src="/shots/phone/respond-passport.webp" alt="Phone: the same age check with an Open ZKPassport button and 'Come back here when the app says done'" caption="On a phone, the form hands off to the app" />
+
+## With a work email
+
+<Phones>
+  <Phone src="/shots/phone/respond-email-check.webp" alt="Phone: the check 'Confirm your work email' with an empty email field (placeholder you@northwind.example) and Send me a code" caption="Type the address" />
+  <Phone src="/shots/phone/respond-email-code.webp" alt="Phone: 'We sent a 6-digit code to lin@northwind.example' with six boxes" caption="Type the code" />
+  <Phone src="/shots/phone/respond-email-verified.webp" alt="Phone: the check marked Verified" caption="Verified" />
+</Phones>
+
+They type their address and the 6-digit code it receives (valid 10 minutes). Phones offer the code from the message automatically. The form's team learns that the address is at your domain, or on your list, not the address.
+
+## With an account
+
+**Continue with GitHub** (or Discord, or X) opens a small window to sign in there, which ends with "Confirmed: @handle on GitHub. You can close this window." The form never sees which account it was.
+
+## With a wallet
+
+For token and wallet-list checks, they pick a wallet already in their browser and sign a free message: "Prove you control this wallet for the form … This is free and moves no funds." Nothing moves. On a phone they open the form inside their wallet app's browser.
+
+## What happens after
+
+<Phones>
+  <Phone src="/shots/phone/respond-email-verified.webp" alt="Phone: the work email check marked Verified, with a Submit button" caption="Verified, then Submit" />
+  <Phone src="/shots/phone/respond-sealing.webp" alt="Phone: Sealing your answer, with Getting ready and Checking your answer against the form's rules ticked and Making your private proof in progress" caption="Submitted before the proof was ready" />
+  <Phone src="/shots/phone/respond-checked-recorded.webp" alt="Phone: Thanks, your answer is in, with the receipt card reading Recorded on Midnight" caption="Recorded on Midnight" />
+</Phones>
+
+When every check is passed, the checker gives their browser a **pass**: a signature saying "this person passed this form's checks", tied to a key only their browser holds. Their browser then checks Midnight that this identity hasn't answered the form already, and starts making the proof that it will send with the answer. The pass never names them, and it can't be used by anyone else or on another form. [How passes work](/build/checker).

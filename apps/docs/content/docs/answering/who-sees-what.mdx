@@ -1,0 +1,40 @@
+---
+title: "Who sees what"
+description: "Exactly what the person, the form's team, Mitome, its checker and everyone on Midnight can see, including what we don't hide."
+icon: Eye
+---
+
+Privacy claims are only useful if they're exact. Here is what each party can see when someone answers a form with checks.
+
+| | The answers | Who answered | Passport, email, account, wallet | That an answer was counted |
+|---|---|---|---|---|
+| **The person** | Yes, their own | Yes | Yes, their own | Yes, their receipt |
+| **The form's team** | Yes, opened with their own keys | No, unless a question asks | No, only "passed" | Yes |
+| **Mitome's servers** | No, stored sealed | See below | See below | Yes |
+| **Everyone on Midnight** | No | No | No | Yes: which form, when, how many |
+
+## What's never stored or shared
+
+- Passport data: name, date of birth, nationality, document number, photo. They stay on the person's phone; only a zero-knowledge proof leaves it.
+- Answers in readable form, anywhere but the person's browser and the team's browsers.
+- The person's secret for each form (their nullifier and subject key come from it). It never leaves their browser, and each form gets a different one, so the same person's answers to two forms can't be linked.
+- Your lists, beyond salted hashes.
+- Account handles, wallet addresses and OAuth tokens, after the check.
+
+## What we don't hide
+
+These are real, and we'd rather you hear them here:
+
+- **On Midnight, anyone can see which form got an answer, when, and how many it has.** Each receipt's one-time key is public too; it identifies that sealed answer and nothing else.
+- **Mitome's checker knows whom it checked.** It verifies the email, account or wallet, so it sees it (for passports, only ZKPassport's anonymous per-form identifier). It also makes the number that keeps answers to one per person, so it could tell which receipt came from that identity. It still can't read the answer, which is sealed to your team. While an email code is pending, the checker holds the address; checker sessions end after an hour.
+- **Mitome runs the checker and pays the fees, so it sees timing.** The time a check passed and the time and network address an answer arrived from could link a verified identity to a receipt. It can't link it to what they wrote.
+- **The form's team reads every answer.** That's the point of a form. The team learns that each answer passed the checks, not who gave it, unless the form's own questions ask.
+- **Without checks, "one answer" means one per browser.** Someone who clears their browser can answer again; rate limits are the defence.
+- **The response limit is enforced by Mitome, not on chain.** Putting a count check on chain would make proofs go stale while people answer.
+
+The team-feedback template says it carefully for this reason: "The team reads your answer, never your email address."
+
+<Cards>
+  <Card title="Security model and limits" href="/build/security" />
+  <Card title="Encryption" href="/build/encryption" />
+</Cards>

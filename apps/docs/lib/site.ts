@@ -1,0 +1,36 @@
+/** The site's own constants: where things live, and the words used everywhere. */
+
+export const SITE = {
+  name: "Mitome",
+  title: "Mitome",
+  /** 認め: the small personal seal used in Japan to approve a document without signing your full name. */
+  meaning: "the small seal that approves without a signature",
+  motto: "Forms that check, without collecting.",
+  tagline: "Forms where people prove facts instead of handing over their data.",
+  description:
+    "Age, country, a real person, identity, work email, accounts or tokens: checked once, then proven to Midnight with a zero-knowledge proof made in each person's own browser. No wallet to answer, and only your team can read the answers.",
+  // Mitome runs on its server's own addresses until it has a domain of its own.
+  /** These docs. */
+  url: process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.mitome.84.46.247.92.sslip.io",
+  /** The landing page. */
+  home: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mitome.84.46.247.92.sslip.io",
+  app: process.env.NEXT_PUBLIC_APP_URL ?? "https://app.mitome.84.46.247.92.sslip.io",
+  repo: "https://github.com/Blockchain-Oracle/mitome",
+  midnight: "https://midnight.network",
+  zkpassport: "https://zkpassport.id",
+} as const
+
+/** The app's host name, as a browser shows it. */
+export const APP_HOST = new URL(SITE.app).host
+
+/** Where the docs start, and the first page of each section (the top tabs). The docs live at the root of their own address. */
+export const DOCS = {
+  base: "/",
+  start: "/guide",
+  answering: "/answering",
+  midnight: "/midnight",
+  build: "/build",
+} as const
+
+/** Link previews: one size for every page. */
+export const OG = { width: 1200, height: 630 } as const

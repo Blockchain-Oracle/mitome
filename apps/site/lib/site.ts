@@ -12,6 +12,8 @@ export const SITE = {
   // Mitome runs on its server's own addresses until it has a domain of its own.
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mitome.84.46.247.92.sslip.io",
   app: process.env.NEXT_PUBLIC_APP_URL ?? "https://app.mitome.84.46.247.92.sslip.io",
+  /** The docs, on their own address. */
+  docs: process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.mitome.84.46.247.92.sslip.io",
   repo: "https://github.com/Blockchain-Oracle/mitome",
   midnight: "https://midnight.network",
   zkpassport: "https://zkpassport.id",
@@ -20,13 +22,15 @@ export const SITE = {
 /** The app's host name, as a browser shows it. */
 export const APP_HOST = new URL(SITE.app).host
 
-/** Where the docs start, and the first page of each section (the top tabs). */
+/** A page in the docs, by its path there ("/guide/checks"). */
+export const docs = (path = "/guide") => `${SITE.docs}${path}`
+
+/** The first page of each docs section. */
 export const DOCS = {
-  base: "/docs",
-  start: "/docs/guide",
-  answering: "/docs/answering",
-  midnight: "/docs/midnight",
-  build: "/docs/build",
+  start: docs("/guide"),
+  answering: docs("/answering"),
+  midnight: docs("/midnight"),
+  build: docs("/build"),
 } as const
 
 /** Link previews: one size for every page. */

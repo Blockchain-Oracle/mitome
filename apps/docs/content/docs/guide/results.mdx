@@ -1,0 +1,54 @@
+---
+title: "Results and the integrity check"
+description: "Answers are opened in your browser with your key, and every one is checked against its receipt on Midnight."
+icon: ChartColumn
+---
+
+<Shot src="/shots/wide/results-summary.webp" url="/forms/frm_e3w3…" alt="The Results tab: Responses, Recorded on Midnight and Typical time to answer at the top, the badge 'All 63 verified on Midnight', and per-question charts including a 0 to 10 scale with its Net Promoter Score" />
+
+Results load in your browser: Mitome sends the sealed answers, and your key opens them on your device, in a background worker so the page stays quick. Mitome's servers never see them open.
+
+## Summary
+
+At the top: **Responses**, **Recorded on Midnight** (the count read from the contract) and **Typical time to answer**. Then one card per question:
+
+- choices, yes/no and consent: bars with percentages;
+- ratings and scales: the spread and the average, plus the **Net Promoter Score** on a 0–10 scale;
+- numbers: average, lowest and highest;
+- text: the latest five answers;
+- files: how many (open them from each response);
+- checks: "All N passed. Midnight only records answers with a valid pass."
+
+## Responses
+
+<Shot src="/shots/wide/results-responses.webp" url="/forms/frm_e3w3…" alt="The Responses table: a star column, Sent time with a blue verified dot, one column per question, a sortable Sent header, a Search answers box, 63 responses and a Columns button" />
+
+A table of every answer: search, sort any column, choose **Columns**, star the good ones and archive the rest ("Show N archived"). Long tables stay smooth; only the rows on screen are drawn.
+
+Click a row for the whole answer, with any files (decrypted in your browser when you download them), hidden fields, variables and time to answer. The CSV has a column for each variable too.
+
+<Shot src="/shots/wide/results-response.webp" url="/forms/frm_e3w3…" alt="One answer open in a side sheet: Verified on Midnight, the answers to each question, the ref hidden field and the time to answer, with Star, Archive and Receipt buttons" />
+
+**Export CSV** builds the file in your browser: one row per answer, a column per question and hidden field, plus the receipt, when it was sent and recorded, and its integrity. Cells that a spreadsheet would run as a formula are escaped.
+
+## The integrity check
+
+Mitome stores your answers, but you don't have to trust it with them. Your browser reads every receipt straight from Midnight (not through Mitome) and compares:
+
+| State | Meaning |
+|---|---|
+| **Verified on Midnight** | The stored answer is exactly what was sent: its signature matches the one-time key Midnight recorded for it |
+| **Deleted by its sender** | The person deleted it; Midnight still counts it |
+| **Signature doesn't match** | Changed after it was sent |
+| **No receipt on Midnight** | Mitome has it, Midnight doesn't |
+| **Receipt is for a different answer** | Midnight recorded another key for this person |
+
+The badge reads **All N verified on Midnight** only when every stored answer checks out and every receipt has its answer; otherwise **N answers need attention**, and the rows are marked. Its popover, **How this is checked**, shows the counts.
+
+So Mitome can't change a stored answer or drop one without it showing. What it proves is that each answer is exactly what was sent, not who sent it: like anyone with the link, someone could send new answers to a form without checks. [Checks](/guide/checks) are what limit who can answer.
+
+## Answers your key can't open
+
+If someone joined the team after an answer was sent, that answer stays sealed to the keys that existed then: "Your key can't open this answer. It was sealed before you joined the team, or to keys you don't hold." [Team](/guide/team).
+
+Owners can star and archive answers but not delete them; only the person who sent an answer can delete it.

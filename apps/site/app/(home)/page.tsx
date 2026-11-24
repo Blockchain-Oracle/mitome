@@ -7,7 +7,7 @@ import { Tile } from "@/components/home/tile"
 import { LogoCloud } from "@/components/logo-cloud"
 import { Mark, MidnightMark } from "@/components/mark"
 import { BRANDS } from "@/lib/brands"
-import { DOCS, SITE } from "@/lib/site"
+import { DOCS, SITE, docs } from "@/lib/site"
 
 /*
  * The front page: what Mitome is, for whom, and why Midnight, shown with real screens from the
@@ -156,19 +156,19 @@ function Features() {
   return (
     <Section kicker="Everything in the box" title="A form builder first. You'll only notice the privacy when it matters." lead="Fifteen question types, logic, themes and embeds, the way you'd expect from a modern form tool, with eight checks people prove instead of type.">
       <div className="grid gap-4 md:grid-cols-6">
-        <Tile className="md:col-span-4" kind="wide" title="Checks, proven not typed" line="Age, country, real person, identity, work email, accounts, tokens and wallet lists. People see what the form learns and what's never shared." href="/docs/guide/checks" src={`${WIDE}/editor-check.webp`} alt="A Minimum age check in the editor" />
+        <Tile className="md:col-span-4" kind="wide" title="Checks, proven not typed" line="Age, country, real person, identity, work email, accounts, tokens and wallet lists. People see what the form learns and what's never shared." href={docs("/guide/checks")} src={`${WIDE}/editor-check.webp`} alt="A Minimum age check in the editor" />
         <Tile className="md:col-span-2" kind="phone" title="Feels like a normal form" line="One question at a time, keyboard first, on any phone." href={DOCS.answering} src={`${PHONE}/respond-nps.webp`} alt="A 0 to 10 question on a phone" />
-        <Tile className="md:col-span-2" kind="phone" title="A receipt for every answer" line="Recorded on Midnight; the sender can delete their answer." href="/docs/answering/receipts" src={`${PHONE}/respond-recorded.webp`} alt="The thank-you screen with its receipt recorded on Midnight" />
-        <Tile className="md:col-span-4" kind="wide" title="Results you can verify" line="Opened in your browser with your key, every answer checked against Midnight. Mitome can't change or drop one without it showing." href="/docs/guide/results" src={`${WIDE}/results-summary.webp`} alt="The results summary with the badge All 63 verified on Midnight" />
-        <Tile className="md:col-span-3" kind="wide" title="Logic and hidden fields" line="Jumps, scores and values from the link." href="/docs/guide/logic" src={`${WIDE}/editor-logic.webp`} alt="A logic rule sending detractors to a follow-up question" />
-        <Tile className="md:col-span-3" kind="wide" title="On your site" line="Inline, popup, slider or full page, with one script tag." href="/docs/build/embed" src={`${WIDE}/embed-popup.webp`} alt="A form in a popup on another site" />
+        <Tile className="md:col-span-2" kind="phone" title="A receipt for every answer" line="Recorded on Midnight; the sender can delete their answer." href={docs("/answering/receipts")} src={`${PHONE}/respond-recorded.webp`} alt="The thank-you screen with its receipt recorded on Midnight" />
+        <Tile className="md:col-span-4" kind="wide" title="Results you can verify" line="Opened in your browser with your key, every answer checked against Midnight. Mitome can't change or drop one without it showing." href={docs("/guide/results")} src={`${WIDE}/results-summary.webp`} alt="The results summary with the badge All 63 verified on Midnight" />
+        <Tile className="md:col-span-3" kind="wide" title="Logic and hidden fields" line="Jumps, scores and values from the link." href={docs("/guide/logic")} src={`${WIDE}/editor-logic.webp`} alt="A logic rule sending detractors to a follow-up question" />
+        <Tile className="md:col-span-3" kind="wide" title="On your site" line="Inline, popup, slider or full page, with one script tag." href={docs("/build/embed")} src={`${WIDE}/embed-popup.webp`} alt="A form in a popup on another site" />
       </div>
       <div className="mt-4 grid gap-4 text-[14.5px] sm:grid-cols-2 lg:grid-cols-4">
         {[
-          ["Team of up to 8", "Each person reads answers with their own key.", "/docs/guide/team"],
-          ["Lists, hashed", "“On my list” checks without handing Mitome the list.", "/docs/guide/lists"],
-          ["Published by your domain", "A DNS-verified badge on every form.", "/docs/guide/verified-domain"],
-          ["Signed webhooks", "Sealed answers to your server, and a receiver that opens them.", "/docs/build/webhooks"],
+          ["Team of up to 8", "Each person reads answers with their own key.", docs("/guide/team")],
+          ["Lists, hashed", "“On my list” checks without handing Mitome the list.", docs("/guide/lists")],
+          ["Published by your domain", "A DNS-verified badge on every form.", docs("/guide/verified-domain")],
+          ["Signed webhooks", "Sealed answers to your server, and a receiver that opens them.", docs("/build/webhooks")],
         ].map(([title, line, href]) => (
           <Link key={title} href={href} className="rounded-xl border border-fd-border p-5 transition-colors hover:border-[var(--border-strong)]">
             <p className="font-semibold">{title}</p>
@@ -247,7 +247,7 @@ function WhoSees() {
           </tbody>
         </table>
       </div>
-      <Link href="/docs/answering/who-sees-what" className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium underline-offset-4 hover:underline">
+      <Link href={docs("/answering/who-sees-what")} className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-medium underline-offset-4 hover:underline">
         Who sees what, in full <ArrowRight className="size-4" />
       </Link>
     </Section>
