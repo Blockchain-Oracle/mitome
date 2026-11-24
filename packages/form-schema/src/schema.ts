@@ -272,9 +272,9 @@ export const ThemeSchema = z.object({
   backgroundImageUrl: webUrl.optional(),
   /**
    * The cover at the top of the welcome screen and on the ticket: one of Mitome's own covers
-   * (`/covers/<name>.webp`, a path) or an image on the web.
+   * (`/covers/<name>.svg`, a path) or an image on the web.
    */
-  coverImageUrl: z.union([webUrl, z.string().regex(/^\/covers\/[a-z0-9-]+\.(webp|jpg|png)$/)]).optional(),
+  coverImageUrl: z.union([webUrl, z.string().regex(/^\/covers\/[a-z0-9-]+\.(svg|webp|jpg|png)$/)]).optional(),
   radius: z.enum(['none', 'small', 'medium', 'large', 'full']).default('medium'),
 });
 export type Theme = z.infer<typeof ThemeSchema>;

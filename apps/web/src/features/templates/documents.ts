@@ -47,6 +47,15 @@ const DAY = 24 * 60 * 60;
 /** A closing time `days` from now, on the hour, so a template's draw date reads cleanly. */
 const closesIn = (days: number) => Math.ceil((Date.now() / 1000 + days * DAY) / 3600) * 3600;
 
+/** An evening `days` from now: 19:00 local, `hours` long (Unix seconds). */
+function eveningIn(days: number, hours = 4) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(19, 0, 0, 0);
+  const startsAt = Math.floor(d.getTime() / 1000);
+  return { startsAt, endsAt: startsAt + hours * 3600 };
+}
+
 function form(
   title: string,
   welcome: string,
@@ -54,6 +63,7 @@ function form(
   ending = 'Thanks, your answer is in.',
   settings: Record<string, unknown> = {},
   buttonLabel = 'Start',
+  cover?: string,
 ): FormDocument {
   return FormDocumentSchema.parse({
     version: FORM_DOCUMENT_VERSION,
@@ -62,9 +72,17 @@ function form(
     blocks,
     endings: [{ id: id('end'), type: 'thank_you', title: ending }],
     settings,
-    theme: {},
+    theme: cover ? { coverImageUrl: cover } : {},
   });
 }
+
+/** An event form: a date, a place to fill in, a ticket for each spot and a cover. */
+/** The place is left for the owner: publishing asks for it (a venue, or "Online"). */
+const event = (days: number, hours: number, extra: Record<string, unknown> = {}) => ({
+  event: eveningIn(days, hours),
+  tickets: true,
+  ...extra,
+});
 
 export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
   blank: () =>
@@ -80,11 +98,12 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
   'ticket-lottery': () =>
     form(
       'Win a ticket',
-      '20 tickets, drawn after entries close. One entry per person; nobody can enter twice or rig the draw.',
+      '20 tickets, drawn after entries close. One entry per person; nobody can enter twice or rig the draw. Winners get a ticket to show at the door.',
       [q.short('What should we call you?', true), q.consent('Fair play', 'I’m entering once, for myself.'), check.person()],
-      'You’re in the draw. Keep your receipt to see if you won.',
-      { closesAt: closesIn(7), draw: { winners: 20 } },
+      'You’re in the draw. Keep your receipt: if you win, your ticket appears there.',
+      { closesAt: closesIn(7), draw: { winners: 20 }, ...event(14, 4) },
       'Enter the draw',
+      '/covers/uroko-shu.svg',
     ),
   'limited-drop': () =>
     form(
@@ -107,11 +126,12 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
   workshop: () =>
     form(
       'Workshop seats',
-      '30 seats, first come. One seat per person.',
+      '30 seats, first come. One seat per person, with a ticket for the door.',
       [q.short('Your name', true), q.choice('How much have you built before?', ['Just starting', 'A few projects', 'I ship for a living']), q.email('Where should we send the details?')],
-      'Your seat is booked.',
-      { responseLimit: 30, fullMessage: 'The workshop is full. Thanks for stopping by.' },
+      'Your seat is booked. Your ticket is on your receipt.',
+      { responseLimit: 30, fullMessage: 'The workshop is full. Thanks for stopping by.', ...event(10, 3) },
       'Book a seat',
+      '/covers/kikko-ink.svg',
     ),
   giveaway: () =>
     form(
@@ -142,12 +162,40 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
       check.country(),
     ]),
   rsvp: () =>
-    form('Event RSVP', 'Over-18 event. Your date of birth stays private.', [
-      q.short('Your name', true),
-      q.choice('Will you bring a guest?', ['Just me', 'Me and one guest']),
-      q.consent('House rules', 'I agree to the event code of conduct.'),
-      check.age(18),
-    ]),
+    form(
+      'You’re invited',
+      'Let us know you’re coming. It’s an over-18 night: you prove your age with your passport, and only “yes” is shared, never your birthday.',
+      [
+        q.short('Your name', true),
+        q.choice('Are you bringing a plus-one?', ['Just me', 'Me and one guest']),
+        q.consent('House rules', 'I agree to the event’s code of conduct.'),
+        check.age(18),
+      ],
+      'You’re on the list. Your ticket is on your receipt; show it at the door.',
+      event(14, 4),
+      'RSVP',
+      '/covers/asanoha-shu.svg',
+    ),
+  meetup: () =>
+    form(
+      'Community meetup',
+      '60 seats, first come. Grab one and bring your ticket; we scan it at the door.',
+      [q.short('What should we call you?', true), q.long('What are you working on?'), q.yesNo('First time at one of our meetups?')],
+      'Your seat is saved. Your ticket is on your receipt.',
+      { responseLimit: 60, fullMessage: 'All 60 seats are taken. Thanks for stopping by.', ...event(7, 3) },
+      'Get a seat',
+      '/covers/ichimatsu-night.svg',
+    ),
+  'launch-party': () =>
+    form(
+      'Launch party',
+      '200 spots, drawn fairly after entries close. Over 18s only, one entry each. Winners get a ticket for the door.',
+      [q.short('What should we call you?', true), q.choice('Are you bringing a plus-one?', ['Just me', 'Me and one guest']), check.age(18), check.person()],
+      'You’re in the draw. If you win, your ticket appears on your receipt.',
+      { closesAt: closesIn(5), draw: { winners: 200 }, ...event(12, 5) },
+      'Enter the draw',
+      '/covers/seigaiha-night.svg',
+    ),
   'team-feedback': () =>
     form('Anonymous team feedback', 'Only the team can answer. The team reads your answer, never your email address.', [
       q.rating('How was this month?'),

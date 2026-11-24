@@ -9,6 +9,7 @@ import type { FormDetail } from '@/lib/api';
 import { FONTS } from '@/features/respond/theme';
 import { PreviewFrame, type Device } from './preview-frame';
 import { PreviewToolbar } from './preview-dialog';
+import { COVERS } from '@/features/templates/covers';
 
 type Colors = Theme['colors'];
 
@@ -169,6 +170,7 @@ export function ThemePanel({ form, doc, update }: { form: FormDetail; doc: FormD
 
         <section className="space-y-3">
           <h3 className="text-sm font-medium">Images</h3>
+          <CoverField value={theme.coverImageUrl} onChange={(coverImageUrl) => setTheme({ coverImageUrl })} />
           <UrlField label="Logo" value={theme.logoUrl} onChange={(logoUrl) => setTheme({ logoUrl })} />
           <UrlField label="Background image" value={theme.backgroundImageUrl} onChange={(backgroundImageUrl) => setTheme({ backgroundImageUrl })} />
           <p className="text-xs text-muted-foreground">Links to images you host (https). People’s browsers load them when they open the form.</p>
@@ -182,6 +184,42 @@ export function ThemePanel({ form, doc, update }: { form: FormDetail; doc: FormD
           <PreviewFrame form={form} doc={doc} device={device} run={run} />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The cover over the welcome screen and on tickets: one of Mitome's patterns, none, or an image you host. */
+function CoverField({ value, onChange }: { value?: string; onChange: (v: string | undefined) => void }) {
+  const own = value && !value.startsWith('/covers/') ? value : undefined;
+  return (
+    <div className="space-y-2">
+      <Label className="text-xs text-muted-foreground">Cover</Label>
+      <div role="radiogroup" aria-label="Cover" className="grid grid-cols-3 gap-1.5">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={!value}
+          onClick={() => onChange(undefined)}
+          className={cn('flex aspect-[12/5] items-center justify-center rounded-md border text-[11px] text-muted-foreground outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/40', !value && 'border-foreground ring-1 ring-foreground')}
+        >
+          None
+        </button>
+        {COVERS.map((c) => (
+          <button
+            key={c.url}
+            type="button"
+            role="radio"
+            aria-checked={value === c.url}
+            aria-label={c.name}
+            title={c.name}
+            onClick={() => onChange(c.url)}
+            className={cn('overflow-hidden rounded-md border outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/40', value === c.url && 'border-foreground ring-1 ring-foreground')}
+          >
+            <img src={c.url} alt="" className="aspect-[12/5] w-full object-cover" />
+          </button>
+        ))}
+      </div>
+      <UrlField label="Or an image you host" value={own} onChange={(v) => onChange(v)} />
     </div>
   );
 }

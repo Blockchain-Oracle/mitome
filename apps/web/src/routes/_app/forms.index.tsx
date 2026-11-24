@@ -12,7 +12,7 @@ import { toast } from '@mitome/ui/components/sonner';
 import { Page, PageHeader } from '@/components/page';
 import { formsQuery, useArchiveForm, useDuplicateForm } from '@/features/forms/queries';
 import { FormStatusLabel } from '@/features/forms/status';
-import { CHECK_LABELS, FAIR_TEMPLATES } from '@/features/templates/catalog';
+import { CHECK_LABELS, STARTER_TEMPLATES } from '@/features/templates/catalog';
 import { TemplateGrid, useStartFromTemplate } from '@/features/templates/template-grid';
 import { networkOf } from '@/lib/networks';
 import { timeAgo } from '@/lib/time';
@@ -193,7 +193,7 @@ function NoForms() {
       <p className="mb-6 max-w-2xl font-serif text-[17px] leading-relaxed text-muted-foreground">
         Each hands out something limited: one real person, one entry, with spots going first come or drawn on Midnight. Change anything after.
       </p>
-      <TemplateGrid templates={FAIR_TEMPLATES} start={start} startingId={startingId} />
+      <TemplateGrid templates={STARTER_TEMPLATES} start={start} startingId={startingId} />
     </Page>
   );
 }

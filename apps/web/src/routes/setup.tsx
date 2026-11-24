@@ -15,7 +15,7 @@ import { meQuery, refreshMe } from '@/features/account/queries';
 import { createKeys, createWorkspaceKey, saveKeys, type NewKeys } from '@/features/keys/setup';
 import { setUnlockedKeys } from '@/features/keys/unlocked';
 import { RecoveryKitCard, SavedCheckbox } from '@/features/keys/recovery-kit-card';
-import { FAIR_TEMPLATES, TEMPLATES } from '@/features/templates/catalog';
+import { STARTER_TEMPLATES, TEMPLATES } from '@/features/templates/catalog';
 import { TemplateGrid, useStartFromTemplate } from '@/features/templates/template-grid';
 
 /** Where to continue after setting up keys (an invitation, say); local paths only. */
@@ -179,7 +179,7 @@ function FirstFormStep({ guest }: { guest: boolean }) {
         title={guest ? 'Your workspace is ready' : 'Make your first form'}
         description="Pick a form that hands out something limited. Every entry is one real person, and the spots go first come or by a draw nobody can rig. You can change everything."
       />
-      <TemplateGrid templates={[...FAIR_TEMPLATES, blank]} start={start} startingId={startingId} columns={2} />
+      <TemplateGrid templates={[...STARTER_TEMPLATES.slice(0, 5), blank]} start={start} startingId={startingId} columns={2} />
       <Link to="/home" className="mt-6 inline-block text-sm text-muted-foreground hover:text-foreground">
         Skip for now
       </Link>

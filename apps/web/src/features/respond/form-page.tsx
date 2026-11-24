@@ -171,7 +171,9 @@ function OnePerScreen({ r }: { r: Respondent }) {
             y: -y,
             transition: { duration: reduce ? 0.1 : 0.25, ease: [0.4, 0, 1, 1] },
           }}
-          className="absolute inset-0 flex items-center justify-center overflow-y-auto px-6 py-20 md:px-12"
+          // Centred while it fits; a taller screen scrolls from its top (auto margins, not align-items, so nothing is cut off).
+          // The bottom strip fades out under the floating footer; the padding lets the last line scroll clear of it.
+          className="absolute inset-0 flex flex-col items-center overflow-y-auto px-6 py-20 [mask-image:linear-gradient(to_bottom,black_calc(100%-64px),transparent_calc(100%-46px))] md:px-12"
         >
           <Screen>{(present) => (r.screen.kind === 'welcome' ? <Welcome r={r} /> : r.current ? <BlockScreen block={r.current} r={r} active={present} /> : null)}</Screen>
         </motion.div>
@@ -184,7 +186,7 @@ function OnePerScreen({ r }: { r: Respondent }) {
 function Screen({ children }: { children: (present: boolean) => ReactNode }) {
   const present = useIsPresent();
   return (
-    <div className="w-full max-w-[640px]" inert={!present}>
+    <div className="my-auto w-full max-w-[640px]" inert={!present}>
       {children(present)}
     </div>
   );
@@ -194,7 +196,7 @@ function Welcome({ r }: { r: Respondent }) {
   const w = r.doc.welcome!;
   return (
     <div className="space-y-6">
-      {r.doc.theme.coverImageUrl && <img src={r.doc.theme.coverImageUrl} alt="" className="aspect-[12/5] w-full rounded-[var(--form-radius)] object-cover" />}
+      {r.doc.theme.coverImageUrl && <img src={r.doc.theme.coverImageUrl} alt="" className="h-[clamp(88px,24svh,220px)] w-full rounded-[var(--form-radius)] object-cover" />}
       <MidnightChip r={r} />
       <h1 className="text-[32px] leading-tight font-title tracking-tight text-balance md:text-[40px]">{w.title || r.doc.title}</h1>
       <EventLine r={r} />

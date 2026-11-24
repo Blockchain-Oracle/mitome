@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
-import { ArrowRightIcon, CalendarIcon, CheckIcon, PencilIcon, PlusIcon, StarIcon, UploadIcon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, CalendarIcon, CheckIcon, MapPinIcon, PencilIcon, PlusIcon, StarIcon, UploadIcon, XIcon } from 'lucide-react';
 import type { Block, FormDocument } from '@mitome/form-schema';
 import { cn } from '@mitome/ui/lib/utils';
 import { themeStyle } from '@/features/respond/theme';
 import { CheckFacts, checkCopy } from '@/features/respond/check-copy';
 import { newBlockId, specOf } from './blocks';
+import { eventWhen } from '@/features/tickets/event';
 import type { Selection } from './block-list';
 
 /** A textarea that grows with its text and looks like the text it edits. */
@@ -49,7 +50,20 @@ export function Canvas({ doc, selection, update }: Props) {
     const setWelcome = (patch: Partial<typeof w>) => update((d) => ({ ...d, welcome: { ...w, ...patch } }));
     body = (
       <div className="space-y-4">
+        {doc.theme.coverImageUrl && <img src={doc.theme.coverImageUrl} alt="" title="Change the cover in Theme" className="aspect-[12/5] w-full rounded-[var(--form-radius)] object-cover" />}
         <Editable label="Welcome title" value={w.title} onChange={(title) => setWelcome({ title })} placeholder="Say hello" className="text-[32px] leading-tight font-title tracking-tight" />
+        {doc.settings.event && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base" title="Change the date and place in Settings">
+            <span className="flex items-center gap-2">
+              <CalendarIcon className="size-4 opacity-60" />
+              {eventWhen(doc.settings.event)}
+            </span>
+            <span className={cn('flex items-center gap-2', !doc.settings.event.place && 'opacity-50')}>
+              <MapPinIcon className="size-4 opacity-60" />
+              {doc.settings.event.place || 'Add the place in Settings'}
+            </span>
+          </p>
+        )}
         <Editable label="Welcome text" value={w.description ?? ''} onChange={(description) => setWelcome({ description })} placeholder="What this form is for (optional)" className="text-lg opacity-70" />
         <EditableButton label={w.buttonLabel} onChange={(buttonLabel) => setWelcome({ buttonLabel })} />
       </div>

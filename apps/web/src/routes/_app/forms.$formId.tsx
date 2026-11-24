@@ -86,6 +86,7 @@ function Editor() {
       .filter((b) => b.type === 'verification' && b.check.kind === 'account' && b.check.providers.some((p) => !providers[p]))
       .map((b) => ({ id: b.id, message: `${b.title || 'Account check'}: that sign-in isn’t set up on this Mitome server` }));
     placeholders.push(...unsupported);
+    if (doc.settings.event && !doc.settings.event.place?.trim()) placeholders.push({ id: 'form-event-place', message: 'Event: add where it happens (a venue, or “Online”) in Settings' });
     const result = FormDocumentSchema.safeParse(doc);
     if (result.success) return placeholders;
     return [...placeholders, ...result.error.issues.map((issue) => {
