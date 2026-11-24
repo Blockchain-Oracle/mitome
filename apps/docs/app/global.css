@@ -138,3 +138,8 @@ html {
     animation: none !important;
   }
 }
+
+/* The home and docs top nav: a label like "AI agents" stays on one line at 1024 px instead of wrapping. */
+nav.h-14 > ul > li > a {
+  white-space: nowrap;
+}

@@ -25,8 +25,9 @@ export function baseOptions(): BaseLayoutProps {
         <span className="flex items-center gap-2.5">
           <Mark size={20} />
           <span className="text-[16px] font-semibold tracking-[-0.02em]">{SITE.name}</span>
-          <span aria-hidden className="h-4 w-px bg-fd-border" />
-          <span className="flex items-center gap-1.5 text-[12px] font-medium text-fd-muted-foreground">
+          {/* From 1280 px: below that the six section links need the room (the home's hero says "on Midnight" too). */}
+          <span aria-hidden className="hidden h-4 w-px bg-fd-border xl:block" />
+          <span className="hidden items-center gap-1.5 text-[12px] font-medium text-fd-muted-foreground xl:flex">
             on <MidnightMark size={14} /> Midnight
           </span>
         </span>
