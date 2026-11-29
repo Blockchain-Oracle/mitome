@@ -13,16 +13,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The site's quiet section ground. */
-:root {
-  --canvas: #f8f8f7;
-}
-.dark {
-  --canvas: #080809;
-}
 
 @theme {
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
 
   --color-canvas: var(--canvas);

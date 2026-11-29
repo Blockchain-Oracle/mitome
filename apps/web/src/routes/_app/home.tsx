@@ -17,7 +17,7 @@ import { workspaceKeysQuery } from '@/features/account/queries';
 import { openKeepWorkspace } from '@/features/account/keep-workspace';
 import { TEMPLATES } from '@/features/templates/catalog';
 import { useStartFromTemplate } from '@/features/templates/template-grid';
-import { AnnouncementPreview, DrawPreview, InboxPreview, Marker, PreviewStage, ProductCard, Stat, StepItem, TicketPreview, type Step } from '@/features/home/parts';
+import { AnnouncementPreview, DrawPreview, InboxPreview, PreviewStage, ProductCard, Stat, StepItem, TicketPreview, type Step } from '@/features/home/parts';
 import { networkOf } from '@/lib/networks';
 import { DOCS_URL } from '@/lib/constants';
 import { timeAgo } from '@/lib/time';
@@ -79,15 +79,11 @@ function Home() {
 
   return (
     <div>
-      <section className="border-b bg-canvas">
-        <div className="mx-auto w-full max-w-6xl px-4 pt-10 pb-8 sm:px-6 md:pt-12">
-          <p className="eyebrow flex items-center gap-2">
-            <Marker /> {me.workspace?.name ?? 'Your workspace'}
-          </p>
-          <h1 className="mt-4 max-w-3xl text-[28px] leading-[1.1] font-title tracking-[-0.03em] text-balance sm:text-[34px]">
-            Hand out spots fairly. <span className="text-muted-foreground">One real person, one entry, sealed on Midnight.</span>
-          </h1>
-          <div className="mt-8 flex items-center gap-3">
+      <section>
+        <div className="mx-auto w-full max-w-[1040px] px-4 pt-8 pb-6 sm:px-6 md:pt-10">
+          <p className="eyebrow">{me.workspace?.name ?? 'Your workspace'}</p>
+          <h1 className="mt-1 text-[28px] leading-tight font-title tracking-[-0.02em]">Home</h1>
+          <div className="mt-6 flex items-center gap-3">
             <h2 className="text-[15px] font-medium">Go live with Mitome</h2>
             <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
               <span className="flex gap-0.5" aria-hidden>
@@ -108,7 +104,7 @@ function Home() {
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-6xl space-y-12 px-4 py-10 sm:px-6">
+      <div className="mx-auto w-full max-w-[1040px] space-y-12 px-4 py-8 sm:px-6">
         <section aria-labelledby="explore">
           <h2 id="explore" className="mb-5 text-[19px] font-title tracking-tight">
             Explore and set up
@@ -266,7 +262,7 @@ function Home() {
               </Link>
             ) : (
               <Button size="sm" asChild>
-                <Link to="/templates">
+                <Link to="/forms/new">
                   <PlusIcon /> New form
                 </Link>
               </Button>

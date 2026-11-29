@@ -8,7 +8,7 @@ import { FORM_DOCUMENT_VERSION, FormDocumentSchema, type Block, type FormDocumen
 let counter = 0;
 const id = (prefix: string) => `${prefix}_${Date.now().toString(36)}${(counter++).toString(36)}`;
 
-const q = {
+export const q = {
   short: (title: string, required = false): Block => ({ id: id('q'), type: 'short_text', title, required }),
   long: (title: string, required = false): Block => ({ id: id('q'), type: 'long_text', title, required }),
   email: (title: string, required = true): Block => ({ id: id('q'), type: 'email', title, required }),
@@ -28,7 +28,7 @@ const q = {
   consent: (title: string, statement: string): Block => ({ id: id('q'), type: 'consent', title, statement, required: true }),
 };
 
-const check = {
+export const check = {
   person: (): Block => ({ id: id('v'), type: 'verification', title: 'Confirm you’re one real person', description: 'Tap your passport on your phone. Nothing on it is shared, and you can enter only once.', check: { kind: 'person' } }),
   age: (minAge = 18): Block => ({ id: id('v'), type: 'verification', title: `Confirm you are ${minAge} or older`, description: 'Only "yes" is shared, never your date of birth.', check: { kind: 'age', minAge } }),
   country: (): Block => ({ id: id('v'), type: 'verification', title: 'Confirm where you are from', description: 'Only whether your country is allowed is shared.', check: { kind: 'country', mode: 'block', countries: ['PRK', 'IRN', 'SYR', 'CUB'] } }),
@@ -45,10 +45,10 @@ const check = {
 
 const DAY = 24 * 60 * 60;
 /** A closing time `days` from now, on the hour, so a template's draw date reads cleanly. */
-const closesIn = (days: number) => Math.ceil((Date.now() / 1000 + days * DAY) / 3600) * 3600;
+export const closesIn = (days: number) => Math.ceil((Date.now() / 1000 + days * DAY) / 3600) * 3600;
 
 /** An evening `days` from now: 19:00 local, `hours` long (Unix seconds). */
-function eveningIn(days: number, hours = 4) {
+export function eveningIn(days: number, hours = 4) {
   const d = new Date();
   d.setDate(d.getDate() + days);
   d.setHours(19, 0, 0, 0);

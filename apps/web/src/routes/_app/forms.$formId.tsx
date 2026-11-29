@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { AlertTriangleIcon, CheckIcon, CloudOffIcon, EyeIcon, HistoryIcon, Redo2Icon, RefreshCwIcon, RocketIcon, Undo2Icon } from 'lucide-react';
+import { AlertTriangleIcon, ArrowUpRightIcon, CheckIcon, ChevronRightIcon, CloudOffIcon, EyeIcon, HistoryIcon, Redo2Icon, RefreshCwIcon, RocketIcon, Undo2Icon } from 'lucide-react';
 import { FormDocumentSchema } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
 import { Skeleton } from '@mitome/ui/components/skeleton';
@@ -12,9 +12,7 @@ import { useDraft, type SaveState } from '@/features/editor/use-draft';
 import { BlockList, type Selection } from '@/features/editor/block-list';
 import { Canvas } from '@/features/editor/canvas';
 import { Inspector } from '@/features/editor/inspector';
-import { EditorTour, tourSeen } from '@/features/editor/tour';
-import { useFoldSidebar } from '@/components/shell/sidebar-fold';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@mitome/ui/components/select';
+import { OverviewPanel } from '@/features/forms/overview-panel';
 import { useAccountProviders } from '@/features/editor/providers';
 import { PublishDialog } from '@/features/editor/publish-dialog';
 import { PreviewDialog } from '@/features/editor/preview-dialog';
@@ -26,13 +24,15 @@ import { LogicPanel } from '@/features/editor/logic-panel';
 import { ThemePanel } from '@/features/editor/theme-panel';
 import { cn } from '@mitome/ui/lib/utils';
 
+// Luma's event tabs, in Mitome's words. Ids stay as they were so old links still land.
 const TABS = [
-  { id: 'content', label: 'Content' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'content', label: 'Questions' },
   { id: 'logic', label: 'Logic' },
-  { id: 'theme', label: 'Theme' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'theme', label: 'Design' },
   { id: 'share', label: 'Share' },
-  { id: 'results', label: 'Results' },
+  { id: 'results', label: 'Responses' },
+  { id: 'settings', label: 'Settings' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -70,11 +70,8 @@ function Editor() {
   const [previewing, setPreviewing] = useState(false);
   const [history, setHistory] = useState(false);
   const navigate = Route.useNavigate();
-  useFoldSidebar();
-  const tab: Tab = Route.useSearch({ select: (s) => s.tab }) ?? (form.contractAddress ? 'share' : 'content');
+  const tab: Tab = Route.useSearch({ select: (s) => s.tab }) ?? 'overview';
   const setTab = (t: Tab) => void navigate({ search: (prev) => ({ ...prev, tab: t }), replace: true });
-  // First form after onboarding: a short tour, once per browser.
-  const touring = Route.useSearch({ select: (s) => s.tour === true }) && !tourSeen();
 
   const providers = useAccountProviders();
   // Live validation: what would stop this form from publishing, by block.
@@ -108,71 +105,83 @@ function Editor() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Sized by the bar's own width (sidebar open or folded), so nothing is ever cut off its end. */}
-      <div className="@container/bar flex h-14 shrink-0 items-center gap-2 border-b px-3 @min-[560px]/bar:gap-3 @min-[560px]/bar:px-4">
-        <input
-          aria-label="Form title"
-          value={doc.title}
-          onChange={(e) => update((d) => ({ ...d, title: e.target.value, welcome: d.welcome ? { ...d.welcome, title: d.welcome.title === d.title ? e.target.value : d.welcome.title } : d.welcome }))}
-          className="w-0 min-w-16 flex-1 truncate rounded-md @min-[560px]/bar:min-w-28 bg-transparent px-1.5 py-1 text-[15px] font-medium outline-none hover:bg-muted focus:bg-muted"
-        />
-        {/* Narrow windows: a picker, so no section is ever cut off the end of the bar. */}
-        <Select value={tab} onValueChange={(v) => setTab(v as Tab)}>
-          <SelectTrigger size="sm" className="w-28 shrink-0 @min-[560px]/bar:w-32 @min-[900px]/bar:hidden" aria-label="Editor section">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TABS.map((t) => (
-              <SelectItem key={t.id} value={t.id}>
-                {t.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <nav className="hidden shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5 @min-[900px]/bar:flex" aria-label="Editor sections">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              data-tour={`${t.id}-tab`}
-              aria-current={tab === t.id}
-              className={cn('shrink-0 rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', tab === t.id && 'bg-background font-medium text-foreground shadow-sm')}
+      {/* Luma's event header: where you are, the name, the actions, then the tabs. */}
+      <div className="@container/bar shrink-0 border-b px-4 sm:px-6">
+        <div className="mx-auto flex max-w-[992px] flex-col">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1 pt-3 text-[13px] text-muted-foreground">
+            <Link to="/forms" className="hover:text-foreground">Forms</Link>
+            <ChevronRightIcon className="size-3.5" />
+          </nav>
+          <div className="flex items-center gap-2 @min-[560px]/bar:gap-3">
+            <input
+              aria-label="Form title"
+              value={doc.title}
+              onChange={(e) => update((d) => ({ ...d, title: e.target.value, welcome: d.welcome ? { ...d.welcome, title: d.welcome.title === d.title ? e.target.value : d.welcome.title } : d.welcome }))}
+              className="-ml-1.5 w-0 min-w-24 flex-1 truncate rounded-md bg-transparent px-1.5 py-0.5 text-xl font-semibold tracking-[-0.01em] outline-none hover:bg-muted focus:bg-muted @min-[700px]/bar:text-2xl"
+            />
+            <FormStatusLabel status={form.status} network={form.network} opensAt={form.opensAt} closesAt={form.closesAt} className="hidden shrink-0 @min-[900px]/bar:inline-flex" />
+            <SaveIndicator state={state} onReload={reload} />
+            <div className="hidden shrink-0 items-center @min-[700px]/bar:flex">
+              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${MOD}Z)`}>
+                <Undo2Icon />
+              </Button>
+              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={redo} disabled={!canRedo} aria-label="Redo" title={`Redo (${MOD}⇧Z)`}>
+                <Redo2Icon />
+              </Button>
+              <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
+                <HistoryIcon />
+              </Button>
+            </div>
+            {form.contractAddress ? (
+              <Button variant="outline" size="sm" className="shrink-0" asChild>
+                <a href={`/f/${form.slug}`} target="_blank" rel="noreferrer" aria-label="Form page">
+                  <span className="hidden @min-[700px]/bar:inline">Form page</span>
+                  <ArrowUpRightIcon />
+                </a>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPreviewing(true)} disabled={noQuestions} aria-label="Preview">
+                <EyeIcon />
+                <span className="hidden @min-[700px]/bar:inline">Preview</span>
+              </Button>
+            )}
+            <Button
+              data-tour="publish"
+              size="sm"
+              className="relative shrink-0"
+              onClick={() => setPublishing(true)}
+              disabled={form.status === 'publishing' || form.status === 'closed'}
+              title={unpublished ? 'You have changes people can’t see yet' : undefined}
             >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-        <FormStatusLabel status={form.status} network={form.network} opensAt={form.opensAt} closesAt={form.closesAt} className="hidden shrink-0 @min-[1060px]/bar:inline-flex" />
-        <SaveIndicator state={state} onReload={reload} />
-        <div className="hidden shrink-0 items-center @min-[700px]/bar:flex">
-          <Button variant="ghost" size="icon" className="text-muted-foreground" onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${MOD}Z)`}>
-            <Undo2Icon />
-          </Button>
-          <Button variant="ghost" size="icon" className="text-muted-foreground" onClick={redo} disabled={!canRedo} aria-label="Redo" title={`Redo (${MOD}⇧Z)`}>
-            <Redo2Icon />
-          </Button>
+              {unpublished && <span aria-label="Unpublished changes" className="absolute -top-1 -right-1 size-2.5 rounded-full bg-seal ring-2 ring-background" />}
+              <RocketIcon />
+              {form.contractAddress ? <><span className="hidden @min-[1100px]/bar:inline">Publish changes</span><span className="@min-[1100px]/bar:hidden">Publish</span></> : 'Publish'}
+            </Button>
+          </div>
+          <nav className="-mb-px mt-2 flex gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Form sections">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                data-tour={`${t.id}-tab`}
+                aria-current={tab === t.id ? 'page' : undefined}
+                className={cn(
+                  'shrink-0 border-b-2 border-transparent px-2 pt-1.5 pb-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
+                  tab === t.id && 'border-foreground text-foreground',
+                )}
+              >
+                {t.label}
+                {t.id === 'results' && form.responses > 0 && <span className="ml-1.5 text-xs text-subtle-foreground tabular-nums">{form.responses}</span>}
+              </button>
+            ))}
+          </nav>
         </div>
-        {/* Phones: no room for history; it's on any wider screen. */}
-        <Button variant="ghost" size="icon" className="hidden shrink-0 text-muted-foreground @min-[560px]/bar:inline-flex" onClick={() => setHistory(true)} aria-label="Version history" title="Version history">
-          <HistoryIcon />
-        </Button>
-        <Button variant="outline" className="shrink-0" onClick={() => setPreviewing(true)} disabled={noQuestions} aria-label="Preview">
-          <EyeIcon />
-          <span className="hidden @min-[1060px]/bar:inline">Preview</span>
-        </Button>
-        <Button
-          data-tour="publish"
-          className="relative shrink-0"
-          onClick={() => setPublishing(true)}
-          disabled={form.status === 'publishing' || form.status === 'closed'}
-          title={unpublished ? 'You have changes people can’t see yet' : undefined}
-        >
-          {unpublished && <span aria-label="Unpublished changes" className="absolute -top-1 -right-1 size-2.5 rounded-full bg-seal ring-2 ring-background" />}
-          <RocketIcon />
-          {/* The long label only once the section tabs and the status fit beside it (a 1024 px window cut it off). */}
-          {form.contractAddress ? <><span className="hidden @min-[1100px]/bar:inline">Publish changes</span><span className="@min-[1100px]/bar:hidden">Publish</span></> : 'Publish'}
-        </Button>
       </div>
+      {tab === 'overview' && (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <OverviewPanel form={form} doc={doc} problems={problems} unpublished={unpublished} onTab={setTab} onPublish={() => setPublishing(true)} />
+        </div>
+      )}
       {tab === 'logic' && <LogicPanel doc={doc} update={update} link={`${window.location.origin}/f/${form.slug}`} />}
       {tab === 'theme' && <ThemePanel form={form} doc={doc} update={update} />}
       {tab === 'settings' && <SettingsPanel form={form} doc={doc} update={update} />}
@@ -189,7 +198,6 @@ function Editor() {
           <Inspector doc={doc} selection={selection} update={update} />
         </aside>
       </div>
-      {touring && tab === 'content' && <EditorTour onDone={() => void navigate({ search: (prev) => ({ ...prev, tour: undefined }), replace: true })} />}
       <PreviewDialog form={form} doc={doc} open={previewing} onOpenChange={setPreviewing} />
       <HistorySheet form={form} open={history} onOpenChange={setHistory} flush={flush} reload={reload} />
       <PublishDialog

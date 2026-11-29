@@ -65,7 +65,7 @@ export function CommandMenu() {
         <CommandList>
           <CommandEmpty>Nothing matches that.</CommandEmpty>
           <CommandGroup heading="Create">
-            <CommandItem onSelect={run(() => navigate({ to: '/templates' }))}>
+            <CommandItem onSelect={run(() => navigate({ to: '/forms/new' }))}>
               <PlusIcon />
               New form
             </CommandItem>

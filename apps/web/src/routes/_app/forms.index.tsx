@@ -51,7 +51,7 @@ function FormsPage() {
         title="Forms"
         actions={
           <Button asChild>
-            <Link to="/templates">
+            <Link to="/forms/new">
               <PlusIcon />
               New form
             </Link>
@@ -78,7 +78,7 @@ function FormsPage() {
                 to="/forms"
                 search={to}
                 aria-current={current ? 'page' : undefined}
-                className={cn('rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', current && 'bg-background font-medium text-foreground shadow-sm')}
+                className={cn('rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', current && 'bg-background dark:bg-accent font-medium text-foreground shadow-sm')}
               >
                 {label}
               </Link>

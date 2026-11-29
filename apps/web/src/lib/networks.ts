@@ -15,9 +15,8 @@ export interface MidnightNetwork {
 }
 
 const API_URL = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://localhost:8787';
-// Preview: the 1AM explorer. Preprod: Midnight Explorer, since 1AM's Preprod pages still
-// read the Midnight-hosted Preprod indexer, which was retired in October 2026.
-const oneAm = (network: string) => (address: string) => `https://explorer.1am.xyz/contract/${address}?network=${network}`;
+// Midnight Explorer on both public networks: it is the explorer midnight.network links to,
+// and 1AM's Preprod pages still read the retired Midnight-hosted Preprod indexer.
 const midnightExplorer = (host: string) => (address: string) => `https://${host}/contracts/0x${address}`;
 
 export const NETWORKS: Record<string, MidnightNetwork> = {
@@ -34,7 +33,7 @@ export const NETWORKS: Record<string, MidnightNetwork> = {
     short: 'Preview',
     indexer: 'https://indexer.preview.midnight.network/api/v4/graphql',
     indexerWS: 'wss://indexer.preview.midnight.network/api/v4/graphql/ws',
-    explorer: oneAm('preview'),
+    explorer: midnightExplorer('preview.midnightexplorer.com'),
   },
   // Preprod's indexer is only served by Blockfrost, whose key stays on Mitome's
   // server: browsers read it through the API's read-only window, which passes on

@@ -1,15 +1,10 @@
 /*
- * Mitome design tokens.
+ * Mitome design tokens (values in tokens.css).
  *
- * Direction: a warm-white
- * canvas with white panels grouped by fine warm rules rather than shadows;
- * calm regular-weight headings where emphasis is dark-versus-muted wording; a
- * light serif for editorial support text; small uppercase mono labels; compact
- * rectangular actions. Two signal colours with fixed roles, a Japanese pairing:
- * shu vermilion `--seal` marks what was sealed,
- * recorded or won; kon navy `--midnight` marks Midnight itself (network,
- * contract, proof, and `--verified`: checked against Midnight). Everything else is ink on white. The square hanko seal is
- * the small marker that annotates sections.
+ * Direction since 2026-11-30, taken from Luma and Tally: neutral greys, one sans
+ * (Inter), semibold headings, a line per idea, cards that sit lightly on the page,
+ * and a soft indigo wash at the top of each page. Vermilion `--seal` is Mitome;
+ * indigo `--midnight` is Midnight (network, contract, proof, checked on Midnight).
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -22,12 +17,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Geist Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
-  /* Editorial support under big headings (onboarding, empty states, landing), never UI labels. */
-  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
-  /* Headings: regular-to-book weight, tight tracking; emphasis comes from wording and tone, never bold. */
-  --font-weight-title: 460;
+  /* No serif any more; kept as the sans so old classes read the same. */
+  --font-serif: var(--font-sans);
+  /* Headings are semibold with tight tracking, like Luma's. */
+  --font-weight-title: 600;
 
   --color-background: var(--background);
   --color-canvas: var(--canvas);
@@ -95,6 +90,7 @@
   }
   html {
     @apply font-sans;
+    font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -140,12 +136,19 @@
   }
 }
 
-/* A small uppercase mono label above a heading or group ("FAIR ENTRY", "STEP 2"). */
+/* A small quiet label above a heading or group ("Fair entry", "Step 2"). */
 @utility eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--subtle-foreground);
+}
+
+/* The soft colour wash at the top of a page (see --wash in tokens.css). */
+@utility page-wash {
+  background-image: var(--wash);
+  background-repeat: no-repeat;
 }

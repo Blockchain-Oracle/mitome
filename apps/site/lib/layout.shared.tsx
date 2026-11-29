@@ -1,18 +1,23 @@
 import type { BaseLayoutProps, LinkItemType } from "fumadocs-ui/layouts/shared"
 import { Mark, MidnightMark } from "@/components/mark"
-import { DOCS, SITE, docs } from "./site"
+import { SITE } from "./site"
 
-/** The one filled action in the bar, ink like the app's own primary buttons. */
+/** The one filled action in the bar: a real guest workspace, no sign-up (Tally, Luma). */
 const openApp: LinkItemType = {
   type: "custom",
   secondary: true,
   children: (
-    <a
-      href={SITE.app}
-      className="inline-flex h-8 items-center rounded-md bg-fd-primary px-3 text-[13px] font-medium whitespace-nowrap text-fd-primary-foreground transition-opacity hover:opacity-85"
-    >
-      Open Mitome
-    </a>
+    <span className="flex items-center gap-1">
+      <a href={`${SITE.app}/sign-in`} className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-medium whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground">
+        Sign in
+      </a>
+      <a
+        href={`${SITE.app}/try`}
+        className="inline-flex h-8 items-center rounded-lg bg-fd-primary px-3 text-[13px] font-medium whitespace-nowrap text-fd-primary-foreground transition-opacity hover:opacity-85"
+      >
+        Try it free
+      </a>
+    </span>
   ),
 }
 
@@ -25,9 +30,9 @@ export function baseOptions(): BaseLayoutProps {
         <span className="flex items-center gap-2.5">
           <Mark size={20} />
           <span className="text-[16px] font-semibold tracking-[-0.02em]">{SITE.name}</span>
-          <span aria-hidden className="h-4 w-px bg-fd-border" />
-          <span className="flex items-center gap-1.5 text-[12px] font-medium text-fd-muted-foreground">
-            on <MidnightMark size={14} /> Midnight
+          <span aria-hidden className="hidden h-4 w-px bg-fd-border sm:block" />
+          <span className="hidden items-center gap-1.5 text-[12px] font-medium text-fd-muted-foreground sm:flex">
+            on <MidnightMark size={14} className="text-[var(--midnight)]" /> Midnight
           </span>
         </span>
       ),
@@ -43,10 +48,8 @@ export function homeOptions(): BaseLayoutProps {
   return {
     ...base,
     links: [
-      { text: "Guide", url: DOCS.start },
-      { text: "Events", url: docs("/events") },
-      { text: "AI agents", url: docs("/agents") },
-      { text: "Midnight", url: DOCS.midnight },
+      { text: "Try one", url: "/#demo" },
+      { text: "Product", url: "/#product" },
       { text: "Docs", url: SITE.docs },
       openApp,
     ],

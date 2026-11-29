@@ -16,6 +16,7 @@ import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as TryRouteImport } from './routes/try'
 import { Route as UnlockRouteImport } from './routes/unlock'
 import { Route as AppClaimsRouteImport } from './routes/_app/claims'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
@@ -32,6 +33,7 @@ import { Route as RIdRouteImport } from './routes/r.$id'
 import { Route as TSlugRouteImport } from './routes/t.$slug'
 import { Route as AppFormsIndexRouteImport } from './routes/_app/forms.index'
 import { Route as AppFormsFormIdRouteImport } from './routes/_app/forms.$formId'
+import { Route as AppFormsNewRouteImport } from './routes/_app/forms.new'
 import { Route as FSlugEntriesRouteImport } from './routes/f.$slug_.entries'
 
 const IndexRoute = IndexRouteImport.update({
@@ -66,6 +68,11 @@ const SignInRoute = SignInRouteImport.update({
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TryRoute = TryRouteImport.update({
+  id: '/try',
+  path: '/try',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UnlockRoute = UnlockRouteImport.update({
@@ -148,6 +155,11 @@ const AppFormsFormIdRoute = AppFormsFormIdRouteImport.update({
   path: '/forms/$formId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFormsNewRoute = AppFormsNewRouteImport.update({
+  id: '/forms/new',
+  path: '/forms/new',
+  getParentRoute: () => AppRoute,
+} as any)
 const FSlugEntriesRoute = FSlugEntriesRouteImport.update({
   id: '/f/$slug_/entries',
   path: '/f/$slug/entries',
@@ -161,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/try': typeof TryRoute
   '/unlock': typeof UnlockRoute
   '/claims': typeof AppClaimsRoute
   '/home': typeof AppHomeRoute
@@ -176,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/r/$id': typeof RIdRoute
   '/t/$slug': typeof TSlugRoute
   '/forms/$formId': typeof AppFormsFormIdRoute
+  '/forms/new': typeof AppFormsNewRoute
   '/f/$slug/entries': typeof FSlugEntriesRoute
   '/forms/': typeof AppFormsIndexRoute
 }
@@ -186,6 +200,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/try': typeof TryRoute
   '/unlock': typeof UnlockRoute
   '/claims': typeof AppClaimsRoute
   '/home': typeof AppHomeRoute
@@ -201,6 +216,7 @@ export interface FileRoutesByTo {
   '/r/$id': typeof RIdRoute
   '/t/$slug': typeof TSlugRoute
   '/forms/$formId': typeof AppFormsFormIdRoute
+  '/forms/new': typeof AppFormsNewRoute
   '/f/$slug/entries': typeof FSlugEntriesRoute
   '/forms': typeof AppFormsIndexRoute
 }
@@ -213,6 +229,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/try': typeof TryRoute
   '/unlock': typeof UnlockRoute
   '/_app/claims': typeof AppClaimsRoute
   '/_app/home': typeof AppHomeRoute
@@ -228,6 +245,7 @@ export interface FileRoutesById {
   '/r/$id': typeof RIdRoute
   '/t/$slug': typeof TSlugRoute
   '/_app/forms/$formId': typeof AppFormsFormIdRoute
+  '/_app/forms/new': typeof AppFormsNewRoute
   '/f/$slug_/entries': typeof FSlugEntriesRoute
   '/_app/forms/': typeof AppFormsIndexRoute
 }
@@ -240,6 +258,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/sign-up'
+    | '/try'
     | '/unlock'
     | '/claims'
     | '/home'
@@ -255,6 +274,7 @@ export interface FileRouteTypes {
     | '/r/$id'
     | '/t/$slug'
     | '/forms/$formId'
+    | '/forms/new'
     | '/f/$slug/entries'
     | '/forms/'
   fileRoutesByTo: FileRoutesByTo
@@ -265,6 +285,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/sign-up'
+    | '/try'
     | '/unlock'
     | '/claims'
     | '/home'
@@ -280,6 +301,7 @@ export interface FileRouteTypes {
     | '/r/$id'
     | '/t/$slug'
     | '/forms/$formId'
+    | '/forms/new'
     | '/f/$slug/entries'
     | '/forms'
   id:
@@ -291,6 +313,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/sign-up'
+    | '/try'
     | '/unlock'
     | '/_app/claims'
     | '/_app/home'
@@ -306,6 +329,7 @@ export interface FileRouteTypes {
     | '/r/$id'
     | '/t/$slug'
     | '/_app/forms/$formId'
+    | '/_app/forms/new'
     | '/f/$slug_/entries'
     | '/_app/forms/'
   fileRoutesById: FileRoutesById
@@ -318,6 +342,7 @@ export interface RootRouteChildren {
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  TryRoute: typeof TryRoute
   UnlockRoute: typeof UnlockRoute
   CheckInFormIdRoute: typeof CheckInFormIdRoute
   DoorTokenRoute: typeof DoorTokenRoute
@@ -380,6 +405,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/try': {
+      id: '/try'
+      path: '/try'
+      fullPath: '/try'
+      preLoaderRoute: typeof TryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/unlock': {
@@ -494,6 +526,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFormsFormIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/forms/new': {
+      id: '/_app/forms/new'
+      path: '/forms/new'
+      fullPath: '/forms/new'
+      preLoaderRoute: typeof AppFormsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/f/$slug_/entries': {
       id: '/f/$slug_/entries'
       path: '/f/$slug/entries'
@@ -510,6 +549,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
   AppFormsFormIdRoute: typeof AppFormsFormIdRoute
+  AppFormsNewRoute: typeof AppFormsNewRoute
   AppFormsIndexRoute: typeof AppFormsIndexRoute
 }
 
@@ -519,6 +559,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppTemplatesRoute: AppTemplatesRoute,
   AppFormsFormIdRoute: AppFormsFormIdRoute,
+  AppFormsNewRoute: AppFormsNewRoute,
   AppFormsIndexRoute: AppFormsIndexRoute,
 }
 
@@ -532,6 +573,7 @@ const rootRouteChildren: RootRouteChildren = {
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  TryRoute: TryRoute,
   UnlockRoute: UnlockRoute,
   CheckInFormIdRoute: CheckInFormIdRoute,
   DoorTokenRoute: DoorTokenRoute,

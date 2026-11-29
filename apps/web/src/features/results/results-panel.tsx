@@ -91,7 +91,7 @@ export function ResultsPanel({ form }: { form: FormDetail }) {
               key={v}
               onClick={() => setView(v)}
               aria-current={view === v}
-              className={cn('rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', view === v && 'bg-background font-medium text-foreground shadow-sm')}
+              className={cn('rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground', view === v && 'bg-background dark:bg-accent font-medium text-foreground shadow-sm')}
             >
               {v === 'summary' ? 'Summary' : v === 'responses' ? 'Responses' : 'Guests'}
             </button>

@@ -25,7 +25,7 @@ export const Route = createFileRoute('/setup')({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({ redirect: localPath(s['redirect']) }),
   beforeLoad: async ({ context, search }) => {
     const me = await context.queryClient.ensureQueryData(meQuery);
-    if (!me) throw redirect({ to: '/sign-up' });
+    if (!me) throw redirect({ to: '/sign-in' });
     if (me.setup.vault) {
       const { unlockedKeys } = await import('@/features/keys/unlocked');
       throw redirect({ to: (await unlockedKeys(me.user.id)) ? (search.redirect ?? '/home') : '/unlock' });
@@ -177,7 +177,7 @@ function FirstFormStep({ guest }: { guest: boolean }) {
     <div>
       <StepHeading
         title={guest ? 'Your workspace is ready' : 'Make your first form'}
-        description="Pick a form that hands out something limited. Every entry is one real person, and the spots go first come or by a draw nobody can rig. You can change everything."
+        description="Start from one of these. You can change everything."
       />
       <TemplateGrid templates={[...STARTER_TEMPLATES.slice(0, 5), blank]} start={start} startingId={startingId} columns={2} />
       <Link to="/home" className="mt-6 inline-block text-sm text-muted-foreground hover:text-foreground">

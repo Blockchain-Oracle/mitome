@@ -1,19 +1,16 @@
 import { useEffect } from 'react';
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
-import { SidebarInset, SidebarProvider } from '@mitome/ui/components/sidebar';
 import { Toaster } from '@mitome/ui/components/sonner';
 import { TooltipProvider } from '@mitome/ui/components/tooltip';
-import { AppSidebar } from '@/components/shell/app-sidebar';
-import { AppHeader } from '@/components/shell/app-header';
+import { TopBar } from '@/components/shell/top-bar';
 import { CommandMenu } from '@/components/shell/command-menu';
 import { useGoToHotkeys } from '@/components/shell/use-go-to-hotkeys';
-import { useSidebarFolded } from '@/components/shell/sidebar-fold';
 import { meQuery } from '@/features/account/queries';
 import { shareWithNewMembers } from '@/features/keys/setup';
 import { GuestBanner, KeepWorkspaceDialog, useKeptNotice } from '@/features/account/keep-workspace';
 
 /**
- * The owner app: sidebar, header and a scrolling page. Respondent pages live
+ * The owner app: one top bar (after Luma) and a scrolling page under it. Respondent pages live
  * outside it. To get in you must be signed in, have set up your keys, and
  * have them unlocked on this device.
  */
@@ -31,14 +28,10 @@ export const Route = createFileRoute('/_app')({
   component: AppLayout,
 });
 
-// shadcn's sidebar remembers its state in this cookie; read it back on load.
-const sidebarOpen = () => !document.cookie.split('; ').includes('sidebar_state=false');
-
 function AppLayout() {
   useGoToHotkeys();
   const { me, keys } = Route.useRouteContext();
   useKeptNotice(me);
-  const folded = useSidebarFolded();
 
   // Teammates who just set up their keys get the workspace owner key from whoever opens the app next.
   useEffect(() => {
@@ -47,18 +40,15 @@ function AppLayout() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <SidebarProvider defaultOpen={sidebarOpen()} folded={folded} className="h-svh">
-        <AppSidebar me={me} />
-        <SidebarInset className="min-w-0 overflow-hidden">
-          <AppHeader />
-          <GuestBanner me={me} />
-          <div data-scroll-restoration-id="app-main" className="flex-1 overflow-y-auto">
-            <Outlet />
-          </div>
-        </SidebarInset>
+      <div className="page-wash flex h-svh flex-col bg-canvas">
+        <TopBar me={me} />
+        <GuestBanner me={me} />
+        <div data-scroll-restoration-id="app-main" className="min-h-0 flex-1 overflow-y-auto">
+          <Outlet />
+        </div>
         <CommandMenu />
         <KeepWorkspaceDialog me={me} keys={keys} />
-      </SidebarProvider>
+      </div>
       <Toaster position="bottom-right" />
     </TooltipProvider>
   );

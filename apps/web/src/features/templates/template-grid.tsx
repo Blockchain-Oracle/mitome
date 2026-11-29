@@ -47,7 +47,7 @@ export function TemplateGrid({ templates, start, startingId, columns = 3 }: { te
                 type="button"
                 onClick={() => setPreviewing(t)}
                 disabled={startingId !== null}
-                className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium shadow-sm ring-1 ring-black/5 transition-colors outline-none hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-background dark:bg-accent/95 px-2.5 py-1 text-xs font-medium shadow-sm ring-1 ring-black/5 transition-colors outline-none hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <EyeIcon className="size-3.5" /> Preview
               </button>
@@ -114,12 +114,12 @@ function TemplateCard({ template: t, onStart, pending, disabled }: { template: T
         {(t.spots || t.tickets) && (
           <span className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1.5">
             {t.spots && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium text-seal shadow-sm ring-1 ring-black/5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-background dark:bg-accent/95 px-2.5 py-1 text-xs font-medium text-seal shadow-sm ring-1 ring-black/5">
                 <Seal variant="solid" className="size-3.5" /> {t.spots}
               </span>
             )}
             {t.tickets && (
-              <span title="Each spot gets a ticket for the door" className="inline-flex items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium shadow-sm ring-1 ring-black/5">
+              <span title="Each spot gets a ticket for the door" className="inline-flex items-center gap-1.5 rounded-full bg-background dark:bg-accent/95 px-2.5 py-1 text-xs font-medium shadow-sm ring-1 ring-black/5">
                 <TicketIcon className="size-3.5" /> Ticket
               </span>
             )}

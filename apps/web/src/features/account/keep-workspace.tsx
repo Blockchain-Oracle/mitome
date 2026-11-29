@@ -56,20 +56,21 @@ export function GuestBanner({ me }: { me: Me }) {
   if (!me.user.isGuest) return null;
   const sentTo = pendingEmail(me.user.id);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-muted/60 px-4 py-2.5 text-sm sm:px-6">
-      <p className="min-w-0 flex-1 text-muted-foreground">
+    <div className="flex items-center justify-center gap-x-3 border-y bg-background/70 px-4 py-1.5 text-[13px] backdrop-blur">
+      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-seal" />
+      <p className="min-w-0 truncate text-muted-foreground">
         {sentTo ? (
           <>
             Open the link we sent to <span className="font-medium text-foreground">{sentTo}</span> to keep this workspace.
           </>
         ) : (
           <>
-            <span className="font-medium text-foreground">You’re trying Mitome as a guest.</span> Your forms are real and go live on Midnight’s Preview network. Keep them with a passkey or your email.
+            <span className="font-medium text-foreground">Guest workspace.</span> Live on Midnight Preview, not kept yet.
           </>
         )}
       </p>
-      <Button size="sm" variant={sentTo ? 'ghost' : 'default'} onClick={openKeepWorkspace}>
-        {sentTo ? 'Other ways' : 'Keep this workspace'}
+      <Button size="xs" variant={sentTo ? 'ghost' : 'outline'} onClick={openKeepWorkspace} className="shrink-0">
+        {sentTo ? 'Other ways' : 'Keep it'}
       </Button>
     </div>
   );

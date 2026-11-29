@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftIcon, FingerprintIcon, MailIcon } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, FingerprintIcon, MailIcon, SparklesIcon } from 'lucide-react';
 import { Button } from '@mitome/ui/components/button';
 import { Input } from '@mitome/ui/components/input';
 import { Field, FieldError, FieldLabel } from '@mitome/ui/components/field';
@@ -35,7 +35,7 @@ function SignIn() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState('');
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'passkey'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'passkey' | 'guest'>('idle');
   const [error, setError] = useState<string | null>(linkError ? (LINK_ERRORS[linkError] ?? LINK_ERRORS['link']!) : null);
 
   const signedIn = async () => {
@@ -72,6 +72,20 @@ function SignIn() {
     setState('sent');
   };
 
+  // No account at all: a guest workspace, kept later with a passkey or an email.
+  const tryIt = async () => {
+    setError(null);
+    setState('guest');
+    const { error: failed } = await authClient.signIn.anonymous();
+    if (failed) {
+      setError(failed.message ?? "We couldn't start a guest workspace. Try again.");
+      setState('idle');
+      return;
+    }
+    await refreshMe(queryClient);
+    await navigate({ to: '/setup' });
+  };
+
   const usePasskey = async () => {
     setError(null);
     setState('passkey');
@@ -106,22 +120,16 @@ function SignIn() {
     );
   }
 
+  // One card for signing in and signing up, as on Luma: the email link works for both.
   return (
-    <AuthLayout
-      footer="Mitome never asks for a password."
-      aside={
-        <Link to="/sign-up" className="text-sm text-muted-foreground hover:text-foreground">
-          New to Mitome? <span className="font-medium text-foreground">Create an account</span>
-        </Link>
-      }
-    >
-      <AuthHeading title="Welcome back" description="Sign in with the email link or the passkey you set up." />
+    <AuthLayout footer="No password, no wallet. Mitome never asks for either.">
+      <AuthHeading title="Welcome to Mitome" description="Sign in or create an account." />
       {notice === 'keep-device' && (
         <p className="mb-6 rounded-lg bg-muted/70 px-3.5 py-3 text-sm text-muted-foreground">
           To keep a guest workspace, open the email link in the same browser where you started it. Nothing changed.
         </p>
       )}
-      <form onSubmit={sendLink} className="space-y-4">
+      <form onSubmit={sendLink} className="space-y-3">
         <Field data-invalid={error ? true : undefined}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
@@ -130,7 +138,7 @@ function SignIn() {
             required
             autoFocus
             autoComplete="username webauthn"
-            placeholder="you@company.com"
+            placeholder="you@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -141,15 +149,26 @@ function SignIn() {
           Continue with email
         </Button>
       </form>
-      <div className="my-6 flex items-center gap-3 text-xs text-subtle-foreground">
-        <div className="h-px flex-1 bg-border" />
-        or
-        <div className="h-px flex-1 bg-border" />
-      </div>
-      <Button variant="outline" size="lg" className="w-full" onClick={usePasskey} disabled={state !== 'idle'}>
+      <Button variant="secondary" size="lg" className="mt-2 w-full" onClick={usePasskey} disabled={state !== 'idle'}>
         {state === 'passkey' ? <Spinner /> : <FingerprintIcon />}
         Sign in with a passkey
       </Button>
+      <div className="my-6 h-px bg-border" />
+      <button
+        type="button"
+        onClick={() => void tryIt()}
+        disabled={state !== 'idle'}
+        className="group flex w-full items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:border-border-strong disabled:opacity-60"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-seal-soft text-seal">
+          {state === 'guest' ? <Spinner /> : <SparklesIcon className="size-[18px]" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">Try it without an account</span>
+          <span className="block text-xs text-muted-foreground">A real workspace on Midnight in seconds</span>
+        </span>
+        <ArrowRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      </button>
     </AuthLayout>
   );
 }

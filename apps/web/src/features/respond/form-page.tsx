@@ -6,8 +6,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AnimatePresence, LazyMotion, domAnimation, m as motion, useIsPresent, useReducedMotion } from 'motion/react';
-import { ArrowRightIcon, BadgeCheckIcon, CalendarDaysIcon, MapPinIcon, TicketIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, ClockIcon, CornerDownLeftIcon, LockIcon, PauseIcon, ShieldCheckIcon, XIcon } from 'lucide-react';
-import type { Block, Ending } from '@mitome/form-schema';
+import { ArrowRightIcon, ArrowUpRightIcon, BadgeCheckIcon, CalendarDaysIcon, MapPinIcon, TicketIcon, CheckIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, ClockIcon, CornerDownLeftIcon, LockIcon, PauseIcon, ShieldCheckIcon, XIcon } from 'lucide-react';
+import { checksOf, type Block, type Ending } from '@mitome/form-schema';
 import { cn } from '@mitome/ui/lib/utils';
 import { MitomeMark } from '@mitome/ui/components/mitome-mark';
 import { Seal } from '@mitome/ui/components/seal';
@@ -24,6 +24,8 @@ import { AddToCalendar } from '@/features/tickets/add-to-calendar';
 import { RemindMe } from '@/features/tickets/remind-me';
 import { ShareButton } from '@/features/tickets/share-button';
 import { ContactOrganiser } from '@/features/tickets/contact';
+import { checkCopy } from './check-copy';
+import { seconds, useProofClock } from './proof-clock';
 
 interface Props {
   form: PublicForm;
@@ -39,6 +41,7 @@ export function FormPage({ form, mode = 'live', embedded = false }: Props) {
   // With the proof already made, sending takes a moment: no overlay for that.
   const slowSend = useDelayedFlag(!!r.sending, 600);
   const sealing = !!r.sending && (!!r.sending.error || r.sending.stage !== 'sending' || slowSend);
+  const clock = useProofClock(r.proofStage);
 
   // No auto-resize for embeds: a height that grows with the answers (a logic
   // jump, an "Other" box, a long reply) would tell the host page about them.
@@ -88,7 +91,7 @@ export function FormPage({ form, mode = 'live', embedded = false }: Props) {
             </Centered>
           ) : r.screen.kind === 'ending' ? (
             <Centered>
-              <EndingScreen r={r} embedded={embedded} />
+              <EndingScreen r={r} embedded={embedded} proofMs={clock.took} />
             </Centered>
           ) : single ? (
             <SinglePage r={r} />
@@ -96,7 +99,7 @@ export function FormPage({ form, mode = 'live', embedded = false }: Props) {
             <OnePerScreen r={r} />
           )}
         </main>
-        <Footer r={r} single={single} />
+        <Footer r={r} single={single} clock={clock} />
         {r.engineError && !r.blocker && r.screen.kind !== 'ending' && (
           <div role="alert" className="absolute inset-x-0 bottom-20 z-20 flex justify-center px-4">
             <div className="flex max-w-md items-center gap-3 rounded-[var(--form-radius)] border border-current/15 bg-[var(--form-bg)] px-4 py-3 text-sm shadow-lg">
@@ -179,7 +182,9 @@ function OnePerScreen({ r }: { r: Respondent }) {
           // The bottom strip fades out under the floating footer; the padding lets the last line scroll clear of it.
           className="absolute inset-0 flex flex-col items-center overflow-y-auto px-6 py-20 [mask-image:linear-gradient(to_bottom,black_calc(100%-64px),transparent_calc(100%-46px))] md:px-12"
         >
-          <Screen>{(present) => (r.screen.kind === 'welcome' ? <Welcome r={r} /> : r.current ? <BlockScreen block={r.current} r={r} active={present} /> : null)}</Screen>
+          <Screen wide={r.screen.kind === 'welcome' && !!r.doc.settings.event}>
+            {(present) => (r.screen.kind === 'welcome' ? r.doc.settings.event ? <EventWelcome r={r} /> : <Welcome r={r} /> : r.current ? <BlockScreen block={r.current} r={r} active={present} /> : null)}
+          </Screen>
         </motion.div>
       </AnimatePresence>
     </div>
@@ -187,10 +192,10 @@ function OnePerScreen({ r }: { r: Respondent }) {
 }
 
 /** A screen that is leaving takes no clicks, focus or keyboard shortcuts. */
-function Screen({ children }: { children: (present: boolean) => ReactNode }) {
+function Screen({ children, wide = false }: { children: (present: boolean) => ReactNode; wide?: boolean }) {
   const present = useIsPresent();
   return (
-    <div className="my-auto w-full max-w-[640px]" inert={!present}>
+    <div className={cn('my-auto w-full', wide ? 'max-w-[920px]' : 'max-w-[640px]')} inert={!present}>
       {children(present)}
     </div>
   );
@@ -215,6 +220,101 @@ function Welcome({ r }: { r: Respondent }) {
       )}
       <SpotsLine r={r} />
       <TimeAndPrivacy r={r} />
+    </div>
+  );
+}
+
+/**
+ * An event's first screen, after Luma's event page: the cover on the left; the name, when and
+ * where on the right, then a Registration card that says what people prove (and what stays
+ * theirs) before the one button.
+ */
+function EventWelcome({ r }: { r: Respondent }) {
+  const w = r.doc.welcome!;
+  const event = r.doc.settings.event!;
+  const cover = r.doc.theme.coverImageUrl;
+  const checks = checksOf(r.doc);
+  const tz = event.timeZone;
+  const start = new Date(event.startsAt * 1000);
+  return (
+    <div className="grid gap-6 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:gap-10">
+      <div className="space-y-4">
+        {cover && <img src={cover} alt="" className="aspect-[2/1] w-full rounded-[calc(var(--form-radius)*1.6)] object-cover shadow-lg md:aspect-square" />}
+        <div className="hidden md:block">
+          <MidnightChip r={r} />
+        </div>
+      </div>
+      <div className="min-w-0 space-y-5">
+        <div className="md:hidden">
+          <MidnightChip r={r} />
+        </div>
+        <h1 className="text-[32px] leading-[1.08] font-title tracking-tight text-balance md:text-[44px]">{w.title || r.doc.title}</h1>
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="flex w-11 shrink-0 flex-col items-center overflow-hidden rounded-[calc(var(--form-radius)*0.8)] border border-current/15 text-center">
+              <span className="w-full bg-current/[0.06] py-0.5 text-[10px] font-semibold tracking-wide uppercase opacity-70">{start.toLocaleString(undefined, { timeZone: tz, month: 'short' })}</span>
+              <span className="py-0.5 text-base font-semibold">{start.toLocaleString(undefined, { timeZone: tz, day: 'numeric' })}</span>
+            </span>
+            <span className="text-[15px] leading-snug">{eventWhen(event)}</span>
+          </div>
+          {event.place && (
+            <div className="flex items-center gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-[calc(var(--form-radius)*0.8)] border border-current/15">
+                <MapPinIcon className="size-4 opacity-60" />
+              </span>
+              {mapsUrl(event.place) ? (
+                <a href={mapsUrl(event.place)!} target="_blank" rel="noreferrer" className="text-[15px] font-medium underline decoration-current/30 underline-offset-4 hover:decoration-current">
+                  {event.place}
+                </a>
+              ) : (
+                <span className="text-[15px] font-medium">{event.place}</span>
+              )}
+            </div>
+          )}
+        </div>
+        {w.description && <p className="text-base whitespace-pre-line opacity-70 md:text-[17px]">{w.description}</p>}
+
+        <section aria-label="Registration" className="overflow-hidden rounded-[calc(var(--form-radius)*1.4)] border border-current/15">
+          <p className="border-b border-current/10 bg-current/[0.04] px-4 py-2 text-sm font-medium opacity-80">Registration</p>
+          <div className="space-y-4 p-4">
+            {checks.length > 0 && (
+              <ul className="space-y-2.5" aria-label="What you prove">
+                {checks.map((c, i) => {
+                  const copy = checkCopy(c);
+                  return (
+                    <li key={i} className="flex items-start gap-2.5 text-sm">
+                      <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-[var(--form-midnight)]" />
+                      <span>
+                        <span className="font-medium">{copy.shared}</span>
+                        <span className="block opacity-60">Proven on your device. Never shared: {copy.kept.toLowerCase()}.</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <SpotsLine r={r} />
+            {r.resumable ? (
+              <ResumeCard r={r} />
+            ) : (
+              <FormButton onClick={r.start} className="w-full justify-center">
+                {w.buttonLabel}
+              </FormButton>
+            )}
+            {r.doc.settings.tickets && (
+              <p className="flex items-center gap-2 text-sm opacity-70">
+                <TicketIcon className="size-4 shrink-0" />
+                {r.doc.settings.draw ? 'Winners get a ticket for the door' : 'You get a ticket for the door'}
+                {r.doc.settings.guests ? (r.doc.settings.guests === 1 ? ', for you and a guest' : `, for you and up to ${r.doc.settings.guests} guests`) : ''}
+              </p>
+            )}
+          </div>
+        </section>
+        <div className="flex flex-wrap items-center gap-3">
+          <AddToCalendar size="sm" entry={{ title: r.doc.title, event, url: `${window.location.origin}/f/${r.form.slug}`, note: 'Get your spot:' }} />
+          <TimeAndPrivacy r={r} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -482,23 +582,27 @@ function SinglePage({ r }: { r: Respondent }) {
 
 // --- Footer ---------------------------------------------------------------------
 
-function Footer({ r, single }: { r: Respondent; single: boolean }) {
+function Footer({ r, single, clock }: { r: Respondent; single: boolean; clock: ReturnType<typeof useProofClock> }) {
   const showNav = !single && !r.blocker && r.screen.kind === 'block' && r.doc.settings.allowBack;
   return (
     <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 p-4 md:p-6">
-      <a
-        href="/"
-        target="_blank"
-        rel="noreferrer"
-        className="pointer-events-auto inline-flex items-center gap-1.5 rounded-[var(--form-radius)] bg-[var(--form-bg)]/80 px-2.5 py-1.5 text-xs opacity-60 backdrop-blur transition-opacity hover:opacity-100"
-      >
-        <MidnightMark className="size-3.5 text-[var(--form-midnight)]" title="" aria-hidden />
-        <span className="whitespace-nowrap">
-          <span className="hidden sm:inline">Sealed in your browser, recorded on Midnight</span>
-          <span className="sm:hidden">Recorded on Midnight</span> ·
-        </span>
-        <MitomeMark className="size-3.5 shrink-0" /> Mitome
-      </a>
+      {r.mode === 'live' && !r.blocker && r.screen.kind === 'block' ? (
+        <ProofPill stage={r.proofStage} clock={clock} />
+      ) : (
+        <a
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-[var(--form-radius)] bg-[var(--form-bg)]/80 px-2.5 py-1.5 text-xs opacity-60 backdrop-blur transition-opacity hover:opacity-100"
+        >
+          <MidnightMark className="size-3.5 text-[var(--form-midnight)]" title="" aria-hidden />
+          <span className="whitespace-nowrap">
+            <span className="hidden sm:inline">Sealed in your browser, recorded on Midnight</span>
+            <span className="sm:hidden">Recorded on Midnight</span> ·
+          </span>
+          <MitomeMark className="size-3.5 shrink-0" /> Mitome
+        </a>
+      )}
       {showNav && (
         <div className="pointer-events-auto flex overflow-hidden rounded-[var(--form-radius)] bg-[var(--form-accent)] text-[var(--form-button-text)]">
           <button
@@ -517,6 +621,45 @@ function Footer({ r, single }: { r: Respondent; single: boolean }) {
         </div>
       )}
     </footer>
+  );
+}
+
+/**
+ * The zero-knowledge proof, in plain sight: it is made in this browser while the person
+ * answers, so Submit is instant. The pill shows it starting, working (with a clock) and ready.
+ */
+function ProofPill({ stage, clock }: { stage: Respondent['proofStage']; clock: ReturnType<typeof useProofClock> }) {
+  const working = clock.running !== null;
+  const ready = stage === 'ready';
+  return (
+    <p
+      role="status"
+      aria-live="polite"
+      title="A zero-knowledge proof shows you passed the form’s checks without revealing your answers. It is made here, on your device, then checked on Midnight."
+      className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-current/10 bg-[var(--form-bg)]/85 px-3 py-1.5 text-xs backdrop-blur"
+    >
+      {ready ? (
+        <CheckIcon className="size-3.5 text-[var(--form-midnight)]" strokeWidth={2.5} />
+      ) : (
+        <span aria-hidden className="size-3 animate-spin rounded-full border-[1.5px] border-[var(--form-midnight)] border-r-transparent" />
+      )}
+      <MidnightMark className="size-3.5 text-[var(--form-midnight)]" title="" aria-hidden />
+      <span className="whitespace-nowrap">
+        {ready ? (
+          <>
+            <span className="font-medium">Proof ready</span>
+            <span className="opacity-60">{clock.took !== null ? ` · made on this device in ${seconds(clock.took)}` : ' · made on this device'}</span>
+          </>
+        ) : working ? (
+          <>
+            <span className="font-medium">Making your zero-knowledge proof</span>
+            <span className="opacity-60 tabular-nums"> · {seconds(clock.running!)}</span>
+          </>
+        ) : (
+          <span className="opacity-70">Starting the private prover</span>
+        )}
+      </span>
+    </p>
   );
 }
 
@@ -615,7 +758,7 @@ const isWebUrl = (url: string) => {
   }
 };
 
-function EndingScreen({ r, embedded }: { r: Respondent; embedded: boolean }) {
+function EndingScreen({ r, embedded, proofMs }: { r: Respondent; embedded: boolean; proofMs: number | null }) {
   const ending = (r.doc.endings.find((e) => e.id === (r.screen as { id: string }).id) ?? r.doc.endings[0]!) as Ending;
   const status = r.receipt?.status;
 
@@ -665,7 +808,7 @@ function EndingScreen({ r, embedded }: { r: Respondent; embedded: boolean }) {
       {r.mode === 'preview' ? (
         <p className="text-sm opacity-60">Preview: answers aren’t sent from here.</p>
       ) : (
-        r.receipt && <ReceiptCard r={r} receiptId={r.receipt.id} status={status ?? 'sponsoring'} />
+        r.receipt && <ReceiptCard r={r} receiptId={r.receipt.id} status={status ?? 'sponsoring'} proofMs={proofMs} />
       )}
     </motion.div>
   );
@@ -699,7 +842,9 @@ function SealStamp({ recorded }: { recorded: boolean }) {
 }
 
 /** The receipt, and deleting the answer, right here: inside an embed this frame is the only place holding the answer key. */
-function ReceiptCard({ r, receiptId, status }: { r: Respondent; receiptId: string; status: ReceiptStatus | 'stuck' }) {
+function ReceiptCard({ r, receiptId, status, proofMs }: { r: Respondent; receiptId: string; status: ReceiptStatus | 'stuck'; proofMs: number | null }) {
+  const net = networkOf(r.form.network);
+  const explorer = net.explorer?.(r.form.contractAddress);
   const [confirming, setConfirming] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -732,6 +877,24 @@ function ReceiptCard({ r, receiptId, status }: { r: Respondent; receiptId: strin
       <p className="text-sm opacity-60">
         {deleted ? 'Your answer is deleted. Midnight keeps the receipt that an answer was counted.' : 'Your receipt proves your answer was counted, without saying who you are.'}
       </p>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 border-t border-current/10 pt-3 text-sm">
+        <dt className="opacity-60">Proof</dt>
+        <dd>Made on this device{proofMs !== null ? ` in ${seconds(proofMs)}` : ''}</dd>
+        <dt className="opacity-60">Checked by</dt>
+        <dd className="flex min-w-0 items-center gap-1.5">
+          <MidnightMark className="size-3.5 shrink-0 text-[var(--form-midnight)]" title="" aria-hidden />
+          {explorer ? (
+            <a href={explorer} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1 underline decoration-current/30 underline-offset-4 hover:decoration-current">
+              <span className="truncate">This form’s contract on {net.label}</span>
+              <ArrowUpRightIcon className="size-3.5 shrink-0" />
+            </a>
+          ) : (
+            <span className="truncate">This form’s contract on {net.label}</span>
+          )}
+        </dd>
+        <dt className="opacity-60">Fee</dt>
+        <dd>Paid by Mitome, so you need no wallet</dd>
+      </dl>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         <Link to="/r/$id" params={{ id: receiptId }} target="_blank" className="font-medium underline-offset-4 hover:underline">
           View receipt

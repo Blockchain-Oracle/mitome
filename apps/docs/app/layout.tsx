@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Inter, Geist_Mono } from "next/font/google"
 import { Provider } from "@/components/provider"
 import { OG, SITE } from "@/lib/site"
 import "./global.css"
 
 // The app's faces: Geist for everything, Geist Mono for addresses, ids and code.
-const sans = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist" })
+const sans = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" })
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 
 export const metadata: Metadata = {
