@@ -99,7 +99,7 @@ function NewForm() {
     <div className="mx-auto grid w-full max-w-[940px] gap-8 px-4 py-8 sm:px-6 md:grid-cols-[300px_minmax(0,1fr)] md:py-10">
       {/* Left: the cover, as on the form's own page */}
       <div className="space-y-3">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted shadow-float">
+        <div className="relative aspect-[5/2] overflow-hidden rounded-2xl bg-muted shadow-float md:aspect-square">
           <img src={COVERS[cover]} alt="" className="size-full object-cover" />
           <Button
             size="icon-sm"
