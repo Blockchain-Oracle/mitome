@@ -35,5 +35,45 @@ export const DOCS = {
   build: docs("/build"),
 } as const
 
+/** The demo film: on YouTube once uploaded (its id), 3:33, recorded live on Midnight Preview. */
+export const FILM = {
+  youtube: "",
+  length: "3:33",
+  recorded: "30 November 2026",
+  chapters: [
+    [0, "The ID a form should never need"],
+    [18, "What Mitome is"],
+    [28, "The problem: 70,000 ID photos"],
+    [47, "Checking an age without the ID"],
+    [65, "Let’s build one: an over-18 launch party"],
+    [78, "The checks, and what the form learns"],
+    [93, "The giveaway: a fair draw"],
+    [102, "Publish: its own contract on Midnight"],
+    [113, "The guest"],
+    [126, "The passport scan, step by step"],
+    [150, "The draw, checked by anyone"],
+    [163, "The winners’ tickets"],
+    [173, "Or just ask Claude"],
+    [185, "The rest, and the docs"],
+    [194, "Try it: scan the code"],
+  ] as [number, string][],
+} as const
+
+/** The pitch deck: nine slides, as images and one PDF. */
+export const DECK = {
+  pdf: "/pitch/mitome-pitch.pdf",
+  slides: [
+    "Forms that check, without collecting",
+    "Forms collect what they only need to check",
+    "People prove facts. The form learns “passed”.",
+    "Every form is its own contract on Midnight",
+    "A whole form builder, with privacy built in",
+    "Live on Midnight’s test networks today",
+    "Hosts of oversubscribed events come first",
+    "Honest limits, and what comes next",
+    "Answer a real form in one minute",
+  ],
+} as const
+
 /** Link previews: one size for every page. */
 export const OG = { width: 1200, height: 630 } as const

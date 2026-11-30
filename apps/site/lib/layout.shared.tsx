@@ -42,14 +42,14 @@ export function baseOptions(): BaseLayoutProps {
   }
 }
 
-/** The home page's bar also names the docs' sections (inside the docs they're the tabs). */
+/** The site's bar: the film, the pitch and the docs, then the app. Three words, nothing else. */
 export function homeOptions(): BaseLayoutProps {
   const base = baseOptions()
   return {
     ...base,
     links: [
-      { text: "Try one", url: "/#demo" },
-      { text: "Product", url: "/#product" },
+      { text: "Demo", url: "/demo", active: "url" },
+      { text: "Pitch", url: "/pitch", active: "url" },
       { text: "Docs", url: SITE.docs },
       openApp,
     ],

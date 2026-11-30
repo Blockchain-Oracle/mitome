@@ -2,19 +2,33 @@ import type { BaseLayoutProps, LinkItemType } from "fumadocs-ui/layouts/shared"
 import { Mark, MidnightMark } from "@/components/mark"
 import { DOCS, SITE } from "./site"
 
-/** The one filled action in the bar, ink like the app's own primary buttons. */
+/** The one filled action in the bar, ink like the app's own primary buttons, with the film and the pitch beside it. */
 const openApp: LinkItemType = {
   type: "custom",
   secondary: true,
   children: (
-    <a
-      href={SITE.app}
-      className="inline-flex h-8 items-center rounded-md bg-fd-primary px-3 text-[13px] font-medium whitespace-nowrap text-fd-primary-foreground transition-opacity hover:opacity-85"
-    >
-      Open Mitome
-    </a>
+    <span className="flex items-center gap-1">
+      <a href={`${SITE.home}/demo`} className="hidden h-8 items-center rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground xl:inline-flex">
+        Demo
+      </a>
+      <a href={`${SITE.home}/pitch`} className="hidden h-8 items-center rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground xl:inline-flex">
+        Pitch
+      </a>
+      <a
+        href={SITE.app}
+        className="inline-flex h-8 items-center rounded-md bg-fd-primary px-3 text-[13px] font-medium whitespace-nowrap text-fd-primary-foreground transition-opacity hover:opacity-85"
+      >
+        Open Mitome
+      </a>
+    </span>
   ),
 }
+
+/** On phones the bar folds into a menu: the film and the pitch live there. */
+const menuOnly: LinkItemType[] = [
+  { text: "Demo", url: `${SITE.home}/demo`, on: "menu", external: true },
+  { text: "Pitch", url: `${SITE.home}/pitch`, on: "menu", external: true },
+]
 
 /** The bar on every page: Mitome's seal and name, "on Midnight", GitHub, and the app. */
 export function baseOptions(): BaseLayoutProps {
@@ -34,7 +48,7 @@ export function baseOptions(): BaseLayoutProps {
       ),
       url: "/",
     },
-    links: [openApp],
+    links: [...menuOnly, openApp],
   }
 }
 
@@ -50,6 +64,7 @@ export function homeOptions(): BaseLayoutProps {
       { text: "AI agents", url: "/agents", active: "nested-url" },
       { text: "Midnight", url: DOCS.midnight, active: "nested-url" },
       { text: "Build", url: DOCS.build, active: "nested-url" },
+      ...menuOnly,
       openApp,
     ],
   }

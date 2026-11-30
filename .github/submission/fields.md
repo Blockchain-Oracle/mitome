@@ -63,6 +63,8 @@ What we built, all live on Midnight Preview and Preprod:
 
 8. A redesign of every screen: New form on one page, each form's Overview (next steps, its link, what blocks publishing, its contract on Midnight), event pages with a Registration card that says what you prove, a guest workspace in one click, light and dark in Midnight's own colours, and a live demo form on the landing page.
 
+Every transaction so far (20, on Preview and Preprod) is listed in the README with Midnight Explorer links.
+
 Answer a live form in a minute: https://mitome.84.46.247.92.sslip.io/#demo
 Try it free, no sign-up: https://app.mitome.84.46.247.92.sslip.io/try
 A live draw on Preview you can rerun: https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries
@@ -83,7 +85,7 @@ Code and README: https://github.com/Blockchain-Oracle/mitome
 
 | Item | Link | Status |
 |---|---|---|
-| GitHub repository (public, topic `midnightntwrk`) | https://github.com/Blockchain-Oracle/mitome | **Private today, no topics: Abu makes it public and adds `midnightntwrk` and `compact`** |
+| GitHub repository (public, topic `midnightntwrk`) | https://github.com/Blockchain-Oracle/mitome | Topics `midnightntwrk` and `compact` set; description and website set. **Still private: Abu makes it public** |
 | README | https://github.com/Blockchain-Oracle/mitome#readme | Ready |
 | Live app | https://app.mitome.84.46.247.92.sslip.io | Live |
 | Docs | https://docs.mitome.84.46.247.92.sslip.io | Live |

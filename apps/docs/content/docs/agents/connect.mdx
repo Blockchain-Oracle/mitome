@@ -1,6 +1,6 @@
 ---
 title: "Connect your assistant"
-description: "Paste one address into Claude, Claude Code, ChatGPT or Cursor, sign in to Mitome, and allow it."
+description: "One click in Claude, or paste one address into Claude Code, ChatGPT or Cursor; sign in to Mitome, and allow it."
 icon: Plug
 ---
 
@@ -10,7 +10,9 @@ Mitome's MCP server lives at your Mitome API address plus `/mcp`, for example `h
 
 <Tabs items={["Claude", "Claude Code", "Cursor and others"]}>
 <Tab value="Claude">
-**Settings → Connectors → Add custom connector**, then paste the address. Claude opens Mitome to sign in.
+[**Add Mitome to Claude in one click**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mitome&connectorUrl=https%3A%2F%2Fapi.mitome.84.46.247.92.sslip.io%2Fmcp): Claude opens with the name and address filled in. Press **Add**, then **Connect**, and Claude opens Mitome to sign in.
+
+Or do it by hand: **Customize → Connectors → Add custom connector**, name `Mitome`, then paste the address.
 </Tab>
 <Tab value="Claude Code">
 ```bash

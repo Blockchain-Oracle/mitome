@@ -308,7 +308,7 @@ All 20 transactions the hosted app has made, read from Midnight's indexer (`cont
 <details>
 <summary><b>AI agents</b>: build and publish from Claude, ChatGPT or Cursor</summary>
 
-- A remote MCP server behind Mitome's own OAuth sign-in, with tools to list, create, edit, check, preview, publish, duplicate and count forms, and links back into the app ([`mcp/server.ts`](apps/api/src/mcp/server.ts)). It never reads an answer or a claim; the demo form on the landing page was made and published with it. [AI agents](https://docs.mitome.84.46.247.92.sslip.io/agents)
+- A remote MCP server behind Mitome's own OAuth sign-in, with tools to list, create, edit, check, preview, publish, duplicate and count forms, and links back into the app ([`mcp/server.ts`](apps/api/src/mcp/server.ts)). It never reads an answer or a claim; the demo form on the landing page was made and published with it. [Add Mitome to Claude in one click](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mitome&connectorUrl=https%3A%2F%2Fapi.mitome.84.46.247.92.sslip.io%2Fmcp) · [AI agents](https://docs.mitome.84.46.247.92.sslip.io/agents)
 </details>
 
 ## Under the hood
