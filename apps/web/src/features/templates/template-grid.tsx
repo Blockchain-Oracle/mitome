@@ -15,15 +15,15 @@ import { cn } from '@mitome/ui/lib/utils';
 import { useCreateForm } from '@/features/forms/queries';
 import { CHECK_LABELS, type Template } from './catalog';
 
-/** Creates a form from a template and opens it in the editor (with the first-run tour when `tour`). */
-export function useStartFromTemplate(tour = false) {
+/** Creates a form from a template and opens it on its Overview. */
+export function useStartFromTemplate(_tour = false) {
   const navigate = useNavigate();
   const create = useCreateForm();
   const [startingId, setStartingId] = useState<string | null>(null);
   const start = (t: Template) => {
     setStartingId(t.id);
     create.mutate(t.document(), {
-      onSuccess: (form) => void navigate({ to: '/forms/$formId', params: { formId: form.id }, search: tour ? { tour: true } : {} }),
+      onSuccess: (form) => void navigate({ to: '/forms/$formId', params: { formId: form.id } }),
       onError: (err) => {
         setStartingId(null);
         toast.error(err.message);

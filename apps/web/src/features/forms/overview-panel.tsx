@@ -2,6 +2,7 @@
 // A form's Overview, after Luma's event Overview: what to do next, the page people see
 // with its link, what still blocks publishing, and where the form lives on Midnight.
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangleIcon,
   ArrowUpRightIcon,
@@ -22,6 +23,7 @@ import { MitomeMark } from '@mitome/ui/components/mitome-mark';
 import { cn } from '@mitome/ui/lib/utils';
 import type { FormDetail } from '@/lib/api';
 import { networkOf } from '@/lib/networks';
+import { midnightStatus } from '@/features/forms/queries';
 
 type Tab = 'content' | 'share' | 'results' | 'settings';
 
@@ -74,7 +76,9 @@ export function OverviewPanel({
   const event = doc.settings.event;
   const checks = checksOf(doc).length;
   const questions = doc.blocks.length - checks;
-  const net = networkOf(form.network);
+  // A draft isn't on a network yet: name the one this server publishes to first.
+  const defaultNetwork = useQuery(midnightStatus).data?.midnight.networks[0]?.network;
+  const net = networkOf(form.network ?? defaultNetwork);
   const explorer = form.contractAddress && net.explorer ? net.explorer(form.contractAddress) : null;
   const cover = doc.theme.coverImageUrl;
   const ev = event ? when(event.startsAt, event.endsAt, event.timeZone) : null;
