@@ -10,7 +10,6 @@ import {
   CopyIcon,
   ListChecksIcon,
   MapPinIcon,
-  QrCodeIcon,
   RocketIcon,
   ScanLineIcon,
   Share2Icon,
@@ -19,6 +18,7 @@ import {
 import { checksOf, type FormDocument } from '@mitome/form-schema';
 import { Button } from '@mitome/ui/components/button';
 import { MidnightMark } from '@mitome/ui/components/midnight-mark';
+import { MitomeMark } from '@mitome/ui/components/mitome-mark';
 import { cn } from '@mitome/ui/lib/utils';
 import type { FormDetail } from '@/lib/api';
 import { networkOf } from '@/lib/networks';
@@ -110,7 +110,7 @@ export function OverviewPanel({
         <section aria-label="The form page" className="self-start overflow-hidden rounded-2xl border bg-card shadow-float">
           <div className="flex gap-4 p-4">
             <div className="size-28 shrink-0 overflow-hidden rounded-xl bg-muted sm:size-32">
-              {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <div className="flex size-full items-center justify-center text-subtle-foreground"><QrCodeIcon /></div>}
+              {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <div className="flex size-full items-center justify-center"><MitomeMark className="size-10 opacity-40 grayscale" /></div>}
             </div>
             <div className="min-w-0 space-y-2">
               <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium', live ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground')}>

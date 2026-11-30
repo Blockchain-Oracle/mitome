@@ -56,7 +56,7 @@ export function GuestBanner({ me }: { me: Me }) {
   if (!me.user.isGuest) return null;
   const sentTo = pendingEmail(me.user.id);
   return (
-    <div className="flex items-center justify-center gap-x-3 border-y bg-background/70 px-4 py-1.5 text-[13px] backdrop-blur">
+    <div className="flex items-center justify-center gap-x-3 border-b bg-muted/60 px-4 py-1.5 text-[13px]">
       <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-seal" />
       <p className="min-w-0 truncate text-muted-foreground">
         {sentTo ? (

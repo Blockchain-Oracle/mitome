@@ -78,23 +78,23 @@ const template = (id: string, name: string, description: string, icon: LucideIco
 };
 
 export const TEMPLATES: readonly Template[] = [
-  template('rsvp', 'Event RSVP', 'Guest list for an over-18 night: name, plus-one, age proven without a birthday, and a ticket each.', CalendarCheckIcon, 'events', '/covers/asanoha-shu.svg'),
-  template('meetup', 'Meetup', 'First-come seats for a community night, each with a ticket for the door.', UsersIcon, 'events', '/covers/ichimatsu-night.svg'),
-  template('launch-party', 'Launch party', 'A big night with more fans than room: over 18s, one entry each, winners drawn fairly and ticketed.', PartyPopperIcon, 'events', '/covers/seigaiha-night.svg'),
+  template('rsvp', 'Event RSVP', 'An over-18 night: name, guest, food needs, age proven without a birthday, a ticket that admits two.', CalendarCheckIcon, 'events', '/covers/asanoha-shu.svg'),
+  template('meetup', 'Meetup', 'First-come seats for a community night, with a ticket for the door. No proof needed.', UsersIcon, 'events', '/covers/ichimatsu-night.svg'),
+  template('launch-party', 'Launch party', 'More fans than room: over 18s, one entry each, 200 winners drawn fairly, each ticket admits two.', PartyPopperIcon, 'events', '/covers/seigaiha-night.svg'),
   template('ticket-lottery', 'Ticket lottery', 'Tickets drawn by Midnight after entries close. One entry per real person; nobody can rig it.', TicketIcon, 'events', '/covers/uroko-shu.svg'),
-  template('workshop', 'Workshop seats', 'Seats for a class, first come, one each, with a ticket for the door.', PresentationIcon, 'events', '/covers/kikko-ink.svg'),
-  template('limited-drop', 'Limited drop', 'Merch or sneakers for fans, not resellers. Over 18s, one entry each, drawn fairly.', ShoppingBagIcon, 'fair', '/covers/seigaiha-kon.svg'),
-  template('giveaway', 'Giveaway', 'A few winners from real people in the countries you choose.', GiftIcon, 'fair', '/covers/shippo-ink.svg'),
-  template('beta-spots', 'Beta testers', 'A fixed number of spots, first come, one per person.', FlaskConicalIcon, 'fair', '/covers/asanoha-night.svg'),
-  template('airdrop', 'Airdrop eligibility', 'Real, unique people from allowed countries who aren’t on sanctions lists.', GiftIcon, 'fair', '/covers/uroko-shu.svg'),
+  template('workshop', 'Workshop seats', '30 seats for a class, first come, with a ticket for the door. No proof needed.', PresentationIcon, 'events', '/covers/kikko-ink.svg'),
+  template('limited-drop', 'Limited drop', 'Merch or sneakers for fans, not resellers: one entry per real person, drawn fairly.', ShoppingBagIcon, 'fair', '/covers/seigaiha-kon.svg'),
+  template('giveaway', 'Giveaway', 'A few winners from real people in the countries you allow.', GiftIcon, 'fair', '/covers/shippo-ink.svg'),
+  template('vote', 'Community vote', 'One real person, one vote, and nobody sees who voted for what.', ListChecksIcon, 'fair', '/covers/asanoha-night.svg'),
+  template('beta-spots', 'Beta testers', '40 spots, first come, one per real person.', FlaskConicalIcon, 'fair', '/covers/asanoha-night.svg'),
+  template('airdrop', 'Airdrop eligibility', 'One claim per real person, screened against sanctions lists, with the wallet to send to.', GiftIcon, 'fair', '/covers/uroko-shu.svg'),
   template('waitlist', 'Waitlist', 'Sign-ups from real people, one each, so bots can’t jump the queue.', HourglassIcon, 'signups', '/covers/kikko-ink.svg'),
-  template('allowlist', 'Allowlist sign-up', 'Take wallet addresses only from people who pass your checks.', ListChecksIcon, 'signups', '/covers/seigaiha-kon.svg'),
-  template('application', 'Application', 'Grants, ambassadors and fellowships, with one application per person.', FilePenLineIcon, 'signups', '/covers/shippo-ink.svg'),
-  template('team-feedback', 'Anonymous team feedback', 'Only your team can answer, and you never learn who said what.', MessageSquareLockIcon, 'feedback', '/covers/ichimatsu-night.svg'),
-  template('survey', 'Community survey', 'One answer per holder of your token.', ChartBarIcon, 'feedback', '/covers/asanoha-shu.svg'),
+  template('application', 'Grant application', 'One application per person from an allowed country: who, what, how much.', FilePenLineIcon, 'signups', '/covers/shippo-ink.svg'),
+  template('team-feedback', 'Anonymous team feedback', 'Only your team can answer (work email), and you never learn who said what.', MessageSquareLockIcon, 'feedback', '/covers/ichimatsu-night.svg'),
+  template('survey', 'Token holder survey', 'One answer per holder of your token.', ChartBarIcon, 'feedback', '/covers/asanoha-shu.svg'),
   template('blank', 'Blank form', 'Start from nothing and add the questions and checks you need.', FilePlus2Icon, null, ''),
 ];
 
 /** What onboarding and an empty forms list offer as a first form: the things Mitome does best. */
-const STARTERS = ['ticket-lottery', 'rsvp', 'limited-drop', 'workshop', 'giveaway', 'meetup'];
+const STARTERS = ['rsvp', 'ticket-lottery', 'vote', 'limited-drop', 'workshop', 'meetup'];
 export const STARTER_TEMPLATES = STARTERS.map((id) => TEMPLATES.find((t) => t.id === id)!);

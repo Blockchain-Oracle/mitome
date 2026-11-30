@@ -13,61 +13,64 @@
   color-scheme: light;
   --radius: 0.625rem;
 
+  /* Light is Midnight's own palette (midnight.network/brand-hub): white paper, Midnight Black ink,
+     crisp hairlines, and the bright blue only where Midnight is. No grey page, no haze. */
   --background: #ffffff;
-  --canvas: #f8f8f8;
-  --chalk: #f1f1f1;
-  --foreground: #151515;
+  --canvas: #ffffff;
+  --chalk: #f5f5f5;
+  --foreground: #0a0a0a;
   --card: #ffffff;
-  --card-foreground: #151515;
+  --card-foreground: #0a0a0a;
   --popover: #ffffff;
-  --popover-foreground: #151515;
-  --primary: #151515;
+  --popover-foreground: #0a0a0a;
+  --primary: #0a0a0a;
   --primary-foreground: #ffffff;
-  --secondary: #f1f1f1;
-  --secondary-foreground: #151515;
-  --muted: #f4f4f4;
-  --muted-foreground: #6e6e6e;
-  --subtle-foreground: #9b9b9b;
-  --accent: #efefef;
-  --accent-foreground: #151515;
-  --border: #ebebeb;
-  --border-strong: #dadada;
-  --input: #e2e2e2;
-  --ring: #8a8a8a;
+  --secondary: #f3f3f3;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f5f5f5;
+  --muted-foreground: #5c5c5c;
+  --subtle-foreground: #8a8a8a;
+  --accent: #f0f0f0;
+  --accent-foreground: #0a0a0a;
+  --border: #e6e6e6;
+  --border-strong: #cfcfcf;
+  --input: #d6d6d6;
+  --ring: #0000fe;
 
+  /* Mitome's seal: sealed, won, the brand mark. */
   --seal: #e0452f;
   --seal-foreground: #ffffff;
-  --seal-soft: #fdeeeb;
-  /* Midnight's own blue (midnight.network/brand-hub: Blue #0000FE). */
+  --seal-soft: #fdefec;
+  /* Midnight's own blue (Blue #0000FE). */
   --midnight: #0000fe;
   --midnight-foreground: #ffffff;
-  --midnight-soft: #ececff;
+  --midnight-soft: #f0f0ff;
   --verified: var(--midnight);
   --verified-foreground: var(--midnight-foreground);
   --success: #15803d;
   --warning: #b45309;
   --destructive: #dc2626;
 
-  --chart-1: #151515;
-  --chart-2: #6e6e6e;
-  --chart-3: #9b9b9b;
-  --chart-4: #dadada;
+  --chart-1: #0a0a0a;
+  --chart-2: #5c5c5c;
+  --chart-3: #8a8a8a;
+  --chart-4: #cfcfcf;
   --chart-5: #0000fe;
 
-  --sidebar: #f8f8f8;
-  --sidebar-foreground: #151515;
-  --sidebar-primary: #151515;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0a0a0a;
+  --sidebar-primary: #0a0a0a;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #efefef;
-  --sidebar-accent-foreground: #151515;
-  --sidebar-border: #ebebeb;
-  --sidebar-ring: #8a8a8a;
+  --sidebar-accent: #f0f0f0;
+  --sidebar-accent-foreground: #0a0a0a;
+  --sidebar-border: #e6e6e6;
+  --sidebar-ring: #0000fe;
 
-  /* The soft colour at the top of every page (Luma's wash, in Midnight's indigo). */
-  --wash: radial-gradient(120% 340px at 50% -80px, #e4e4ff 0%, rgb(228 228 255 / 0.45) 45%, transparent 100%);
+  /* No wash in light: white paper is the look. Dark keeps a faint Midnight glow. */
+  --wash: none;
 
-  --window-shadow: 0 0 0 1px rgb(21 21 21 / 0.06), 0 1px 2px 0 rgb(21 21 21 / 0.04), 0 12px 32px -8px rgb(21 21 21 / 0.14);
-  --float-shadow: 0 0 0 1px rgb(21 21 21 / 0.05), 0 1px 3px 0 rgb(21 21 21 / 0.04), 0 8px 24px -12px rgb(21 21 21 / 0.1);
+  --window-shadow: 0 0 0 1px rgb(10 10 10 / 0.08), 0 2px 4px 0 rgb(10 10 10 / 0.04), 0 16px 36px -12px rgb(10 10 10 / 0.16);
+  --float-shadow: 0 0 0 1px rgb(10 10 10 / 0.07), 0 1px 2px 0 rgb(10 10 10 / 0.05), 0 6px 16px -10px rgb(10 10 10 / 0.12);
 }
 
 .dark {

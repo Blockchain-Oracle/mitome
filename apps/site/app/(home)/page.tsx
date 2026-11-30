@@ -166,7 +166,7 @@ function Closing() {
     <section className="relative overflow-hidden border-t border-fd-border">
       <div className="mx-auto flex max-w-[48rem] flex-col items-center px-5 py-24 text-center">
         <h2 className="text-[clamp(2rem,4.6vw,3.2rem)] leading-[1.05] font-semibold tracking-[-0.04em] text-balance">
-          Your next sign-up, <span className="bg-gradient-to-r from-[var(--seal)] to-[var(--midnight)] bg-clip-text text-transparent">without the passport photos.</span>
+          Your next sign-up, <span className="text-fd-muted-foreground">without the passport photos.</span>
         </h2>
         <div className="mt-9 flex flex-wrap justify-center gap-3">
           <a href={TRY} className="inline-flex h-12 items-center gap-2 rounded-xl bg-fd-primary px-6 text-[15px] font-medium text-fd-primary-foreground transition-opacity hover:opacity-85">

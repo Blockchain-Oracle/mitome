@@ -94,93 +94,32 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
       settings: {},
       theme: {},
     }),
-  // Fair entry: scarce spots, one real person each, nobody keeps an ID.
-  'ticket-lottery': () =>
-    form(
-      'Win a ticket',
-      '20 tickets, drawn after entries close. One entry per person; nobody can enter twice or rig the draw. Winners get a ticket to show at the door.',
-      [q.short('What should we call you?', true), q.consent('Fair play', 'I’m entering once, for myself.'), check.person()],
-      'You’re in the draw. Keep your receipt: if you win, your ticket appears there.',
-      { closesAt: closesIn(7), draw: { winners: 20 }, ...event(14, 4) },
-      'Enter the draw',
-      '/covers/uroko-shu.svg',
-    ),
-  'limited-drop': () =>
-    form(
-      'Limited drop',
-      '100 pieces for real fans, not resellers. Over 18s only; one entry each, drawn after entries close.',
-      [q.choice('Which size?', ['S', 'M', 'L', 'XL']), check.age(18), check.person()],
-      'You’re in the draw. Keep your receipt to see if you won.',
-      { closesAt: closesIn(3), draw: { winners: 100 } },
-      'Enter the draw',
-    ),
-  'beta-spots': () =>
-    form(
-      'Beta testers',
-      '40 spots, first come. One per person, so every spot goes to someone real.',
-      [q.short('What should we call you?', true), q.choice('Which phone will you test on?', ['iPhone', 'Android']), q.email('Where should we send your invite?'), check.person()],
-      'Your spot is saved. Watch your inbox.',
-      { responseLimit: 40, fullMessage: 'All 40 beta spots are taken. Thanks for your interest.' },
-      'Grab a spot',
-    ),
-  workshop: () =>
-    form(
-      'Workshop seats',
-      '30 seats, first come. One seat per person, with a ticket for the door.',
-      [q.short('Your name', true), q.choice('How much have you built before?', ['Just starting', 'A few projects', 'I ship for a living']), q.email('Where should we send the details?')],
-      'Your seat is booked. Your ticket is on your receipt.',
-      { responseLimit: 30, fullMessage: 'The workshop is full. Thanks for stopping by.', ...event(10, 3) },
-      'Book a seat',
-      '/covers/kikko-ink.svg',
-    ),
-  giveaway: () =>
-    form(
-      'Giveaway',
-      '3 winners, drawn by Midnight after entries close. Real people only, one entry each.',
-      [q.short('What should we call you?', true), check.person(), check.country()],
-      'You’re in. Keep your receipt to see if you won.',
-      { closesAt: closesIn(5), draw: { winners: 3 } },
-      'Enter',
-    ),
-  waitlist: () =>
-    form('Join the waitlist', 'One spot per person. No bots, no duplicates.', [q.email('Where should we send your invite?'), q.short('What will you use it for?'), check.person()], "You're on the list."),
-  allowlist: () =>
-    form(
-      'Allowlist sign-up',
-      'Prove you qualify without sharing your documents.',
-      [q.short('Wallet to add to the allowlist', true), check.person(), check.country(), check.identity()],
-      "You're on the allowlist.",
-    ),
-  application: () =>
-    form('Grant application', 'Tell us about your project. One application per person.', [
-      q.short('Project name', true),
-      q.email('How can we reach you?'),
-      q.url('Link to the project'),
-      q.long('What will you build with the grant?', true),
-      q.choice('How much are you asking for?', ['Under $5k', '$5k to $25k', 'Over $25k']),
-      check.person(),
-      check.country(),
-    ]),
+  // The rule (context/product-fidelity/templates-review.md): ask only what the organiser uses, and prove
+  // only what the form breaks without: one real person when something is scarce or counted, age only
+  // for an age-restricted event, country or identity only where the law or the money demands it.
+
+  // Events
   rsvp: () =>
     form(
       'You’re invited',
-      'Let us know you’re coming. It’s an over-18 night: you prove your age with your passport, and only “yes” is shared, never your birthday.',
+      'An over-18 night. You prove your age on your phone; only “yes” is shared, never your birthday.',
       [
         q.short('Your name', true),
-        q.choice('Are you bringing a plus-one?', ['Just me', 'Me and one guest']),
+        q.short('Your guest’s name (if you’re bringing one)'),
+        q.short('Anything we should know about food?'),
         q.consent('House rules', 'I agree to the event’s code of conduct.'),
         check.age(18),
       ],
       'You’re on the list. Your ticket is on your receipt; show it at the door.',
-      event(14, 4),
+      { ...event(14, 4), guests: 1 },
       'RSVP',
       '/covers/asanoha-shu.svg',
     ),
   meetup: () =>
     form(
       'Community meetup',
-      '60 seats, first come. Grab one and bring your ticket; we scan it at the door.',
-      [q.short('What should we call you?', true), q.long('What are you working on?'), q.yesNo('First time at one of our meetups?')],
+      '60 seats, first come. Bring your ticket; we scan it at the door.',
+      [q.short('What should we call you?', true), q.email('Where should we send the venue details?'), q.long('What are you working on?'), q.yesNo('First time at one of our meetups?')],
       'Your seat is saved. Your ticket is on your receipt.',
       { responseLimit: 60, fullMessage: 'All 60 seats are taken. Thanks for stopping by.', ...event(7, 3) },
       'Get a seat',
@@ -189,27 +128,112 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
   'launch-party': () =>
     form(
       'Launch party',
-      '200 spots, drawn fairly after entries close. Over 18s only, one entry each. Winners get a ticket for the door.',
-      [q.short('What should we call you?', true), q.choice('Are you bringing a plus-one?', ['Just me', 'Me and one guest']), check.age(18), check.person()],
+      '200 spots, drawn fairly after entries close. Over 18s, one entry each, and every ticket admits you and a friend.',
+      [q.short('What should we call you?', true), check.age(18), check.person()],
       'You’re in the draw. If you win, your ticket appears on your receipt.',
-      { closesAt: closesIn(5), draw: { winners: 200 }, ...event(12, 5) },
+      { closesAt: closesIn(5), draw: { winners: 200 }, ...event(12, 5), guests: 1 },
       'Enter the draw',
       '/covers/seigaiha-night.svg',
     ),
+  'ticket-lottery': () =>
+    form(
+      'Win a ticket',
+      '20 tickets, drawn after entries close. One entry per real person, and nobody can rig the draw.',
+      [q.short('What should we call you?', true), q.choice('How did you hear about it?', ['A friend', 'Social media', 'Newsletter', 'Somewhere else']), check.person()],
+      'You’re in the draw. Keep your receipt: if you win, your ticket appears there.',
+      { closesAt: closesIn(7), draw: { winners: 20 }, ...event(14, 4) },
+      'Enter the draw',
+      '/covers/uroko-shu.svg',
+    ),
+  workshop: () =>
+    form(
+      'Workshop seats',
+      '30 seats, first come, each with a ticket for the door.',
+      [q.short('Your name', true), q.choice('How much have you built before?', ['Just starting', 'A few projects', 'I ship for a living']), q.email('Where should we send the materials?')],
+      'Your seat is booked. Your ticket is on your receipt.',
+      { responseLimit: 30, fullMessage: 'The workshop is full. Thanks for stopping by.', ...event(10, 3) },
+      'Book a seat',
+      '/covers/kikko-ink.svg',
+    ),
+
+  // Fair entry
+  'limited-drop': () =>
+    form(
+      'Limited drop',
+      '100 pieces for fans, not resellers: one entry per real person, drawn after entries close.',
+      [q.short('Your name', true), q.choice('Which size?', ['S', 'M', 'L', 'XL']), check.person()],
+      'You’re in the draw. Keep your receipt to see if you won.',
+      { closesAt: closesIn(3), draw: { winners: 100 } },
+      'Enter the draw',
+    ),
+  giveaway: () =>
+    form(
+      'Giveaway',
+      '3 winners, drawn by Midnight after entries close. Real people from allowed countries, one entry each.',
+      [q.short('What should we call you?', true), q.choice('How did you find us?', ['X', 'Discord', 'A friend', 'Somewhere else']), check.person(), check.country()],
+      'You’re in. Keep your receipt to see if you won.',
+      { closesAt: closesIn(5), draw: { winners: 3 } },
+      'Enter',
+    ),
+  'beta-spots': () =>
+    form(
+      'Beta testers',
+      '40 spots, first come. One per real person, so every spot goes to someone who’ll use it.',
+      [
+        q.short('What should we call you?', true),
+        q.choice('Which phone will you test on?', ['iPhone', 'Android']),
+        q.email('Where should we send your invite?'),
+        q.long('What would you use it for?'),
+        check.person(),
+      ],
+      'Your spot is saved. Watch your inbox.',
+      { responseLimit: 40, fullMessage: 'All 40 beta spots are taken. Thanks for your interest.' },
+      'Grab a spot',
+    ),
+  airdrop: () =>
+    form(
+      'Airdrop eligibility',
+      'One claim per real person, checked against sanctions lists. Your passport never leaves your phone.',
+      [q.short('Wallet address to receive it', true), check.person(), check.identity()],
+      'You’re eligible. Watch your wallet.',
+    ),
+  vote: () =>
+    form(
+      'Community vote',
+      'One real person, one vote. Nobody, not even us, can see who voted for what.',
+      [q.choice('What should we build next?', ['Mobile app', 'More languages', 'Lower fees']), q.long('Why? (optional)'), check.person()],
+      'Your vote is counted. Your receipt proves it, without saying who you are.',
+      { closesAt: closesIn(5) },
+      'Vote',
+    ),
+
+  // Sign-ups
+  waitlist: () =>
+    form('Join the waitlist', 'One spot per real person. No bots, no duplicates.', [q.email('Where should we send your invite?'), q.short('What will you use it for?'), check.person()], 'You’re on the list.'),
+  application: () =>
+    form('Grant application', 'Tell us about your project. One application per person, from an allowed country.', [
+      q.short('Your name', true),
+      q.short('Project name', true),
+      q.email('How can we reach you?'),
+      q.url('Link to the project'),
+      q.long('What will you build with the grant?', true),
+      q.choice('How much are you asking for?', ['Under $5k', '$5k to $25k', 'Over $25k']),
+      check.person(),
+      check.country(),
+    ]),
+
+  // Feedback
   'team-feedback': () =>
-    form('Anonymous team feedback', 'Only the team can answer. The team reads your answer, never your email address.', [
+    form('Anonymous team feedback', 'Only the team can answer. We read your answer, never your email address.', [
       q.rating('How was this month?'),
       q.long('What should we start doing?'),
       q.long('What should we stop doing?'),
       check.workEmail(),
     ]),
   survey: () =>
-    form('Community survey', 'One answer per holder.', [q.nps('How likely are you to recommend us?'), q.choice('What do you want next?', ['Lower fees', 'More chains', 'Better docs'], true), q.long('Anything else?'), check.token()]),
-  airdrop: () =>
     form(
-      'Airdrop eligibility',
-      'Real, unique people only. Your documents never leave your phone.',
-      [q.short('Wallet to receive the airdrop', true), check.person(), check.country(), check.identity()],
-      "You're eligible. Watch your wallet.",
+      'Token holder survey',
+      'One answer per holder. Change the token in the check to yours.',
+      [q.nps('How likely are you to recommend us?'), q.choice('What do you want next?', ['Lower fees', 'More chains', 'Better docs'], true), q.long('Anything else?'), check.token()],
     ),
 };

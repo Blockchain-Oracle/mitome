@@ -56,7 +56,7 @@ export function TopBar({ me }: { me: Me }) {
   };
 
   return (
-    <header className="relative z-30 shrink-0">
+    <header className="relative z-30 shrink-0 border-b">
       <div className="flex h-14 items-center gap-2 px-3 sm:px-5">
         <Link to="/home" className="mr-2 flex items-center gap-2 rounded-lg px-1 py-1" aria-label="Mitome home">
           <MitomeMark className="size-6" />
