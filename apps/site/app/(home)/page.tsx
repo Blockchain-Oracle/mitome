@@ -72,7 +72,7 @@ function Demo() {
             <iframe title="A live Mitome form on Midnight Preview" src={`${SITE.app}/embed/${DEMO}`} className="block h-[560px] w-full" allow="camera; clipboard-write" />
           ) : (
             // biome-ignore lint/performance/noImgElement: a static export; the file is pre-sized
-            <img src="/shots/wide/respond-welcome.webp" alt="A Mitome form's first screen, protected by Midnight" className="block h-auto w-full" />
+            <img src="/shots/wide/demo-form.webp" alt="A Mitome event form: the cover, date and place, and a Registration card with spots left and Get a seat" className="block h-auto w-full" />
           )}
         </div>
         <div>
