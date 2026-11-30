@@ -16,11 +16,11 @@
   &nbsp;·&nbsp;
   <a href="https://mitome.site/#demo"><b>Answer a live form (1 min)</b></a>
   &nbsp;·&nbsp;
-  <a href="https://app.mitome.84.46.247.92.sslip.io/try"><b>Try it free, no sign-up</b></a>
+  <a href="https://mitome.site/try"><b>Try it free, no sign-up</b></a>
   &nbsp;·&nbsp;
   <a href="#try-it-in-five-minutes"><b>Judge's walkthrough</b></a>
   &nbsp;·&nbsp;
-  <a href="https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries"><b>A live draw on Preview</b></a>
+  <a href="https://mitome.site/draw"><b>A live draw on Preview</b></a>
   &nbsp;·&nbsp;
   <a href="https://mitome.site/pitch"><b>Pitch</b></a>
   &nbsp;·&nbsp;
@@ -44,10 +44,10 @@ Built for the **Midnight Buildathon, Wave 3** · track **Build Privacy-First App
 | **What it is** | A form builder (events, sign-ups, surveys) where people prove facts with zero-knowledge proofs instead of typing them, and each form is its own Compact contract on Midnight |
 | **Who it's for** | Anyone handing out something scarce or restricted: event hosts, drops, grants, beta programs, communities |
 | **Watch it** | [The demo, 3:33](https://youtu.be/ttS7X4CJdIQ) (also [with chapters](https://mitome.site/demo)) and [the pitch deck](https://mitome.site/pitch) |
-| **Try it** | [Answer the live demo form](https://mitome.site/#demo) on the landing page in a minute, or [start a workspace](https://app.mitome.84.46.247.92.sslip.io/try) with no email or wallet |
+| **Try it** | [Answer the live demo form](https://mitome.site/#demo) on the landing page in a minute, or [start a workspace](https://mitome.site/try) with no email or wallet |
 | **On Midnight** | One contract per form ([`form.compact`](packages/contract/contract/form.compact)); proofs made in the browser ([`engine.worker.ts`](apps/web/src/features/respond/engine.worker.ts)); one entry per person by nullifier; DUST fees sponsored ([`walletless.ts`](packages/contract/src/walletless.ts)); a draw seeded by a future block and sealed with `recordDraw` ([`draw.ts`](packages/contract/src/draw.ts)) |
 | **Privacy** | Answers sealed in the browser to the team's keys; checks share only "passed"; Mitome stores sealed answers it can't open ([who sees what](#who-sees-what)) |
-| **Proof it's live** | A lottery drawn by Preview block #252,859 that anyone can [rerun](https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries); the demo form's contract [`6d7e2409…ad1af9`](https://preview.midnightexplorer.com/contracts/0x6d7e2409835fbca8ec239f6c2fb9a2d3e51f32be94f8626c3cd1692876ad1af9) ([all proof](#proof)) |
+| **Proof it's live** | A lottery drawn by Preview block #252,859 that anyone can [rerun](https://mitome.site/draw); the demo form's contract [`6d7e2409…ad1af9`](https://preview.midnightexplorer.com/contracts/0x6d7e2409835fbca8ec239f6c2fb9a2d3e51f32be94f8626c3cd1692876ad1af9) ([all proof](#proof)) |
 | **AI agents** | A remote MCP server: Claude, ChatGPT or Cursor build and publish forms, never read answers ([`apps/api/src/mcp`](apps/api/src/mcp)) |
 | **Networks** | Midnight Preview and Preprod, live from one server |
 
@@ -94,7 +94,7 @@ A fresh guest workspace on the hosted app, following the [judge's walkthrough](#
 | Enter | Ada, Ken and Grace entered from three separate browsers, no account and no wallet. Each proof was made in their own browser; each entry was recorded on Midnight about 20 to 25 s after Submit |
 | Draw | Entries closed at 15:19 UTC. Preview block **#252,859** (15:20:00 UTC, the first block a minute later) seeded the draw: 2 winners from 3 entries, entries `af0323c9` and `b544b433` |
 | Seal | Opening **Results** (now called **Responses**) signed the result in the team member's browser with the workspace key and called `recordDraw` (15:21 UTC, transaction `00d05ad3…87dde8d08`); the contract now holds it for good |
-| Check | On the [public entries page](https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries), **Run the check** reread the block, the receipts and the sealed result from Midnight and reran the draw in the browser: the dice roll is the first block a minute after closing; 3 entries on Midnight, 3 in the draw; the same winners; the sealed fingerprint matches |
+| Check | On the [public entries page](https://mitome.site/draw), **Run the check** reread the block, the receipts and the sealed result from Midnight and reran the draw in the browser: the dice roll is the first block a minute after closing; 3 entries on Midnight, 3 in the draw; the same winners; the sealed fingerprint matches |
 
 <p align="center">
   <picture>
@@ -122,7 +122,7 @@ Everything below runs on the hosted app, on Midnight's Preview network. No email
 
 **The whole loop, as an organiser** (about 15 minutes, in a desktop browser):
 
-1. **Open** [app.mitome…/try](https://app.mitome.84.46.247.92.sslip.io/try) (or **Try it free** on the landing page). You get a real guest workspace with its own keys.
+1. **Open** [app.mitome…/try](https://mitome.site/try) (or **Try it free** on the landing page). You get a real guest workspace with its own keys.
 2. **Pick Ticket lottery** under "Your workspace is ready". The form opens on its **Overview**.
 3. **Remove the passport step** so you can enter without the ZKPassport app: in **Questions**, hover **Confirm you're one real person** in the list on the left, open its **⋯** menu, **Delete**. (Keep it if you have a passport and the [ZKPassport](https://zkpassport.id) app.)
 4. **Settings:** under **Spots**, set **Winners** to 2; under **Event and tickets**, set **Place** to "Online"; under **When it's open**, set **Closes** to about 10 minutes from now. **Overview** now says "Ready to publish".
@@ -144,7 +144,7 @@ To keep the workspace, press **Keep it** in the strip under the top bar and add 
 
 The film follows one form from start to finish, recorded live on Midnight Preview on 30 November 2026: an over-18 launch party built in a guest workspace, the age check and what the form learns, one real person for a fair giveaway, publishing its contract, a guest reaching the passport scan (the ZKPassport step is drawn, since no passport was scanned on camera), a draw anyone can rerun, the winners' tickets, and Claude building a form through Mitome's MCP server.
 
-To see it for yourself: answer the [live demo form](https://mitome.site/#demo), or open the [lottery from the journey above](https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries) and press **Run the check** to rerun its draw against Midnight from your own browser.
+To see it for yourself: answer the [live demo form](https://mitome.site/#demo), or open the [lottery from the journey above](https://mitome.site/draw) and press **Run the check** to rerun its draw against Midnight from your own browser.
 
 ## How it works
 
@@ -232,7 +232,7 @@ The required build: "Build privacy-enhanced applications using Midnight's ZK tec
 
 | What | Where |
 |---|---|
-| The lottery from the journey, on Preview | Contract [`103a40a6…f978f5`](https://preview.midnightexplorer.com/contracts/0x103a40a636eb815991838833ac072db0cb1202fbc228b7b73187e332a3f978f5) · [public entries page](https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries) |
+| The lottery from the journey, on Preview | Contract [`103a40a6…f978f5`](https://preview.midnightexplorer.com/contracts/0x103a40a636eb815991838833ac072db0cb1202fbc228b7b73187e332a3f978f5) · [public entries page](https://mitome.site/draw) |
 | The demo form on the landing page, on Preview (published 30 November 2026 through Mitome's MCP tools; answer it yourself) | Contract [`6d7e2409…ad1af9`](https://preview.midnightexplorer.com/contracts/0x6d7e2409835fbca8ec239f6c2fb9a2d3e51f32be94f8626c3cd1692876ad1af9) · [the form](https://app.mitome.84.46.247.92.sslip.io/f/vk0jx8g0) |
 | A checked form on Preprod (work-email check, answered from a phone-sized browser, "All 1 verified") | Contract `541e9182…055e0`, published in 21 s (block 3,547,819); answer recorded in 28.2 s (block 3,547,846) |
 | Timings and fees, measured | [`packages/contract/MEASUREMENTS.md`](packages/contract/MEASUREMENTS.md): proof in the browser 12.4 s warm; Submit to the thank-you screen 0.15 s when the proof is ready; recorded on Midnight in about 18 to 28 s; a form costs about 5.5 DUST to deploy and an answer 0.36 DUST |
