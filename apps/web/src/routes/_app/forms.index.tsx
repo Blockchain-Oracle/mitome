@@ -299,17 +299,20 @@ function NoForms() {
       <PageHeader
         title="Forms"
         actions={
-          <Button variant="outline" asChild>
-            <Link to="/templates">All templates</Link>
-          </Button>
+          <>
+            <Button variant="ghost" asChild>
+              <Link to="/forms" search={{ view: 'archived' }}>Archived</Link>
+            </Button>
+            <Button variant="ghost" asChild>
+              <Link to="/forms" search={{ view: 'trash' }}>Trash</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/forms/new">New form</Link>
+            </Button>
+          </>
         }
       />
-      <p className="eyebrow mb-3 flex items-center gap-2">
-        <span aria-hidden className="size-2 bg-seal" /> Start with a fair-entry form
-      </p>
-      <p className="mb-6 max-w-2xl font-serif text-[17px] leading-relaxed text-muted-foreground">
-        Each hands out something limited: one real person, one entry, with spots going first come or drawn on Midnight. Change anything after.
-      </p>
+      <p className="mb-6 text-[15px] text-muted-foreground">No forms yet. Start from one of these, or make your own.</p>
       <TemplateGrid templates={STARTER_TEMPLATES} start={start} startingId={startingId} />
     </Page>
   );

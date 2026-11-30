@@ -19,7 +19,7 @@ function Hero() {
   return (
     <section className="relative overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] [background-image:var(--wash)]" />
-      <div className="relative mx-auto flex max-w-[52rem] flex-col items-center px-5 pt-20 pb-16 text-center sm:pt-28">
+      <div className="relative mx-auto flex max-w-[52rem] flex-col items-center px-5 pt-20 pb-14 text-center sm:pt-24">
         <a
           href={SITE.midnight}
           target="_blank"
@@ -43,6 +43,15 @@ function Hero() {
           </a>
         </div>
         <p className="mt-4 text-[13px] text-fd-muted-foreground">No sign-up · No wallet · Live on Midnight Preview</p>
+      </div>
+      {/* The real product under the promise (Tally's pattern): a form's Overview, in the reader's theme. */}
+      <div className="relative mx-auto w-full max-w-[72rem] px-5 pb-20 sm:px-8">
+        <div className="overflow-hidden rounded-2xl border border-fd-border bg-fd-background shadow-window">
+          {/* biome-ignore lint/performance/noImgElement: a static export; the files are pre-sized */}
+          <img src="/shots/wide/hero-light.webp" alt="Mitome: a form's Overview with its event page, link, and the contract that checks every entry on Midnight" className="block h-auto w-full dark:hidden" />
+          {/* biome-ignore lint/performance/noImgElement: a static export; the files are pre-sized */}
+          <img src="/shots/wide/hero-dark.webp" alt="" aria-hidden className="hidden h-auto w-full dark:block" />
+        </div>
       </div>
     </section>
   )

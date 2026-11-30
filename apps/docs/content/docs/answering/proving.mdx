@@ -17,7 +17,7 @@ Age, country, real person and identity checks use [ZKPassport](https://zkpasspor
 
 One scan covers every passport check on the form. ZKPassport gives a different anonymous identifier for each form, so two forms can't tell they saw the same passport.
 
-<Phone src="/shots/phone/respond-passport.webp" alt="Phone: the same age check with an Open the passport app button and 'Come back here when the app says done'" caption="On a phone, the form hands off to the app" />
+On a phone, the same step has an **Open the passport app** button and "Come back here when the app says done".
 
 ## With a work email
 
@@ -40,9 +40,8 @@ For token and wallet-list checks, they pick a wallet already in their browser an
 ## What happens after
 
 <Phones>
-  <Phone src="/shots/phone/respond-email-verified.webp" alt="Phone: the work email check marked Verified, with a Submit button" caption="Verified, then Submit" />
   <Phone src="/shots/phone/respond-sealing.webp" alt="Phone: Sealing your answer, with Getting ready ticked and Checking your answer against the form's rules in progress" caption="Submitted before the proof was ready" />
   <Phone src="/shots/phone/respond-checked-recorded.webp" alt="Phone: Thanks, your answer is in, with the receipt card reading Recorded on Midnight" caption="Recorded on Midnight" />
 </Phones>
 
-When every check is passed, the checker gives their browser a **pass**: a signature saying "this person passed this form's checks", tied to a key only their browser holds. Their browser then checks Midnight that this identity hasn't answered the form already, and starts making the proof that it will send with the answer. The pass never names them, and it can't be used by anyone else or on another form. [How passes work](/build/checker).
+When every check is passed, the checker gives their browser a **pass**: a signature saying "this person passed this form's checks", tied to a key only their browser holds. Their browser then checks Midnight that this identity hasn't answered the form already, and starts making the proof that it will send with the answer. The pill at the bottom left of the form shows it, from **Making your zero-knowledge proof** with a clock to **Proof ready · made on this device in N s** ([What people see](/answering#the-proof-while-they-answer)). The pass never names them, and it can't be used by anyone else or on another form. [How passes work](/build/checker).

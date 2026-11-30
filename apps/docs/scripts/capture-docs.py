@@ -210,13 +210,161 @@ def owner(browser):
         page.goto(f"{APP}/settings")
         snap(page, "settings-workspace", None, wait=1500)
 
+    supper = forms.get("Northwind supper club") or party
+    dinner = forms.get("Founders dinner") or party
+
+    def results_views():
+        open_tab(page, feedback["id"], "results")
+        page.wait_for_timeout(2000)
+        page.get_by_role("navigation", name="Results views").get_by_role("button", name="Responses").click()
+        snap(page, "results-responses", None, wait=2000)
+        open_tab(page, supper["id"], "results")
+        page.wait_for_timeout(2000)
+        page.get_by_role("navigation", name="Results views").get_by_role("button", name="Guests").click()
+        snap(page, "results-guests", None, wait=2000)
+        open_tab(page, dinner["id"], "results")
+        snap(page, "results-draw", None, wait=3500)
+
+    def event_settings():
+        open_tab(page, supper["id"], "settings")
+        snap(page, "editor-event-settings", page.get_by_text(re.compile("^Event$|When it happens|Event details")).first.locator("xpath=ancestor::section[1]"), wait=1500)
+        open_tab(page, supper["id"], "share")
+        snap(page, "editor-share-tickets", page.get_by_text(re.compile("check-in", re.I)).first.locator("xpath=ancestor::section[1]"), wait=1500)
+
+    def add_block():
+        open_tab(page, feedback["id"], "content")
+        page.wait_for_timeout(1200)
+        page.get_by_role("button", name="Add").first.click()
+        snap(page, "editor-add-block", page.get_by_role("menu").or_(page.get_by_role("dialog")).first, wait=800)
+        page.keyboard.press("Escape")
+
+    def history():
+        open_tab(page, feedback["id"], "content")
+        page.get_by_role("button", name="Version history").click()
+        snap(page, "editor-history", page.get_by_role("dialog"), wait=1500)
+        page.keyboard.press("Escape")
+
+    def door():
+        page.goto(f"{APP}/check-in/{supper['id']}")
+        snap(page, "door-phone-tickets", None, wait=3000)
+
+    def settings_sections():
+        for section in ("team", "agents", "domain", "email", "lists", "webhooks"):
+            page.goto(f"{APP}/settings#{section}")
+            page.wait_for_timeout(1500)
+            target = page.locator(f"#{section}")
+            snap(page, f"settings-{section}", target if target.count() else None, wait=300)
+
     for name, fn in [
+        ("results views", results_views), ("event settings", event_settings), ("add block", add_block), ("history", history), ("door", door), ("settings sections", settings_sections),
         ("home", home), ("forms", forms_list), ("command menu", command_menu), ("new form", new_form), ("templates", templates),
         ("overview", overview), ("questions", questions), ("check", check_block), ("logic", logic), ("design", design),
         ("share", share), ("settings tab", settings_tab), ("responses", responses), ("publish", publish_dialog), ("claims", claims), ("settings", settings),
     ]:
         step(name, fn)
     ctx.close()
+
+
+def results_only(browser):
+    """Responses views, the draw panel, team settings (each on its own page load)."""
+    ctx = browser.new_context(color_scheme="light", **DESKTOP)
+    page = ctx.new_page()
+    sign_in(page, env("MITOME_DEMO_EMAIL"))
+    forms = forms_by_title(page)
+    feedback, supper, dinner = forms["Product feedback"], forms["Northwind supper club"], forms["Founders dinner"]
+
+    def responses():
+        open_tab(page, feedback["id"], "results")
+        page.wait_for_timeout(2500)
+        page.get_by_role("navigation", name="Results views").get_by_role("button", name="Responses").click()
+        snap(page, "results-responses", None, wait=2000)
+
+    def guests():
+        open_tab(page, supper["id"], "results")
+        page.wait_for_timeout(2500)
+        page.get_by_role("navigation", name="Results views").get_by_role("button", name="Guests").click()
+        snap(page, "results-guests", None, wait=2000)
+
+    def draw():
+        open_tab(page, dinner["id"], "results")
+        snap(page, "results-draw", None, wait=3500)
+
+    def team():
+        page.goto(f"{APP}/settings")
+        page.wait_for_timeout(2500)
+        target = page.locator("#team")
+        target.scroll_into_view_if_needed()
+        snap(page, "settings-team", None, wait=800)
+
+    for name, fn in (("responses", responses), ("guests", guests), ("draw", draw), ("team", team)):
+        step(name, fn)
+    ctx.close()
+
+
+def extras(browser):
+    """A single response, hidden fields, the recovery key, the public draw check and publishing."""
+    ctx = browser.new_context(color_scheme="light", **DESKTOP)
+    page = ctx.new_page()
+    sign_in(page, env("MITOME_DEMO_EMAIL"))
+    forms = forms_by_title(page)
+    feedback, dinner = forms["Product feedback"], forms["Founders dinner"]
+
+    def response():
+        open_tab(page, feedback["id"], "results")
+        page.wait_for_timeout(2500)
+        page.get_by_role("navigation", name="Results views").get_by_role("button", name="Responses").click()
+        page.wait_for_timeout(2000)
+        page.get_by_role("row").nth(1).click()
+        snap(page, "results-response", page.get_by_role("dialog"), wait=1500)
+        page.keyboard.press("Escape")
+
+    def hidden():
+        open_tab(page, feedback["id"], "logic")
+        page.wait_for_timeout(1500)
+        snap(page, "editor-hidden-fields", page.get_by_text("Hidden fields", exact=True).first.locator("xpath=ancestor::section[1]"), wait=500)
+
+    def key():
+        page.goto(f"{APP}/settings")
+        page.wait_for_timeout(2500)
+        snap(page, "settings-export-key", page.get_by_text(re.compile("recovery key", re.I)).first.locator("xpath=ancestor::section[1]"), wait=500)
+
+    def check():
+        page.goto(f"{APP}/f/{dinner['slug']}/entries")
+        page.wait_for_timeout(2500)
+        page.get_by_role("button", name=re.compile("Run the check|Check again")).click()
+        page.wait_for_timeout(6000)
+        snap(page, "entries-draw-checked", page.get_by_text("Check it yourself").first.locator("xpath=ancestor::section[1]"), wait=500)
+
+    def publish():
+        page.goto(f"{APP}/forms/new")
+        page.get_by_role("textbox", name="Name").fill("Rooftop film night")
+        page.get_by_placeholder(re.compile("Where")).fill("Northwind roof, 14 Admiralty Way, Lagos")
+        page.get_by_role("button", name="Create event").click()
+        expect(page.get_by_role("navigation", name="Form sections")).to_be_visible(timeout=60_000)
+        page.wait_for_timeout(2000)
+        page.get_by_role("button", name=re.compile("^Publish$")).first.click()
+        page.wait_for_timeout(800)
+        page.get_by_role("dialog").get_by_role("button", name=re.compile("^Publish")).click()
+        snap(page, "editor-publishing", page.get_by_role("dialog"), wait=6000)
+        expect(page.get_by_role("dialog").get_by_text(re.compile("live", re.I)).first).to_be_visible(timeout=180_000)
+        snap(page, "editor-published", page.get_by_role("dialog"), wait=1500)
+
+    for name, fn in (("response", response), ("hidden", hidden), ("key", key), ("check", check), ("publish", publish)):
+        step(name, fn)
+    ctx.close()
+
+
+def hero(browser):
+    """The landing page's product shot: a ticketed event's Overview, in light and in dark."""
+    for scheme in ("light", "dark"):
+        ctx = browser.new_context(color_scheme=scheme, **DESKTOP)
+        page = ctx.new_page()
+        sign_in(page, env("MITOME_DEMO_EMAIL"))
+        forms = forms_by_title(page)
+        supper = forms.get("Northwind supper club") or next(iter(forms.values()))
+        open_tab(page, supper["id"], "overview")
+        snap(page, f"hero-{scheme}", None, wait=2500)
+        ctx.close()
 
 
 def signed_out(browser):
@@ -291,6 +439,8 @@ def respond(browser):
     snap(page, "receipt", page.get_by_text("Proof details").first.locator("xpath=ancestor::section[1]").or_(page.get_by_text("Proof details").first), wait=800)
     page.goto(f"{APP}/f/{slug}")
     snap(page, "respond-already-answered", None, wait=2500)
+    page.goto(f"{APP}/my-entries")
+    snap(page, "my-entries", None, wait=2500)
     ctx.close()
 
 
@@ -382,7 +532,7 @@ if __name__ == "__main__":
     parts = {a for a in args if not a.startswith("sub_")} or {"owner", "signed-out", "respond", "email", "events"}
     with sync_playwright() as p:
         browser = launch(p)
-        for part, fn in (("signed-out", signed_out), ("owner", owner), ("respond", respond), ("email", email), ("events", events)):
+        for part, fn in (("extras", extras), ("results", results_only), ("hero", hero), ("signed-out", signed_out), ("owner", owner), ("respond", respond), ("email", email), ("events", events)):
             if part in parts:
                 step(part, lambda fn=fn: fn(browser))
         ids = [a for a in args if a.startswith("sub_")]

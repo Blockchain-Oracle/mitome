@@ -209,8 +209,16 @@ function Editor() {
         onLive={() => undefined}
         onShare={() => setTab('share')}
         problems={[
-          ...(noQuestions ? [{ id: 'empty', message: 'Add at least one question', onShow: () => undefined }] : []),
-          ...problems.map((p) => ({ ...p, onShow: () => doc.blocks.some((b) => b.id === p.id) && setSelection({ kind: 'block', id: p.id }) })),
+          ...(noQuestions ? [{ id: 'empty', message: 'Add at least one question', onShow: () => setTab('content') }] : []),
+          ...problems.map((p) => ({
+            ...p,
+            onShow: () => {
+              if (doc.blocks.some((b) => b.id === p.id)) {
+                setSelection({ kind: 'block', id: p.id });
+                setTab('content');
+              } else if (p.id === 'form-event-place') setTab('settings');
+            },
+          })),
         ]}
       />
     </div>

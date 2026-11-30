@@ -69,7 +69,7 @@ export function ResultsPanel({ form }: { form: FormDetail }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-sidebar/40 p-4 md:p-6">
       {published.data?.draw && <DrawPanel form={form} publicDraw={published.data.draw} />}
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-end gap-x-10 gap-y-4">
+      <div className="mx-auto flex w-full max-w-[992px] flex-wrap items-end gap-x-10 gap-y-4">
         <Stat label="Responses" value={results.loading && !results.responses.length ? null : String(results.integrity.verified)} />
         <Stat label="Recorded on Midnight" value={results.chain ? results.chain.count : null} />
         {medianSeconds !== null && <Stat label="Typical time to answer" value={medianSeconds < 90 ? `${medianSeconds} s` : `${Math.round(medianSeconds / 60)} min`} />}
@@ -84,7 +84,7 @@ export function ResultsPanel({ form }: { form: FormDetail }) {
 
       <AnnouncementsPanel form={{ ...form, contractAddress: form.contractAddress }} limited={Boolean(doc.settings.draw || doc.settings.responseLimit)} />
 
-      <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
+      <div className="mx-auto flex w-full max-w-[992px] items-center gap-3">
         <nav className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5" aria-label="Results views">
           {(hasGuests ? (['summary', 'responses', 'guests'] as const) : (['summary', 'responses'] as const)).map((v) => (
             <button
@@ -135,7 +135,7 @@ export function ResultsPanel({ form }: { form: FormDetail }) {
       ) : view === 'summary' ? (
         <SummaryView doc={doc} payloads={payloads} />
       ) : (
-        <div className="mx-auto flex min-h-[420px] w-full max-w-6xl flex-1 flex-col">
+        <div className="mx-auto flex min-h-[420px] w-full max-w-[992px] flex-1 flex-col">
           <ResponsesView doc={doc} responses={shown} onOpen={(r) => setOpenId(r.submission.id)} onStar={star} />
         </div>
       )}

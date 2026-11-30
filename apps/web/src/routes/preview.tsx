@@ -26,6 +26,11 @@ function Preview() {
       if (e.origin !== location.origin || (e.data as PreviewMessage)?.type !== 'mitome:preview') return;
       setMsg(e.data as PreviewMessage);
     };
+    // Only the editor opens this page (in a frame); on its own it has nothing to show.
+    if (window.parent === window) {
+      window.location.replace('/');
+      return;
+    }
     window.addEventListener('message', onMessage);
     window.parent.postMessage({ type: 'mitome:preview-ready' }, location.origin);
     return () => window.removeEventListener('message', onMessage);

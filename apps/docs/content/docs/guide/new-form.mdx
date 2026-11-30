@@ -1,0 +1,90 @@
+---
+title: "New form and Overview"
+description: "One page to start an event or a form, then the form's Overview: what to do next, its link, what still blocks publishing, and its contract on Midnight."
+icon: FilePlus
+---
+
+## New form
+
+**New form** in the top bar opens one page, `/forms/new`. Fill in what you know, press **Create event** (or **Create form**), and the rest waits in the form's own tabs.
+
+<Shot src="/shots/wide/new-form.webp" url="/forms/new" alt="The New form page: a red and cream cover with a shuffle button, Start from a template under it, Event picked over Form, the name Northwind supper club, Start and End on 14/12/2026 from 19:00 to 23:00 with Lagos beside them, the place The Loft, 12 Admiralty Way, Lagos, Add a description, and the ringed What people prove switches with One real person on, then Options with Spots and Tickets" caption="New form: a cover, a name, when and where, and what people prove." />
+
+| On the page | What it does |
+|---|---|
+| **Event** or **Form** | An event adds a start, an end, a place and tickets. A form has none of them. |
+| The cover | One of Mitome's eight patterns. The shuffle button shows the next one. Change it later in **Design → Cover**. |
+| The name | Up to 120 characters. Left empty, it's "Untitled event" or "Untitled form". |
+| **Start** and **End** | Events only. Filled in for two weeks from today, 19:00 to 23:00, in your browser's time zone (shown beside them). The end must be after the start. |
+| The place | Events only: a venue and address, or "Online". You can leave it for later, but an event can't be published without one. |
+| **Add a description** | Up to 600 characters, shown on the first screen. |
+
+### What people prove
+
+Three switches, each a zero-knowledge proof made on the person's own device:
+
+| Switch | People prove | Starts |
+|---|---|---|
+| **Over 18** | They're 18 or older; only "yes" is shared | Off |
+| **One real person** | They're a real person, entering once | On |
+| **Allowed country** | Their country is allowed; never which one | Off |
+
+All three are passport checks, proven with one scan in the free ZKPassport app. **Allowed country** starts as everyone except North Korea, Iran, Syria and Cuba; change the list on the check under **Questions**. Other checks (identity, work email, accounts, tokens, wallet lists) are added as steps under **Questions**. See [Checks](/guide/checks).
+
+### Spots and tickets
+
+<Shot src="/shots/wide/new-form-spots.webp" url="/forms/new" alt="The same page scrolled down: the ringed Options with Spots set to Fair draw and 50 winners, the line Entries close the day before the event; then the next Midnight block picks the winners, so nobody can rig it, and Tickets switched on" caption="Spots: first come or a fair draw, and tickets for the door." />
+
+| Spots | What happens |
+|---|---|
+| **Unlimited** | Anyone can enter, once each. |
+| **First come** | Set the number of spots (1 to 10,000). The first people in get them. |
+| **Fair draw** | Set the number of winners (1 to 10,000). Entries close the day before the event (a week from now for a form), then the next Midnight block picks the winners. |
+
+**Tickets** (events only, on to start) gives each spot a QR code for the door that a screenshot can't reuse. See [Tickets](/events/tickets).
+
+Creating it makes a draft with one required question, **Your name**, then the checks you switched on. The first screen has the form's name, your description and a **Register** button (**Start** for a form); for an event it's the [event page](/events/event-details#the-event-page). Everything can be changed afterwards.
+
+Rather start from a finished form? **Start from a template**, under the cover, opens [Templates](/guide/templates).
+
+## Overview
+
+A form opens on **Overview**. The tabs across the top are **Overview**, **Questions**, **Logic**, **Design**, **Share**, **Responses** and **Settings**.
+
+<Shot src="/shots/wide/form-overview.webp" url="/forms/frm_xk6b…" alt="Overview of Northwind launch party: the tabs Overview to Settings, three cards Questions (3 questions · 1 check), Share (Link, QR code and embed) and Responses (0 entries), the form page card marked Live with its link, Copy and Open, and the ringed On Midnight Local card with the contract and Entries recorded 0" caption="Overview: what to do next, the page people see, and where the form lives on Midnight." />
+
+### Three cards
+
+| Card | Before publishing | After |
+|---|---|---|
+| First | **Questions**: how many questions and checks | the same |
+| Second | **Publish**: put it on Midnight | **Share**: link, QR code and embed |
+| Third | **Responses**: how many entries | the same |
+
+On a form with tickets, the third card is **Check in** ("Scan tickets at the door"), which opens [check-in](/events/check-in).
+
+### The form page
+
+A small card of the page people see: the cover, the name, and for an event its date and place. Its label reads **Draft**, **Live**, or **Live · changes not published** when you've edited since. Under it is the form's link with **Copy** and **Open**; before publishing it says "Works once published".
+
+### When & where
+
+Events only: a date tile with the day and time in the event's time zone, then the place. With no place it shows **Place missing**, a reminder to add a venue or "Online" before you publish. Click it to open **Settings**.
+
+### Before you publish
+
+Drafts only. It lists up to four things that would stop the form publishing, such as a check's sample domain, a missing place, or no questions yet. With nothing left it reads **Ready to publish**: "Everything checks out. Publishing gives this form its own contract."
+
+### On Midnight
+
+Before publishing: **Not on Midnight yet**, with a **Publish** button that waits until nothing blocks it. Once live: **On Midnight Preview** (or Preprod), "Each entry is a zero-knowledge proof this contract checks. Nobody can add, change or drop one unseen, not even you." It shows the **Contract** address and **Entries recorded**, and **View on the explorer** opens the contract on Midnight Explorer. See [Why Midnight](/midnight).
+
+## Links to a tab
+
+Each tab has its own address, so a link can open it: `?tab=content` (Questions), `logic`, `theme` (Design), `share`, `results` (Responses) or `settings`. The names inside the links stayed the same when the tabs were renamed, so older links still land.
+
+<Cards>
+  <Card title="Add questions" href="/guide/building" />
+  <Card title="Publish and share" href="/guide/publishing" />
+  <Card title="Events and spots" href="/events" />
+</Cards>

@@ -87,7 +87,7 @@ export function DrawPanel({ form, publicDraw }: { form: FormDetail; publicDraw: 
   }, [draw?.fingerprint, draw?.recordedTxId]);
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-5 rounded-2xl bg-background p-5 ring-1 ring-border md:p-6">
+    <section className="mx-auto w-full max-w-[992px] space-y-5 rounded-2xl bg-background p-5 ring-1 ring-border md:p-6">
       <div className="flex flex-wrap items-start gap-4">
         <Seal className="size-11" />
         <div className="min-w-0 flex-1 space-y-1">

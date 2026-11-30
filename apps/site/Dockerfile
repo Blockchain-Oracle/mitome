@@ -2,6 +2,9 @@
 #   docker build -f apps/site/Dockerfile -t mitome-site .
 FROM node:22.23.3-bookworm-slim AS build
 ENV NEXT_TELEMETRY_DISABLED=1
+# A live form on Midnight Preview for the landing page's "Answer a real one" (its slug).
+ARG NEXT_PUBLIC_DEMO_FORM
+ENV NEXT_PUBLIC_DEMO_FORM=$NEXT_PUBLIC_DEMO_FORM
 WORKDIR /repo
 COPY . .
 # The site needs none of the app's packages (and so none of Midnight's install scripts).

@@ -8,7 +8,17 @@ icon: Receipt
 
 ## The receipt
 
-After sending, the thank-you screen shows a receipt card: **Recording on Midnight…**, then **Recorded on Midnight**. **View receipt** opens its page, which anyone with the link can see:
+After sending, the thank-you screen shows a receipt card: **Recording on Midnight…**, then **Recorded on Midnight**, with three rows:
+
+| Row | Says |
+|---|---|
+| **Proof** | Made on this device in N s |
+| **Checked by** | This form's contract on Midnight Preview (or Preprod), linked to the contract on Midnight Explorer |
+| **Fee** | Paid by Mitome, so you need no wallet |
+
+<Phone src="/shots/phone/respond-recorded.webp" alt="The thank-you screen: Thank you, that really helps, Share this form, and the receipt card Recorded on Midnight with the ringed rows Proof, made on this device in 3.6 s, Checked by this form's contract on Midnight, and Fee, paid by Mitome, so you need no wallet, then View receipt and Delete my answer" caption="The receipt card on the thank-you screen." />
+
+**View receipt** opens its own page, which anyone with the link can see:
 
 | On the page | What it is |
 |---|---|
@@ -25,7 +35,7 @@ On chain, a receipt is two values in the form's contract: a **nullifier** (a num
 
 The browser that sent an answer can delete it: **Delete my answer** on the thank-you screen or the receipt page, once it's recorded. The thank-you screen asks first: "The form's team won't be able to read it any more. This can't be undone, and you can't answer this form again."
 
-The request is signed with the answer's one-time key, which only that browser holds, so it proves the answer is theirs without saying who they are. Mitome deletes the sealed answer and its files. The receipt stays on Midnight, so the count doesn't change, and results show "Deleted by its sender".
+The request is signed with the answer's one-time key, which only that browser holds, so it proves the answer is theirs without saying who they are. Mitome deletes the sealed answer and its files. The receipt stays on Midnight, so the count doesn't change, and the team's **Responses** tab shows "Deleted by its sender".
 
 Inside an embed on another site, delete from the thank-you screen: the key lives in that frame.
 

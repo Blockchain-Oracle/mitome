@@ -10,7 +10,7 @@ A list is what an "on my list" check compares against: the **Email** check with 
 
 ## Make one
 
-Under **Settings → Lists**, name it, choose **Emails**, **Account handles** or **Wallet addresses**, and paste one entry per line, or **Load a CSV or text file** (its first column is used). The counter shows how many entries are valid and how many were skipped. **Save list**.
+Under **Settings → Lists** (Settings is in your avatar menu), name it, choose **Emails**, **Account handles** or **Wallet addresses**, and paste one entry per line, or **Load a CSV or text file** (its first column is used). The counter shows how many entries are valid and how many were skipped. **Save list**.
 
 Each list has a random salt. Your browser cleans up each entry (lower case, handles without `@` or a profile link, wallets as `0x` addresses) and hashes it with that salt before anything is sent, 5,000 at a time. Mitome stores only the hashes. When someone proves an email, account or wallet, the checker hashes it the same way and looks for a match.
 

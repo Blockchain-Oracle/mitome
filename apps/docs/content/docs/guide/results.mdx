@@ -1,16 +1,20 @@
 ---
-title: "Results and the integrity check"
+title: "Responses and the integrity check"
 description: "Answers are opened in your browser with your key, and every one is checked against its receipt on Midnight."
 icon: ChartColumn
 ---
 
-<Shot src="/shots/wide/results-summary.webp" url="/forms/frm_e3w3…" alt="The Results tab: Responses, Recorded on Midnight and Typical time to answer at the top, the badge 'All 64 verified on Midnight', and per-question charts including a 0 to 10 scale with its Net Promoter Score" />
+<Shot src="/shots/wide/results-responses.webp" url="/forms/frm_e3w3…?tab=results" alt="The Responses tab of Product feedback: 74 Responses, 74 Recorded on Midnight and 75 s Typical time to answer, All 74 verified on Midnight and Export CSV, the Updates to everyone who answered card, then the Summary and Responses views with the first question cards of the Summary" caption="The Responses tab: the counts, the integrity badge, updates, then the answers." />
 
-Results load in your browser: Mitome sends the sealed answers, and your key opens them on your device, in a background worker so the page stays quick. Mitome's servers never see them open.
+Answers are under the **Responses** tab (`?tab=results` in a link). It has two views, **Summary** and **Responses**, and a third, **Guests**, on forms with an event, spots, a draw or tickets.
+
+They load in your browser: Mitome sends the sealed answers, and your key opens them on your device, in a background worker so the page stays quick. Mitome's servers never see them open.
+
+At the top: **Responses**, **Recorded on Midnight** (the count read from the contract) and **Typical time to answer**, then the integrity badge, **Export CSV** and [updates](/events/announcements).
 
 ## Summary
 
-At the top: **Responses**, **Recorded on Midnight** (the count read from the contract) and **Typical time to answer**. Then one card per question:
+One card per question:
 
 - choices, yes/no and consent: bars with percentages;
 - ratings and scales: the spread and the average, plus the **Net Promoter Score** on a 0–10 scale;
@@ -19,19 +23,19 @@ At the top: **Responses**, **Recorded on Midnight** (the count read from the con
 - files: how many (open them from each response);
 - checks: "All N passed. Midnight only records answers with a valid pass."
 
-## Responses
-
-<Shot src="/shots/wide/results-responses.webp" url="/forms/frm_e3w3…" alt="The Responses table: a star column, Sent time with a blue verified dot, one column per question, a sortable Sent header, a Search answers box, 64 responses and a Columns button" />
+## The Responses view
 
 A table of every answer: search, sort any column, choose **Columns**, star the good ones and archive the rest ("Show N archived"). Long tables stay smooth; only the rows on screen are drawn.
 
 Click a row for the whole answer, with any files (decrypted in your browser when you download them), hidden fields, variables and time to answer. The CSV has a column for each variable too.
 
-<Shot src="/shots/wide/results-response.webp" url="/forms/frm_e3w3…" alt="One answer open in a side sheet: Verified on Midnight, the answers to each question, the ref hidden field and the time to answer, with Star, Archive and Receipt buttons" />
+<Shot src="/shots/wide/results-response.webp" url="/forms/frm_e3w3…?tab=results" alt="One answer open in a side sheet: Verified on Midnight, the answers to each question, the ref hidden field and the time to answer, with Star, Archive and Receipt buttons" />
 
 **Export CSV** builds the file in your browser: one row per answer, a column per question and hidden field, plus the receipt, when it was sent and recorded, and its integrity. Cells that a spreadsheet would run as a formula are escaped.
 
 ## The integrity check
+
+<Shot src="/shots/wide/results-summary.webp" url="/forms/frm_e3w3…?tab=results" alt="The same Responses tab with the badge All 74 verified on Midnight ringed, beside Export CSV" caption="The badge sums up the check for every stored answer." />
 
 Mitome stores your answers, but you don't have to trust it with them. Your browser reads every receipt from Midnight's public indexer (on Preview directly; on Preprod, whose indexer needs a key, through a read-only window on Mitome's server) and compares:
 
@@ -49,7 +53,7 @@ So Mitome can't change a stored answer or drop one without it showing. What it p
 
 ## Updates, draws and guests
 
-**Updates to everyone who answered** ("entered" on forms with spots) posts a short update, signed with the key in the form's contract, to every receipt: [Updates](/events/announcements). A fair-draw form adds the **Draw** panel: [Fair draws](/events/draws). Forms with tickets, a draw, an event or a limit add a **Guests** view with names, who won, claimed and checked in: [Check-in](/events/check-in).
+**Updates to everyone who answered** ("entered" on forms with spots) posts a short update, signed with the key in the form's contract, to every receipt: [Updates](/events/announcements). A fair-draw form adds the **Draw** panel at the top: [Fair draws](/events/draws). Forms with tickets, a draw, an event or a limit add the **Guests** view with names, who won, claimed and checked in: [Check-in](/events/check-in).
 
 ## Answers your key can't open
 

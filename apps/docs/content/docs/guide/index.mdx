@@ -4,7 +4,7 @@ description: "A form builder where people prove facts instead of typing them, an
 icon: Stamp
 ---
 
-<Shot src="/shots/wide/editor-content.webp" url="/forms/frm_e3w3…" alt="The Mitome editor: the question list on the left, the question 'Which parts do you use every week?' on the canvas with five choices, and its settings on the right" caption="The editor: questions on the left, the question as people will see it in the middle, its settings on the right." />
+<Shot src="/shots/wide/editor-content.webp" url="/forms/frm_e3w3…?tab=content" alt="The Questions tab of Product feedback: the welcome screen and seven questions listed on the left under Content with Add ringed, the welcome screen How is Northwind working for you? on the canvas with its Start button, and its settings on the right" caption="Questions: the list on the left, the screen as people will see it in the middle, its settings on the right." />
 
 Mitome is a form builder. You make a form, share a link or put it on your site, and read the answers. It works like the form tools you know: one question at a time, keyboard shortcuts, logic, themes, an embed.
 
@@ -14,7 +14,7 @@ Two things are different.
 
 **Only your team can read the answers.** Each answer is encrypted in the person's own browser to your team's keys before it leaves their device. Mitome stores it sealed and can't open it.
 
-Behind each answer is a zero-knowledge proof made in the person's browser and recorded on [Midnight](/midnight), a blockchain built for privacy. Nobody needs a wallet to answer: Mitome pays the network fee. Every answer gets a receipt anyone can check, and your results page checks every stored answer against Midnight, so nobody, Mitome included, can quietly change one or drop one.
+Behind each answer is a zero-knowledge proof made in the person's browser and recorded on [Midnight](/midnight), a blockchain built for privacy. Nobody needs a wallet to answer: Mitome pays the network fee. Every answer gets a receipt anyone can check, and your **Responses** tab checks every stored answer against Midnight, so nobody, Mitome included, can quietly change one or drop one.
 
 On top of that, Mitome hands out what people sign up for: spots that go first come, or to winners [a Midnight block draws](/events/draws) where anyone can check; [tickets](/events/tickets) a screenshot can't copy, checked at the door from a phone; [updates](/events/announcements) signed with your form's key. And [AI agents](/agents) like Claude can build and publish forms for you, without ever seeing an answer.
 
@@ -22,7 +22,7 @@ On top of that, Mitome hands out what people sign up for: spots that go first co
 
 <Cards>
   <Card icon={<Icon name="PenLine" />} title="You make the form" href="/guide/quickstart">
-    Sign up with an email link (or try it as a guest), start from a template, add checks, publish. About five minutes.
+    Sign in with an email link (or try it without an account), start an event or a form, add checks, publish. About five minutes.
   </Card>
   <Card icon={<Icon name="UserCheck" />} title="Someone answers it" href="/answering">
     No account, no wallet, no crypto words. They open the link, answer, prove what's asked, and get a receipt.
@@ -32,9 +32,9 @@ On top of that, Mitome hands out what people sign up for: spots that go first co
 ## What a person sees
 
 <Phones>
-  <Phone src="/shots/phone/respond-welcome.webp" alt="Phone: the welcome screen of 'How is Northwind working for you?' with a Start button" caption="A normal form" eager />
-  <Phone src="/shots/phone/respond-email-code.webp" alt="Phone: the work email check asking for the 6-digit code sent to lin@northwind.example" caption="Proving a work email" eager />
-  <Phone src="/shots/phone/respond-recorded.webp" alt="Phone: the thank-you screen with a receipt card reading Recorded on Midnight" caption="A receipt on Midnight" eager />
+  <Phone src="/shots/phone/respond-welcome.webp" alt="The welcome screen of How is Northwind working for you?: the ringed chip Protected by Midnight · 74 entered, the description, a Start button, Takes 2 minutes and Only the form's team can read your answers" caption="A normal form" eager />
+  <Phone src="/shots/phone/respond-email-code.webp" alt="The work email check asking for the 6-digit code sent to lin@northwind.example" caption="Proving a work email" eager />
+  <Phone src="/shots/phone/respond-recorded.webp" alt="The thank-you screen: the seal, Thank you, that really helps, Share this form, and a receipt card reading Recorded on Midnight with the ringed rows Proof, made on this device in 3.6 s, Checked by this form's contract on Midnight, and Fee, paid by Mitome, so you need no wallet" caption="A receipt on Midnight" eager />
 </Phones>
 
 ## What you can check
@@ -54,25 +54,29 @@ The four passport checks are proven with one scan in the free [ZKPassport](https
 
 ## Getting around
 
-<Shot src="/shots/wide/owner-forms-labels.webp" url="/forms" alt="The Forms page: each form with its status and network, contract, spots or draw chip, when it was edited and how many answered, a Search forms box and the Active, Archived and Trash tabs" caption="Your forms: status, contract, spots and answers at a glance." />
+<Shot src="/shots/wide/owner-forms-labels.webp" url="/forms" alt="The Forms page under the top bar, with New form ringed: a Search forms box, the Active, Archived and Trash tabs, and each form with its status and network, contract, spots left or draw chip, when it was edited, its checks and how many answered on Midnight" caption="Your forms: status, contract, spots and answers at a glance." />
 
-- **Home** shows the steps to go live and what to set up next (a fair draw, tickets, the claims inbox, updates). See [Try it without an email](/guide/try-it).
+The top bar has **Home**, **Forms**, **Claims** and **Templates**, a chip with the Midnight networks and their status, **New form**, and your avatar. The avatar menu holds your workspace, **Settings**, **Docs**, **Theme** and **Sign out**.
+
+- **Home** shows the steps to go live and what to set up next (a fair draw, tickets, the claims inbox, updates). See [Try it without an account](/guide/try-it).
+- **New form** opens one page for an event or a form. See [New form and Overview](/guide/new-form).
 - **Forms** lists every form with its status, checks and answer count. **Search forms** filters by title; **Active**, **Archived** and **Trash** switch views. Each row's **⋯** menu has **Duplicate** (a copy of the draft, unpublished), **Archive** and **Move to trash**. See [Managing forms](/guide/managing).
 - **Claims** is the inbox for draw winners' notes. See [Claims](/events/claims).
-- **⌘K** (Ctrl K on Windows and Linux) opens a search over your forms, **New form**, the pages, the docs and the theme. **G** then **H**, **F**, **C**, **T** or **S** jumps to Home, Forms, Claims, Templates or Settings.
+- **⌘K** (Ctrl K on Windows and Linux), or the search icon, opens a search over your forms, **New form**, the pages, the docs and the theme. **G** then **H**, **F**, **C**, **T** or **S** jumps to Home, Forms, Claims, Templates or Settings.
 
-<Shot src="/shots/wide/owner-command-menu.webp" url="/forms" alt="The command menu open over the Forms page with 'feed' typed, listing Product feedback (64 answers), Founders dinner, Founders dinner: 2 seats and Builder grants, round 3" />
+<Shot src="/shots/wide/owner-command-menu.webp" url="/forms" alt="The command menu open over the Forms page: Search forms, pages and actions, New form under Create, then the forms with their answer counts" />
 
 ## Everything in the box
 
+- **New form**: one page for an event or a form, with its time, place, checks, spots and tickets, then an **Overview** of what's left to do.
 - **Builder**: 15 question types plus statements, a welcome screen, up to 10 endings, image or video on any question, drag to reorder, autosave, version history.
 - **Logic**: jumps on 14 kinds of condition, score variables, hidden fields from the link.
 - **Design**: 6 theme presets, your colours, font, corners, logo and background, with a contrast warning; one question at a time or all on one page; the buttons in any language.
 - **Sharing**: a link, a QR code, and an embed for your site (inline, popup, slider, full page).
-- **Results**: a summary with charts and Net Promoter Score, a searchable table, each answer on its own, CSV export, a guest list for events, and the on-chain integrity check.
+- **Responses**: a summary with charts and Net Promoter Score, a searchable table, each answer on its own, CSV export, a guest list for events, and the on-chain integrity check.
 - **Events and spots**: first come or a fair draw from a Midnight block, winners' claims, signed updates to everyone who entered, event details with a calendar entry and reminders, and tickets checked at the door. See [Events and spots](/events).
 - **AI agents**: Claude, ChatGPT or Cursor build, check and publish forms over MCP, and never see an answer. See [AI agents](/agents).
-- **Workspace**: a team of up to 8, each reading answers with their own key; passkeys; lists for "on my list" checks; a "Published by your-domain" badge; signed webhooks; a daily email of what happened; a trash that keeps forms for 30 days; custom links. Try it all as a guest first, without an email.
+- **Workspace**: a team of up to 8, each reading answers with their own key; passkeys; lists for "on my list" checks; a "Published by your-domain" badge; signed webhooks; a daily email of what happened; a trash that keeps forms for 30 days; custom links. Try it all as a guest first, without an account.
 
 <Cards>
   <Card title="Make your first form" href="/guide/quickstart" />

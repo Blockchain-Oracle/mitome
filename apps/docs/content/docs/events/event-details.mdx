@@ -4,13 +4,13 @@ description: "When and where, in the organiser's time zone, with calendars, maps
 icon: CalendarDays
 ---
 
-<Shot src="/shots/wide/editor-event-settings.webp" url="/forms/frm_927s…?tab=settings" alt="The Event and tickets settings: Starts and Ends, Times are in Lagos (GMT+1), the Place field with a Lekki address, Give each spot a ticket switched on, and Guests per ticket set to +1" caption="Settings → Event and tickets." />
+<Shot src="/shots/wide/editor-event-settings.webp" url="/forms/frm_927s…?tab=settings" alt="The Settings tab of Northwind supper club: Answers with Pause answers and Close for good; Spots with First come picked, 24 spots and the Message when full; then Event and tickets with Starts 28/11/2026 19:00, Ends 23:00, Times are in Lagos (GMT+1), and the Place, Northwind Studio, 14 Admiralty Way, Lekki, Lagos" caption="Settings: spots, then Event and tickets." />
 
-Give a form an event and every screen that matters shows it: the welcome screen, the screen after entering, the receipt, the ticket, the entries page and link previews.
+Give a form an event and every screen that matters shows it: the event page people open, the screen after entering, the receipt, the ticket, the entries page and link previews.
 
-## In the editor
+## Setting it
 
-**Settings → Event and tickets**:
+[New form](/guide/new-form) asks for the start, the end and the place when you pick **Event**. After that they're under **Settings → Event and tickets**:
 
 | Field | |
 |---|---|
@@ -19,6 +19,19 @@ Give a form an event and every screen that matters shows it: the welcome screen,
 | **Place** | A venue and address, or "Online". The editor won't publish an event without one (agents see it in `check_form`). |
 
 People in another zone see both: "Sat 28 Nov, 19:00 – 23:00 GMT+1 (20:00 your time)".
+
+## The event page
+
+<Shot src="/shots/wide/event-welcome.webp" url="/f/supper-club" alt="The Northwind supper club event page: the cover on the left with Protected by Midnight · 8 entered; on the right the title, a NOV 28 date tile, the time and place, the description, and the ringed Registration card with 16 of 24 spots left, a Get a seat button and You get a ticket for the door, for you and a guest" caption="An event's first screen: what it is, when and where, then Registration." />
+
+An event's first screen is laid out like an event page: the cover on the left, and on the right the name, a date tile with the time, the place (a map link) and your description. Under them, a **Registration** card holds:
+
+- what people prove, one line per check: what the form learns, then "Proven on your device. Never shared: …";
+- the spots: how many are left, or how many will be drawn and when;
+- the button (the first screen's button label, **Register** on a new event);
+- the ticket line, such as "You get a ticket for the door, for you and a guest".
+
+Then **Add to calendar**, how long it takes and "Only the form's team can read your answers". This page is for forms shown one question at a time, with the first screen turned on. With **All on one page**, only the title and description sit above the questions.
 
 ## For the people who enter
 

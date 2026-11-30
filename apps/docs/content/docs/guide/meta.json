@@ -6,6 +6,7 @@
   "pages": [
     "index",
     "quickstart",
+    "new-form",
     "try-it",
     "templates",
     "---Build a form---",

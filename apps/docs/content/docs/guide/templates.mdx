@@ -1,24 +1,51 @@
 ---
 title: "Templates"
-description: "Fourteen forms that already ask the right questions and check the right things, with covers, and a preview before you start."
+description: "Fourteen forms that ask only what you'll use and check only what the form needs, with covers, and a preview before you start."
 icon: LayoutTemplate
 ---
 
-<Shot src="/shots/wide/templates-preview.webp" url="/templates" alt="The Event RSVP template open in Preview: the real form page with its cover, date and ticket line, and Use this template at the top" caption="Preview shows the real form page; Use this template makes your copy." />
+<Shot src="/shots/wide/owner-templates.webp" url="/templates" alt="The Templates page: the filters All, Events 5, Fair entry 5, Sign-ups 2 and Feedback 2, then the Events cards Event RSVP, Meetup, Launch party, Ticket lottery and Workshop seats, each with its cover, a Preview button, what it hands out (60 spots, first come; Draw · 200 winners; Ticket) and what it checks" caption="Templates: each card shows what it hands out and what it checks." />
 
-**Templates** in the sidebar (<kbd>G</kbd> <kbd>T</kbd>). Filter by category; each card shows its cover, what it hands out ("Draw · 20 winners", "30 spots, first come", **Ticket**) and what it checks.
+**Templates** in the top bar (<kbd>G</kbd> <kbd>T</kbd>), or **Start from a template** on [New form](/guide/new-form). Filter by category; each card shows its cover, what it hands out ("Draw · 20 winners", "30 spots, first come", **Ticket**) and what it checks.
 
 | Category | Templates |
 |---|---|
 | Events | Event RSVP, Meetup, Launch party, Ticket lottery, Workshop seats |
-| Fair entry | Limited drop, Giveaway, Beta testers, Airdrop eligibility |
-| Sign-ups | Waitlist, Allowlist sign-up, Application |
-| Feedback | Anonymous team feedback, Community survey |
+| Fair entry | Limited drop, Giveaway, Community vote, Beta testers, Airdrop eligibility |
+| Sign-ups | Waitlist, Grant application |
+| Feedback | Anonymous team feedback, Token holder survey |
 
-Plus **Start from scratch**. **Preview** opens the real form at desktop or phone size (nothing is sent); click a card, or **Use this template**, to make a copy you can change.
+Plus **Blank form**, under **Start from scratch**. **Preview** opens the real form at desktop or phone size (nothing is sent); click a card, or **Use this template**, to make a copy you can change.
 
-Event templates come with a date one to two weeks out, at 19:00 in your time zone, tickets on, and a cover. Add a place before publishing. Templates with an email check use a sample domain: the editor won't publish until you replace it (an agent sees it in `check_form`).
+## What each one asks
+
+Each template asks only what you'll use, and adds a proof only where the form needs one: **Real person** when something is scarce or counted, an age only for an age-restricted event, a country or identity only where the law or the money asks for it.
+
+| Template | Asks | Proves | Hands out |
+|---|---|---|---|
+| **Event RSVP** | Name, a guest's name, food needs, house rules | 18 or older | A ticket that admits two |
+| **Meetup** | Name, an email for the venue details, what you're working on, first time? | Nothing | 60 seats, first come, with tickets |
+| **Launch party** | Name | 18 or older, real person | 200 drawn, each ticket admits two |
+| **Ticket lottery** | Name, how you heard about it | Real person | 20 drawn, with tickets |
+| **Workshop seats** | Name, experience, an email for the materials | Nothing | 30 seats, first come, with tickets |
+| **Limited drop** | Name, size | Real person | 100 drawn |
+| **Giveaway** | Name, how you found us | Real person, allowed country | 3 drawn |
+| **Community vote** | The choice, why (optional) | Real person | One vote each; closes in 5 days |
+| **Beta testers** | Name, phone, email, what you'd use it for | Real person | 40 spots, first come |
+| **Airdrop eligibility** | The wallet to receive it | Real person, identity (sanctions lists) | |
+| **Waitlist** | Email, what you'll use it for | Real person | |
+| **Grant application** | Your name, project, email, link, plan, amount | Real person, allowed country | |
+| **Anonymous team feedback** | A rating, what to start, what to stop | Work email | |
+| **Token holder survey** | Net Promoter Score, what you want next, anything else | Holds 1 USDC | |
+
+All the passport proofs on one form share one scan.
+
+## Before you publish
+
+Event templates come with a date one to two weeks out, at 19:00 in your time zone, tickets on, and a cover. Add a place before publishing. The RSVP and the launch party let each ticket bring one guest: the door counts heads. See [Tickets](/events/tickets#bringing-guests).
+
+**Anonymous team feedback** uses a sample email domain: the form won't publish until you replace it (an agent sees it in `check_form`). **Token holder survey** checks for USDC on Base; change the token in the check to yours.
 
 ## Covers
 
-Eight covers drawn from traditional Japanese patterns (asanoha, seigaiha, uroko, kikkō, shippō, ichimatsu), in **Theme → Cover**, or your own banner from an https image link. Shared links show the cover in their preview.
+Eight covers drawn from traditional Japanese patterns (asanoha, seigaiha, uroko, kikkō, shippō, ichimatsu), in **Design → Cover**, or your own banner from an https image link. Shared links show the cover in their preview.

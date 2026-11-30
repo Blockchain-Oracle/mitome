@@ -2,72 +2,30 @@ import type { ReactNode } from "react"
 import { APP_HOST } from "@/lib/site"
 
 /*
- * A real screen from the app in a phone: a 12px bezel round a 56px screen corner, the Dynamic
- * Island and an inner shadow, fluid so it takes its column's width, from a phone to a wide screen.
+ * Real screens from the app, always as full desktop captures in a browser window. (Phone frames
+ * were dropped on 2026-11-30: they read as mock-ups.)
  */
-
-const FRAME = "linear-gradient(135deg, #24262b 0%, #1c1e22 40%, #18191d 100%)"
-
-/** Every phone capture in public/shots/phone is 390 × 844 (or the same ratio, larger). */
-const SCREEN_RATIO = "aspect-[390/844]"
 
 export function Phone({
   src,
   alt,
   caption,
-  eager = false,
-  ratio = SCREEN_RATIO,
-  className = "",
 }: {
   src: string
   alt: string
   caption?: ReactNode
-  /** Above the fold: load at once instead of when scrolled near. */
+  /** Kept so older pages still compile; every capture is now a full desktop screen. */
   eager?: boolean
-  /** The capture's shape, when it isn't a phone screen (a 9:16 story slide). */
   ratio?: string
   className?: string
 }) {
-  return (
-    <figure className={`not-prose m-0 flex flex-col items-center gap-3 ${className}`}>
-      <div
-        className="relative w-full max-w-[17rem] rounded-[3.1rem] p-[3.2%] shadow-[0_24px_60px_-18px_rgb(0_0_0/0.45),0_2px_6px_rgb(0_0_0/0.2)]"
-        style={{ background: FRAME }}
-      >
-        {/* A status bar sized from the width, holding the island, so it never covers the
-            capture's own header. */}
-        <div className="relative overflow-hidden rounded-[2.75rem] bg-black shadow-[inset_0_0_0_1px_rgb(255_255_255/0.04)]">
-          <div aria-hidden className="flex aspect-[100/12] items-center justify-center">
-            <span className="h-[52%] w-[31%] rounded-full bg-[#050505] ring-1 ring-white/5" />
-          </div>
-          {/* biome-ignore lint/performance/noImgElement: a static export; the file is pre-sized */}
-          <img
-            src={src}
-            alt={alt}
-            loading={eager ? "eager" : "lazy"}
-            decoding="async"
-            className={`block w-full object-cover object-top ${ratio}`}
-          />
-        </div>
-      </div>
-      {caption ? (
-        <figcaption className="max-w-[17rem] text-center text-[13px] leading-snug text-fd-muted-foreground">
-          {caption}
-        </figcaption>
-      ) : null}
-    </figure>
-  )
+  // No phone mock-ups (Abu, 2026-11-30): the same screen, captured on a laptop, in a browser window.
+  return <Shot src={src.replace("/shots/phone/", "/shots/wide/")} alt={alt.replace(/^Phone: /, "")} caption={caption} />
 }
 
-/** Phones side by side; on a phone they scroll sideways instead of shrinking to nothing. */
+/** Several screens of one flow, one under the other at full width. */
 export function Phones({ children }: { children: ReactNode }) {
-  return (
-    <div className="not-prose -mx-4 my-8 overflow-x-auto px-4 [scrollbar-width:none]">
-      <div className="grid min-w-[36rem] auto-cols-fr grid-flow-col gap-5 sm:min-w-0">
-        {children}
-      </div>
-    </div>
-  )
+  return <div className="not-prose my-8 grid gap-2">{children}</div>
 }
 
 /** A wide capture of the app (desktop), framed like a browser window with its address. */

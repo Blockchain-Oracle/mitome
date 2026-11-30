@@ -19,7 +19,7 @@ The server tells assistants the usual order: `whoami` → `create_form` (which o
 | `get_publish_status` | Preparing, proving, paying, sending, confirming, live or failed | No |
 | `get_form_stats` | Counts only: answers recorded, spots left, the draw's state and winners count, tickets checked in | No |
 | `duplicate_form` | A new draft, "Copy of …" | Yes |
-| `open_in_mitome` | A link to the editor, results, settings, share or check-in | No |
+| `open_in_mitome` | A link into Mitome. `editor` opens the form on Overview; `results`, `settings` and `share` open the **Responses**, **Settings** and **Share** tabs; `check_in` opens check-in | No |
 
 One more, `poll_form_draft`, is hidden from the assistant: the in-chat preview calls it to follow edits.
 

@@ -4,7 +4,7 @@ description: "Send people to different questions or endings based on their answe
 icon: GitBranch
 ---
 
-<Shot src="/shots/wide/editor-logic.webp" url="/forms/frm_e3w3…" alt="The Logic tab: on the left, Variables, Hidden fields and the questions, with question 2 showing its 1 rule; on the right, Rule 1 for 'How likely are you to recommend Northwind', If all of these are true: is at most 6, Then go to 'What is the one thing we should improve?'" />
+<Shot src="/shots/wide/editor-logic.webp" url="/forms/frm_e3w3…?tab=logic" alt="The Logic tab: on the left, Variables, Hidden fields and the questions, with question 2 showing its 1 rule; on the right, Rule 1 for 'How likely are you to recommend Northwind', If all of these are true: is at most 6, Then go to 'What is the one thing we should improve?'" />
 
 Logic runs when someone **leaves** a question. Pick the question on the left, then **Add a rule**: some conditions, then what happens.
 
@@ -35,9 +35,9 @@ Numbers your rules calculate as people answer, such as a `score`. Each starts at
 
 ## Hidden fields
 
-Values the form's link carries, such as where someone came from. Add a field named `ref`, and `…/f/2kdhncnx?ref=newsletter` saves `ref = newsletter` with the answer. People don't see hidden fields; you see them in results and the CSV, and rules can branch on them.
+Values the form's link carries, such as where someone came from. Add a field named `ref`, and `…/f/2kdhncnx?ref=newsletter` saves `ref = newsletter` with the answer. People don't see hidden fields; you see them under **Responses** and in the CSV, and rules can branch on them.
 
-<Shot src="/shots/wide/editor-hidden-fields.webp" url="/forms/frm_e3w3…" alt="The Hidden fields view in the Logic tab: one field named ref, an Add a hidden field button, and the form's link with ?ref=… appended" />
+<Shot src="/shots/wide/editor-hidden-fields.webp" url="/forms/frm_e3w3…?tab=logic" alt="The Hidden fields view in the Logic tab: one field named ref, an Add a hidden field button, and the form's link with ?ref=… appended" />
 
 In an embed, set them with `data-mitome-hidden="ref=site,team=growth"` on the element ([Embed](/build/embed)).
 

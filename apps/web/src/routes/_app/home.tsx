@@ -301,7 +301,7 @@ function HomeSkeleton() {
   return (
     <div>
       <div className="border-b bg-canvas">
-        <div className="mx-auto max-w-6xl space-y-4 px-4 pt-12 pb-8 sm:px-6">
+        <div className="mx-auto max-w-[1040px] space-y-4 px-4 pt-12 pb-8 sm:px-6">
           <Skeleton className="h-3 w-32" />
           <Skeleton className="h-9 w-full max-w-2xl" />
           <div className="grid gap-4 pt-6 sm:grid-cols-2 xl:grid-cols-4">
@@ -311,7 +311,7 @@ function HomeSkeleton() {
           </div>
         </div>
       </div>
-      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-10 sm:px-6 md:grid-cols-3">
+      <div className="mx-auto grid max-w-[1040px] gap-4 px-4 py-10 sm:px-6 md:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-96 rounded-xl" />
         ))}

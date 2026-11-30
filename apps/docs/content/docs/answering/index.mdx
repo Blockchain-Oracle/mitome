@@ -5,7 +5,7 @@ icon: Smartphone
 ---
 
 <Phones>
-  <Phone src="/shots/phone/respond-welcome.webp" alt="Phone: welcome screen 'How is Northwind working for you?' with Takes 2 minutes and Only the form's team can read your answers" caption="Welcome" eager />
+  <Phone src="/shots/phone/respond-welcome.webp" alt="The welcome screen How is Northwind working for you?, with the ringed chip Protected by Midnight · 74 entered above it, the description, Start with press Enter, Takes 2 minutes and Only the form's team can read your answers" caption="Welcome" eager />
   <Phone src="/shots/phone/respond-nps.webp" alt="Phone: question 2, How likely are you to recommend Northwind, with buttons 0 to 10 and labels Not likely and Very likely" caption="One question at a time" eager />
   <Phone src="/shots/phone/respond-choices.webp" alt="Phone: question 4, Which parts do you use every week, with Dashboard and Integrations picked" caption="Keyboard or tap" eager />
 </Phones>
@@ -14,12 +14,12 @@ Someone opens your link, or your form inside your site, and answers. Nothing to 
 
 - **One question at a time**, or all on one page if you chose that. Enter moves on; letters pick choices, Y and N answer yes/no, numbers pick a rating; a single choice moves on by itself.
 - **Checks are steps** like any other: "Confirm you are 18 or older", with what the form learns and what's never shared written right there. [Proving a fact](/answering/proving).
-- **Their proof is made while they answer.** Their browser makes a zero-knowledge proof in the background, so pressing Submit is usually instant. If it isn't ready yet, they see **Sealing your answer** with its steps ticking off.
-- **They get a receipt**: "Recorded on Midnight", usually within half a minute, and a page they can come back to. [Receipts](/answering/receipts).
+- **Their proof is made while they answer.** Their browser makes a zero-knowledge proof in the background, and a pill at the bottom left shows it happening (see below). Pressing Submit is usually instant. If the proof isn't ready yet, they see **Sealing your answer** with its steps ticking off.
+- **They get a receipt**: "Recorded on Midnight", usually within half a minute, with how long their proof took, the contract that checked it and who paid the fee, and a page they can come back to. [Receipts](/answering/receipts).
 
 <Phones>
   <Phone src="/shots/phone/respond-sent.webp" alt="Phone: Thank you, that really helps, with a receipt card reading Recording on Midnight" caption="Sent at once" />
-  <Phone src="/shots/phone/respond-recorded.webp" alt="Phone: the same thank-you screen with the receipt card now reading Recorded on Midnight, View receipt and Delete my answer" caption="Recorded on Midnight" />
+  <Phone src="/shots/phone/respond-recorded.webp" alt="The same thank-you screen with the receipt card now reading Recorded on Midnight, the ringed rows Proof, made on this device in 3.6 s, Checked by this form's contract on Midnight, and Fee, paid by Mitome, so you need no wallet, then View receipt and Delete my answer" caption="Recorded on Midnight" />
   <Phone src="/shots/phone/receipt.webp" alt="Phone: the public receipt page: Entry recorded for Product feedback, Recorded on Midnight with the time, Entry, Network, Sent and Recorded, a folded Proof details, Copy link, Open on another device and What this proves" caption="Their receipt page" />
 </Phones>
 
@@ -52,6 +52,16 @@ If they leave halfway, the form asks **Continue where you left off?** the next t
 
 The sealed answer is saved in their browser before it's sent. If the connection drops or they close the tab, it's sent again the next time they open the form, and Mitome never counts it twice. If Midnight turns a proof down as out of date (the form's state changed while it was waiting), their browser makes a fresh one and resends it by itself.
 
-## On a desktop
+## The proof, while they answer
 
-<Shot src="/shots/wide/respond-welcome.webp" url="/f/2kdhncnx" alt="The Product feedback welcome screen on a full desktop: the title, the description, a Start button with press Enter, Takes 2 minutes, and Sealed in your browser, recorded on Midnight · Mitome at the foot" />
+<Shot src="/shots/wide/respond-text.webp" url="/f/2kdhncnx" alt="Question 1, What should we call you?, with Grace typed in and an OK button, and at the bottom left the ringed pill Proof ready · made on this device in 4.1 s" caption="The proof is made on their device while they answer." />
+
+On every question, a pill at the bottom left of the form says what their browser is doing:
+
+| The pill says | Meaning |
+|---|---|
+| Starting the private prover | The prover is loading |
+| **Making your zero-knowledge proof** · 6.2 s | The proof is being made, with a clock |
+| **Proof ready** · made on this device in 4.1 s | Done; Submit sends at once |
+
+Hover over it for a line on what a zero-knowledge proof is. It shows on the question screens of the real form, not on the first screen or in a preview.

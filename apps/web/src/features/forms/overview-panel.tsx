@@ -55,6 +55,21 @@ export function OverviewPanel({
   onPublish: () => void;
 }) {
   const live = !!form.contractAddress;
+  const archived = !!form.archivedAt;
+  const open = live && form.status === 'live' && !archived;
+  const stateLabel = archived
+    ? 'Archived'
+    : form.status === 'paused'
+      ? 'Paused'
+      : form.status === 'closed'
+        ? 'Closed'
+        : form.status === 'publishing'
+          ? 'Publishing…'
+          : live
+            ? unpublished
+              ? 'Live · changes not published'
+              : 'Live'
+            : 'Draft';
   const link = `${window.location.origin}/f/${form.slug}`;
   const event = doc.settings.event;
   const checks = checksOf(doc).length;
@@ -113,9 +128,9 @@ export function OverviewPanel({
               {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <div className="flex size-full items-center justify-center"><MitomeMark className="size-10 opacity-40 grayscale" /></div>}
             </div>
             <div className="min-w-0 space-y-2">
-              <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium', live ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground')}>
-                <span className={cn('size-1.5 rounded-full', live ? 'bg-success' : 'bg-subtle-foreground')} />
-                {live ? (unpublished ? 'Live · changes not published' : 'Live') : 'Draft'}
+              <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium', open ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground')}>
+                <span className={cn('size-1.5 rounded-full', open ? 'bg-success' : 'bg-subtle-foreground')} />
+                {stateLabel}
               </span>
               <h2 className="line-clamp-2 text-xl leading-tight font-semibold tracking-[-0.01em]">{doc.title}</h2>
               {ev && (
@@ -128,7 +143,7 @@ export function OverviewPanel({
           </div>
           <div className="flex items-center gap-2 border-t bg-muted/40 px-4 py-2.5">
             <span className={cn('min-w-0 flex-1 truncate font-mono text-[13px]', !live && 'text-subtle-foreground')}>{link.replace(/^https?:\/\//, '')}</span>
-            {live ? (
+            {live && !archived ? (
               <>
                 <Button size="xs" variant="ghost" onClick={copy}>
                   {copied ? <CheckIcon /> : <CopyIcon />}
@@ -141,7 +156,7 @@ export function OverviewPanel({
                 </Button>
               </>
             ) : (
-              <span className="text-xs text-subtle-foreground">Works once published</span>
+              <span className="text-xs text-subtle-foreground">{archived ? 'Offline while archived' : 'Works once published'}</span>
             )}
           </div>
         </section>
