@@ -9,7 +9,7 @@ import { meQuery, refreshMe } from '@/features/account/queries';
 
 /**
  * "Try it now" from the landing page: a real guest workspace in one click, with no email
- * (Tally's "No signup required", Partiful's build-before-you-sign-in). Signed-in people go home.
+ * (build first, keep it later). Signed-in people go home.
  */
 export const Route = createFileRoute('/try')({
   beforeLoad: async ({ context }) => {

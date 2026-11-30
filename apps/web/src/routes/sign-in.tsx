@@ -120,7 +120,7 @@ function SignIn() {
     );
   }
 
-  // One card for signing in and signing up, as on Luma: the email link works for both.
+  // One card for signing in and signing up: the email link works for both.
   return (
     <AuthLayout footer="No password, no wallet. Mitome never asks for either.">
       <AuthHeading title="Welcome to Mitome" description="Sign in or create an account." />

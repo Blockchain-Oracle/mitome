@@ -2,7 +2,7 @@ import type { BaseLayoutProps, LinkItemType } from "fumadocs-ui/layouts/shared"
 import { Mark, MidnightMark } from "@/components/mark"
 import { SITE } from "./site"
 
-/** The one filled action in the bar: a real guest workspace, no sign-up (Tally, Luma). */
+/** The one filled action in the bar: a real guest workspace, no sign-up. */
 const openApp: LinkItemType = {
   type: "custom",
   secondary: true,

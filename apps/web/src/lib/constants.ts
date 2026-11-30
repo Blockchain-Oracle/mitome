@@ -6,7 +6,7 @@ export const NAV_ITEMS = [
   { to: '/forms', label: 'Forms', icon: FileTextIcon, hotkey: 'f', inBar: true },
   { to: '/claims', label: 'Claims', icon: InboxIcon, hotkey: 'c', inBar: true },
   { to: '/templates', label: 'Templates', icon: LayoutTemplateIcon, hotkey: 't', inBar: true },
-  // In the account menu, not the bar (as in Luma).
+  // In the account menu, not the bar.
   { to: '/settings', label: 'Settings', icon: SettingsIcon, hotkey: 's', inBar: false },
 ] as const satisfies readonly { to: string; label: string; icon: LucideIcon; hotkey: string; inBar: boolean }[];
 

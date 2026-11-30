@@ -1,5 +1,5 @@
 // This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
-// A form's Overview, after Luma's event Overview: what to do next, the page people see
+// A form's Overview: what to do next, the page people see
 // with its link, what still blocks publishing, and where the form lives on Midnight.
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';

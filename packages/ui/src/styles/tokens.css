@@ -3,7 +3,7 @@
  * (apps/site/app/global.css, apps/docs/app/global.css). Plain custom properties
  * only, so any stylesheet can import them.
  *
- * The neutrals follow Luma's (read from its CSS on 2026-11-30): an off-white page
+ * The neutrals: an off-white page
  * with white cards in light, a near-black page with faintly raised cards in dark,
  * the primary button always the opposite of the page. Two colours have fixed jobs:
  * vermilion `--seal` is Mitome (sealed, won, the brand) and indigo `--midnight` is

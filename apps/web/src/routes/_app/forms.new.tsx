@@ -12,7 +12,7 @@ import { useCreateForm } from '@/features/forms/queries';
 import { check, closesIn, eveningIn, q } from '@/features/templates/documents';
 
 /**
- * New form, on one screen (Luma's Create Event): a cover, a name, the event's time and place,
+ * New form, on one screen: a cover, a name, the event's time and place,
  * the checks people prove and how spots are handed out, then one Create button. Everything
  * else (questions, logic, design) is in the form's own page afterwards.
  */

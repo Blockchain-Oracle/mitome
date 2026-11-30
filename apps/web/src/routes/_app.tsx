@@ -10,7 +10,7 @@ import { shareWithNewMembers } from '@/features/keys/setup';
 import { GuestBanner, KeepWorkspaceDialog, useKeptNotice } from '@/features/account/keep-workspace';
 
 /**
- * The owner app: one top bar (after Luma) and a scrolling page under it. Respondent pages live
+ * The owner app: one top bar and a scrolling page under it. Respondent pages live
  * outside it. To get in you must be signed in, have set up your keys, and
  * have them unlocked on this device.
  */

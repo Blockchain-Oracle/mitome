@@ -20,7 +20,7 @@ import { modKey } from './platform';
 const BAR_ITEMS = NAV_ITEMS.filter((i) => i.inBar);
 
 /**
- * The app's one bar, after Luma's: the mark, the few places you live in, then search,
+ * The app's one bar: the mark, the few places you live in, then search,
  * Midnight's status, New form and you. No sidebar, so every page gets the full width.
  */
 export function TopBar({ me }: { me: Me }) {

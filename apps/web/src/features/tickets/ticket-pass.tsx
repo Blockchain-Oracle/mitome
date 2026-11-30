@@ -1,6 +1,6 @@
 // This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
 //
-// The ticket on a receipt (after Luma's pass: event on top, a perforated tear
+// The ticket on a receipt (event on top, a perforated tear
 // line with notches, the code below). Its QR re-signs every 20 seconds in this
 // browser; once used at the door it shows the time it was checked in.
 import { useEffect, useState } from 'react';

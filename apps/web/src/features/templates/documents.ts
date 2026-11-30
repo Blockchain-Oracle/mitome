@@ -94,7 +94,7 @@ export const TEMPLATE_DOCUMENTS: Record<string, () => FormDocument> = {
       settings: {},
       theme: {},
     }),
-  // The rule (context/product-fidelity/templates-review.md): ask only what the organiser uses, and prove
+  // The rule: ask only what the organiser uses, and prove
   // only what the form breaks without: one real person when something is scarce or counted, age only
   // for an age-restricted event, country or identity only where the law or the money demands it.
 

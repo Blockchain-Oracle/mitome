@@ -61,7 +61,7 @@ What we built, all live on Midnight Preview and Preprod:
 
 7. Shipped: hosted app, docs and landing page on our own server, Preview and Preprod from one API.
 
-8. A redesign modelled on how real event and form products work: New form on one page, each form's Overview (next steps, its link, what blocks publishing, its contract on Midnight), event pages with a Registration card that says what you prove, a guest workspace in one click, light and dark in Midnight's own colours, and a live demo form on the landing page.
+8. A redesign of every screen: New form on one page, each form's Overview (next steps, its link, what blocks publishing, its contract on Midnight), event pages with a Registration card that says what you prove, a guest workspace in one click, light and dark in Midnight's own colours, and a live demo form on the landing page.
 
 Answer a live form in a minute: https://mitome.84.46.247.92.sslip.io/#demo
 Try it free, no sign-up: https://app.mitome.84.46.247.92.sslip.io/try

@@ -24,7 +24,7 @@ import { LogicPanel } from '@/features/editor/logic-panel';
 import { ThemePanel } from '@/features/editor/theme-panel';
 import { cn } from '@mitome/ui/lib/utils';
 
-// Luma's event tabs, in Mitome's words. Ids stay as they were so old links still land.
+// A form's tabs. Ids stay as they were so old links still land.
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'content', label: 'Questions' },
@@ -105,7 +105,7 @@ function Editor() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Luma's event header: where you are, the name, the actions, then the tabs. */}
+      {/* The form's header: where you are, the name, the actions, then the tabs. */}
       <div className="@container/bar shrink-0 border-b px-4 sm:px-6">
         <div className="mx-auto flex max-w-[992px] flex-col">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1 pt-3 text-[13px] text-muted-foreground">

@@ -225,7 +225,7 @@ function Welcome({ r }: { r: Respondent }) {
 }
 
 /**
- * An event's first screen, after Luma's event page: the cover on the left; the name, when and
+ * An event's first screen: the cover on the left; the name, when and
  * where on the right, then a Registration card that says what people prove (and what stays
  * theirs) before the one button.
  */

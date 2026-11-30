@@ -191,6 +191,18 @@ The cover opens the lottery from the journey above, live on Preview: press **Run
 
 Both of Midnight's public test networks are live from one server: **Preview** (guests and everyone) and **Preprod** (kept workspaces).
 
+### Private state and Midnight's two ledgers
+
+Each form contract keeps only what everyone may see on Midnight's public ledger. Everything about the person stays private: it enters the proof as a witness in their own browser and never leaves it.
+
+| On the public ledger ([`form.compact`](packages/contract/contract/form.compact#L54-L68)) | Private to the person (witnesses, [`form.compact`](packages/contract/contract/form.compact#L70-L71)) |
+|---|---|
+| Sealed at deployment: `formId`, `ownerKey`, `checkerKeys`, `rulesHash`, `opensAt`, `closesAt` | `secretKey()`: the browser's own secret, which makes the entry's nullifier |
+| Changed by circuits: `phase`, `receipts` (nullifier → answer key), `count`, `answerKeys`, `ownerNonce`, `drawn` | `pass()`: the checker's signed pass, with the rules it was issued for |
+| What `submitChecked` discloses: the pass matches this form's rules, a known checker signed it, and the nullifier | Never disclosed: who the person is, which checker vouched ([sim test](packages/contract/src/test/form.sim.test.ts#L494)), their answers, their passport, email or wallet |
+
+The answers themselves never touch the ledger: they're sealed in the browser to the team's keys ([`sealed-box.ts`](packages/crypto/src/sealed-box.ts)) and stored by Mitome, and each one is tied to its receipt on Midnight by the one-time answer key in `receipts`. The browser keeps its private state in memory for the proof ([`private-state.ts`](apps/web/src/features/respond/private-state.ts)).
+
 ## How Mitome meets the hackathon
 
 The required build: "Build privacy-enhanced applications using Midnight's ZK technology."
@@ -199,8 +211,8 @@ The required build: "Build privacy-enhanced applications using Midnight's ZK tec
 |---|---|---|
 | "at least one Compact contract that compiles successfully" | The form contract, compiled in CI on every push with Compact 0.36.1 | [`form.compact`](packages/contract/contract/form.compact) · [CI](.github/workflows/ci.yml) |
 | "meaningful Midnight-related functionality" | Each form is a contract; entries are zero-knowledge proofs made in the browser; one per person by nullifier; owner actions and the draw are signed and checked in-circuit; fees sponsored in DUST | [Midnight in the docs](https://docs.mitome.84.46.247.92.sslip.io/midnight) |
-| Engineering & Implementation (40) | Contract simulator tests and encryption and schema tests in CI, a devnet suite against a local Midnight network (`npm run test:local`); a typed monorepo (contract, crypto, form schema, API, checker, web); proofs in a worker; stale proofs rebuilt and resent by themselves | [`packages/contract/src/test`](packages/contract/src/test) · [measurements](packages/contract/MEASUREMENTS.md) |
-| Quality Assurance & Reliability (15) | Live on Preview and Preprod; the owner's browser checks every stored answer against its receipt on Midnight ("All N verified"); a docs site fact-checked against the code | [Results integrity check](https://docs.mitome.84.46.247.92.sslip.io/guide/results) |
+| Engineering & Implementation (40) | The contract compiles in CI; private state stays in witnesses (`secretKey`, `pass`) while the public ledger holds only receipts, counts, keys and the draw ([private state and the two ledgers](#private-state-and-midnights-two-ledgers)); a typed monorepo (contract, crypto, form schema, API, checker, web); proofs in a worker; stale proofs rebuilt and resent by themselves | [`form.compact`](packages/contract/contract/form.compact) · [measurements](packages/contract/MEASUREMENTS.md) |
+| Quality Assurance & Reliability (15) | 66 tests pass in CI on every push: 41 contract simulator tests, 15 encryption and ticket tests, 10 form-schema tests; a devnet suite against a local Midnight network (`npm run test:local`); live on Preview and Preprod; the owner's browser checks every stored answer against its receipt on Midnight ("All N verified") | [`packages/contract/src/test`](packages/contract/src/test) · [CI](.github/workflows/ci.yml) |
 | Product & Vision (15) | A whole form builder (15 question types, logic, themes, embeds, webhooks, teams) with privacy as its core: checks, sealed answers, fair spots, tickets | [Guide](https://docs.mitome.84.46.247.92.sslip.io/guide) |
 | User Experience & Design (15) | Answering looks like any form (no wallet, no extension, keyboard or tap), and the proof is visible while it's made; event forms open on an event page with a Registration card that says what you prove; a guest workspace in one click; New form on one page; light and dark | [Try it](#try-it-in-five-minutes) |
 | Communication (10) | This README, the docs at their own address, diagrams, and a public entries page anyone can check | [Docs](https://docs.mitome.84.46.247.92.sslip.io) |
@@ -216,17 +228,93 @@ The required build: "Build privacy-enhanced applications using Midnight's ZK tec
 | The demo form on the landing page, on Preview (published 30 November 2026 through Mitome's MCP tools; answer it yourself) | Contract [`6d7e2409…ad1af9`](https://preview.midnightexplorer.com/contracts/0x6d7e2409835fbca8ec239f6c2fb9a2d3e51f32be94f8626c3cd1692876ad1af9) · [the form](https://app.mitome.84.46.247.92.sslip.io/f/vk0jx8g0) |
 | A checked form on Preprod (work-email check, answered from a phone-sized browser, "All 1 verified") | Contract `541e9182…055e0`, published in 21 s (block 3,547,819); answer recorded in 28.2 s (block 3,547,846) |
 | Timings and fees, measured | [`packages/contract/MEASUREMENTS.md`](packages/contract/MEASUREMENTS.md): proof in the browser 12.4 s warm; Submit to the thank-you screen 0.15 s when the proof is ready; recorded on Midnight in about 18 to 28 s; a form costs about 5.5 DUST to deploy and an answer 0.36 DUST |
-| Tests | `npm run test:sim -w @mitome/contract` (contract simulator), `npm test -w @mitome/crypto -w @mitome/form-schema`; all run in [CI](.github/workflows/ci.yml) |
+| Tests (run 30 November 2026) | `npm run test:sim -w @mitome/contract`: 41 passed. `npm test -w @mitome/crypto -w @mitome/form-schema`: 15 and 10 passed. All three run in [CI](.github/workflows/ci.yml) after compiling the contract, then a typecheck and a full build |
 
-## The rest of the product
+## Everything Mitome does
 
-- **Builder:** New form on one page (cover, name, when and where, what people prove, spots, tickets); each form's Overview (next steps, its link, what still blocks publishing, its contract on Midnight); 15 question types, a welcome screen, endings, logic jumps and scores, themes and covers, version history, undo; 15 templates, from an RSVP to a community vote. [New form and Overview](https://docs.mitome.84.46.247.92.sslip.io/guide/new-form)
-- **Checks:** minimum age, country, real person and identity (passport via ZKPassport), work email or your own list, GitHub/Discord/X accounts, token balances on Ethereum or Base, wallet lists. [Checks](https://docs.mitome.84.46.247.92.sslip.io/guide/checks)
-- **Events and spots:** first come or a fair draw, winners' claims sealed to the team, signed updates to everyone who entered, event details with calendar and reminders, tickets and check-in with door links for volunteers. [Events and spots](https://docs.mitome.84.46.247.92.sslip.io/events)
-- **Responses:** opened in the team's browsers, summary charts, a table, a guest list, CSV, and the integrity check against Midnight. [Responses](https://docs.mitome.84.46.247.92.sslip.io/guide/results)
-- **Sharing:** a link, a QR code, embeds (inline, popup, slider, full page), signed webhooks. [Publishing](https://docs.mitome.84.46.247.92.sslip.io/guide/publishing)
-- **Teams:** up to 8 members, each reading answers with their own key; passkeys; a verified-domain badge; a daily email. [Team](https://docs.mitome.84.46.247.92.sslip.io/guide/team)
-- **AI agents:** connect Claude, ChatGPT or Cursor over MCP to build, check and publish forms; they never see an answer. [AI agents](https://docs.mitome.84.46.247.92.sslip.io/agents)
+<details>
+<summary><b>Making forms</b>: New form, Overview, the builder, templates</summary>
+
+- **New form** on one page: event or plain form, cover, name, start and end with the time zone, place, description, the checks people prove, spots (unlimited, first come or a fair draw) and tickets ([`forms.new.tsx`](apps/web/src/routes/_app/forms.new.tsx)).
+- **Each form's Overview**: next steps, the form page and its link, what still blocks publishing, and the contract on Midnight with an explorer link ([`overview-panel.tsx`](apps/web/src/features/forms/overview-panel.tsx)). Tabs: Questions, Logic, Design, Share, Responses, Settings.
+- **The builder**: 15 question types, a welcome screen, endings, logic jumps and scores, hidden fields, themes and covers, version history, undo and redo ([`features/editor`](apps/web/src/features/editor)).
+- **15 templates** from an RSVP to a community vote, each asking only what an organiser uses ([`documents.ts`](apps/web/src/features/templates/documents.ts)).
+</details>
+
+<details>
+<summary><b>Checks people prove</b>: passport, email, accounts, tokens, wallets</summary>
+
+- Minimum age, country, one real person and identity with sanctions screening, from the passport's chip through ZKPassport; a work email or an email on your list by one-time code; GitHub, Discord or X accounts; token balances on Ethereum or Base; wallet lists ([`apps/verify/src/checks`](apps/verify/src/checks)).
+- The checker signs a pass; the browser turns it into the proof for `submitChecked` ([`pass.ts`](apps/verify/src/pass.ts)). People see what the form learns and what is never shared ([`check-copy.tsx`](apps/web/src/features/respond/check-copy.tsx)).
+</details>
+
+<details>
+<summary><b>Answering</b>: event pages, the visible proof, receipts</summary>
+
+- One question at a time or one page, keyboard or tap, no wallet; event forms open on an event page with a Registration card ([`form-page.tsx`](apps/web/src/features/respond/form-page.tsx)).
+- The proof is made in a web worker while they answer, with a pill that shows it and a clock ([`proof-clock.ts`](apps/web/src/features/respond/proof-clock.ts)); the receipt names where it was made, the contract that checked it, and the fee.
+- Receipts, "Your entries" in this browser, deleting your own answer, moving an entry to another device.
+</details>
+
+<details>
+<summary><b>Events and spots</b>: draws, claims, tickets, the door</summary>
+
+- First come or a fair draw from a future Midnight block, sealed with `recordDraw` and rerunnable by anyone ([`draw.ts`](packages/contract/src/draw.ts), [`services/draws.ts`](apps/api/src/services/draws.ts)).
+- Winners' claims sealed to the team, signed updates to everyone who entered, reminders, add to calendar.
+- Tickets whose code re-signs every 20 seconds ([`tickets.ts`](packages/crypto/src/tickets.ts)), scanned at the door from a phone, door links for volunteers, plus-ones ([`features/tickets`](apps/web/src/features/tickets)).
+</details>
+
+<details>
+<summary><b>Responses, sharing and teams</b></summary>
+
+- Responses open in the team's browsers: summary charts, a table, a guest list, CSV, and the integrity check against Midnight ([`read-chain.ts`](apps/web/src/features/results/read-chain.ts)).
+- A link, a QR code, embeds (inline, popup, slider, full page), signed webhooks ([`services/webhooks.ts`](apps/api/src/services/webhooks.ts)), link previews.
+- Teams of up to 8, each reading answers with their own key; passkeys; a verified-domain badge; a daily email; a guest workspace in one click.
+</details>
+
+<details>
+<summary><b>AI agents</b>: build and publish from Claude, ChatGPT or Cursor</summary>
+
+- A remote MCP server behind Mitome's own OAuth sign-in, with tools to list, create, edit, check, preview, publish, duplicate and count forms, and links back into the app ([`mcp/server.ts`](apps/api/src/mcp/server.ts)). It never reads an answer or a claim; the demo form on the landing page was made and published with it. [AI agents](https://docs.mitome.84.46.247.92.sslip.io/agents)
+</details>
+
+## Under the hood
+
+<details>
+<summary><b>One entry per person</b></summary>
+
+An entry's nullifier is `nullifier(seed, instance)` ([`form.compact`](packages/contract/contract/form.compact#L117)): the seed comes from the checked identity in the pass (or the browser's secret on a form with no checks), the instance is this contract. The contract refuses a nullifier it already holds in `receipts`, so a second entry fails on any device, and nullifiers can't be linked across forms.
+</details>
+
+<details>
+<summary><b>Answers only the team can read</b></summary>
+
+Answers are sealed in the browser to the team's X25519 keys, read from `answerKeys` on Midnight ([`sealed-box.ts`](packages/crypto/src/sealed-box.ts), [`answers.ts`](packages/crypto/src/answers.ts)). Mitome stores them sealed; each team member's own key opens them. The owner's recovery key never reaches Mitome ([`vault.ts`](packages/crypto/src/vault.ts)).
+</details>
+
+<details>
+<summary><b>No wallet to answer</b></summary>
+
+The person's browser proves the transaction; Mitome's server adds the DUST fee from its sponsor wallet and submits it ([`walletless.ts`](packages/contract/src/walletless.ts), [`chain.ts`](apps/api/src/midnight/chain.ts)). Proofs that go stale before submission are rebuilt and resent.
+</details>
+
+<details>
+<summary><b>Owner actions the contract checks</b></summary>
+
+Pausing, closing, adding or removing a team key and sealing a draw are Jubjub Schnorr signatures by the form's owner key, checked inside the circuit with a replay counter (`ownerNonce`) ([`signing.ts`](packages/contract/src/signing.ts), [`owner-actions.ts`](apps/api/src/services/owner-actions.ts)).
+</details>
+
+<details>
+<summary><b>A draw nobody can rig</b></summary>
+
+A minute after `closesAt`, the first new Midnight block's hash seeds the draw; each entry's ticket is a SHA-256 of the seed and its receipt, lowest wins; the fingerprint is sealed once with `recordDraw`. The same code reruns in anyone's browser on the public entries page ([`draw.ts`](packages/contract/src/draw.ts), [`entries-page.tsx`](apps/web/src/features/draw/entries-page.tsx)).
+</details>
+
+<details>
+<summary><b>Results nobody can quietly change</b></summary>
+
+The team's browser reads the receipts from Midnight's indexer and checks every stored answer against its one-time answer key, so Mitome can't add, drop or alter one without it showing ([`read-chain.ts`](apps/web/src/features/results/read-chain.ts)).
+</details>
 
 ## Run it locally
 
@@ -240,7 +328,17 @@ npm run compile -w @mitome/contract
 npm run setup:dev -w @mitome/api                   # development secrets, git-ignored
 ```
 
-Then run `npm run dev -w @mitome/api`, `npm run dev -w @mitome/verify` and `npm run dev -w @mitome/web`, each in its own terminal, and open the web app. Without an email key, sign-in links and codes are written to `.mail/`. Details, Preview and Preprod: [Self-host](https://docs.mitome.84.46.247.92.sslip.io/build/self-host).
+Then run `npm run dev -w @mitome/api`, `npm run dev -w @mitome/verify` and `npm run dev -w @mitome/web`, each in its own terminal, and open the web app.
+
+Without anything else it runs on the local Midnight network. Optional settings for the API ([`env.ts`](apps/api/src/env.ts)):
+
+| Setting | What it turns on |
+|---|---|
+| `MIDNIGHT_NETWORK`, `MIDNIGHT_NETWORKS` | Which Midnight networks forms publish to (`local`, `preview`, `preprod`) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Real email for sign-in links, codes and the daily email (otherwise written to `.mail/`) |
+| `CHECKER_VERIFYING_KEY` | The checker's public key, when the checker runs elsewhere |
+| `MCP_PREVIEW_ORIGIN` | The live form preview inside AI chats |
+| `GUEST_*`, `SPONSOR_PER_*` | Limits for guest workspaces and sponsored fees | Without an email key, sign-in links and codes are written to `.mail/`. Details, Preview and Preprod: [Self-host](https://docs.mitome.84.46.247.92.sslip.io/build/self-host).
 
 ## Repository layout
 
@@ -254,6 +352,7 @@ Then run `npm run dev -w @mitome/api`, `npm run dev -w @mitome/verify` and `npm 
 | `apps/api` | Accounts, forms, publishing and fee sponsorship, draws, tickets, webhooks, the MCP server for agents |
 | `apps/verify` | The checker: ZKPassport, email codes, accounts, wallets; signs passes |
 | `apps/docs`, `apps/site` | The docs and the landing page |
+| `apps/lab` | The first measurement: answering a form in a plain browser page with no wallet and no proof server |
 | `infra`, `examples` | Local Postgres; a webhook receiver example |
 
 ## Honest limits

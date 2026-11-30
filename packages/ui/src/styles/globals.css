@@ -1,7 +1,7 @@
 /*
  * Mitome design tokens (values in tokens.css).
  *
- * Direction since 2026-11-30, taken from Luma and Tally: neutral greys, one sans
+ * Direction: neutral greys, one sans
  * (Inter), semibold headings, a line per idea, cards that sit lightly on the page,
  * and a soft indigo wash at the top of each page. Vermilion `--seal` is Mitome;
  * indigo `--midnight` is Midnight (network, contract, proof, checked on Midnight).
@@ -21,7 +21,7 @@
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
   /* No serif any more; kept as the sans so old classes read the same. */
   --font-serif: var(--font-sans);
-  /* Headings are semibold with tight tracking, like Luma's. */
+  /* Headings are semibold with tight tracking. */
   --font-weight-title: 600;
 
   --color-background: var(--background);

@@ -6,8 +6,8 @@ import { BRANDS } from "@/lib/brands"
 import { SITE, docs } from "@/lib/site"
 
 /*
- * The front page, after Luma and Tally: one centred promise and one button that starts a real
- * workspace with no sign-up, then a real form to answer right here (Youform's "try one"), six
+ * The front page: one centred promise and one button that starts a real
+ * workspace with no sign-up, then a real form to answer right here, six
  * one-line tiles, who sees what, a few questions, one last call. A line per idea.
  */
 
@@ -44,7 +44,7 @@ function Hero() {
         </div>
         <p className="mt-4 text-[13px] text-fd-muted-foreground">No sign-up · No wallet · Live on Midnight Preview</p>
       </div>
-      {/* The real product under the promise (Tally's pattern): a form's Overview, in the reader's theme. */}
+      {/* The real product under the promise: a form's Overview, in the reader's theme. */}
       <div className="relative mx-auto w-full max-w-[72rem] px-5 pb-20 sm:px-8">
         <div className="overflow-hidden rounded-2xl border border-fd-border bg-fd-background shadow-window">
           {/* biome-ignore lint/performance/noImgElement: a static export; the files are pre-sized */}
