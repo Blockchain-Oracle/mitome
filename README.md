@@ -12,7 +12,7 @@
 <p align="center"><b>Forms that check, without collecting.</b><br/>Private forms, fair spots and tickets, proven on Midnight.</p>
 
 <p align="center">
-  <a href="https://youtu.be/YB6dJf89XMY"><b>Watch the demo (3:33)</b></a>
+  <a href="https://youtu.be/ttS7X4CJdIQ"><b>Watch the demo (3:33)</b></a>
   &nbsp;·&nbsp;
   <a href="https://mitome.site/#demo"><b>Answer a live form (1 min)</b></a>
   &nbsp;·&nbsp;
@@ -43,7 +43,7 @@ Built for the **Midnight Buildathon, Wave 3** · track **Build Privacy-First App
 |---|---|
 | **What it is** | A form builder (events, sign-ups, surveys) where people prove facts with zero-knowledge proofs instead of typing them, and each form is its own Compact contract on Midnight |
 | **Who it's for** | Anyone handing out something scarce or restricted: event hosts, drops, grants, beta programs, communities |
-| **Watch it** | [The demo, 3:33](https://youtu.be/YB6dJf89XMY) (also [with chapters](https://mitome.site/demo)) and [the pitch deck](https://mitome.site/pitch) |
+| **Watch it** | [The demo, 3:33](https://youtu.be/ttS7X4CJdIQ) (also [with chapters](https://mitome.site/demo)) and [the pitch deck](https://mitome.site/pitch) |
 | **Try it** | [Answer the live demo form](https://mitome.site/#demo) on the landing page in a minute, or [start a workspace](https://app.mitome.84.46.247.92.sslip.io/try) with no email or wallet |
 | **On Midnight** | One contract per form ([`form.compact`](packages/contract/contract/form.compact)); proofs made in the browser ([`engine.worker.ts`](apps/web/src/features/respond/engine.worker.ts)); one entry per person by nullifier; DUST fees sponsored ([`walletless.ts`](packages/contract/src/walletless.ts)); a draw seeded by a future block and sealed with `recordDraw` ([`draw.ts`](packages/contract/src/draw.ts)) |
 | **Privacy** | Answers sealed in the browser to the team's keys; checks share only "passed"; Mitome stores sealed answers it can't open ([who sees what](#who-sees-what)) |
@@ -136,11 +136,11 @@ To keep the workspace, press **Keep it** in the strip under the top bar and add 
 ## Demo
 
 <p align="center">
-  <a href="https://youtu.be/YB6dJf89XMY">
+  <a href="https://youtu.be/ttS7X4CJdIQ">
     <img src=".github/assets/demo-video-cover.jpg" width="860" alt="Watch the Mitome demo (3:33): prove you're 18+, no ID photo. An upload-your-ID form crossed out, and Mitome's real check, Confirm you are 18 or older, stamped YES" />
   </a>
 </p>
-<p align="center"><a href="https://youtu.be/YB6dJf89XMY"><b>Watch the demo (3:33)</b></a> · <a href="https://mitome.site/demo">with chapters on the site</a> · <a href="https://mitome.site/pitch">the pitch deck</a></p>
+<p align="center"><a href="https://youtu.be/ttS7X4CJdIQ"><b>Watch the demo (3:33)</b></a> · <a href="https://mitome.site/demo">with chapters on the site</a> · <a href="https://mitome.site/pitch">the pitch deck</a></p>
 
 The film follows one form from start to finish, recorded live on Midnight Preview on 30 November 2026: an over-18 launch party built in a guest workspace, the age check and what the form learns, one real person for a fair giveaway, publishing its contract, a guest reaching the passport scan (the ZKPassport step is drawn, since no passport was scanned on camera), a draw anyone can rerun, the winners' tickets, and Claude building a form through Mitome's MCP server.
 

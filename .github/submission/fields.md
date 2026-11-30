@@ -37,7 +37,7 @@ https://mitome.site
 >
 > Mitome is a form builder where people prove facts instead: age, country, a real person (passport via ZKPassport), a work email, an account or a token, turned into a zero-knowledge proof in their own browser. Every form gets its own Compact contract on Midnight that takes one entry per person and records every entry with a receipt. While someone answers, the page shows the proof being made on their device; the receipt names where it was made, the contract that checked it, and that Mitome paid the fee. Answers are sealed in the browser to the team's keys. Spots go first come or by a draw seeded from a future Midnight block, sealed in the contract and rerunnable by anyone. Winners get tickets that re-sign themselves every 20 seconds and are checked at the door. Nobody needs a wallet: Mitome pays the fees in DUST. AI agents (Claude, ChatGPT, Cursor) can build and publish forms over MCP, and never see an answer.
 >
-> Watch the demo (3:33): https://youtu.be/YB6dJf89XMY · Pitch deck: https://mitome.site/pitch · Answer a live form in a minute: https://mitome.site/#demo · Try it free, no sign-up: https://app.mitome.84.46.247.92.sslip.io/try · A live draw on Preview you can rerun: https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries · Docs: https://docs.mitome.site (whole docs for AI review: https://docs.mitome.site/llms-full.txt)
+> Watch the demo (3:33): https://youtu.be/ttS7X4CJdIQ · Pitch deck: https://mitome.site/pitch · Answer a live form in a minute: https://mitome.site/#demo · Try it free, no sign-up: https://app.mitome.84.46.247.92.sslip.io/try · A live draw on Preview you can rerun: https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries · Docs: https://docs.mitome.site (whole docs for AI review: https://docs.mitome.site/llms-full.txt)
 
 ## Wave submission
 
@@ -65,7 +65,7 @@ What we built, all live on Midnight Preview and Preprod:
 
 All 20 transactions so far are linked in the README, each on Midnight Explorer.
 
-Watch the demo (3:33): https://youtu.be/YB6dJf89XMY
+Watch the demo (3:33): https://youtu.be/ttS7X4CJdIQ
 Pitch deck: https://mitome.site/pitch
 Answer a live form in a minute: https://mitome.site/#demo
 Try it free, no sign-up: https://app.mitome.84.46.247.92.sslip.io/try
@@ -96,7 +96,7 @@ Code and README: https://github.com/Blockchain-Oracle/mitome
 | The demo form (answer it) | https://app.mitome.84.46.247.92.sslip.io/f/vk0jx8g0, embedded at https://mitome.site/#demo | Live |
 | Docs for AI review | https://docs.mitome.site/llms-full.txt | Live |
 | Slide deck | https://mitome.site/pitch (PDF: https://mitome.site/pitch/mitome-pitch.pdf) | Live |
-| Demo video or video pitch | https://youtu.be/YB6dJf89XMY (with chapters: https://mitome.site/demo) | Uploaded; **must be Public or Unlisted** |
+| Demo video or video pitch | https://youtu.be/ttS7X4CJdIQ (with chapters: https://mitome.site/demo) | Uploaded; **must be Public or Unlisted** |
 
 ## Images to upload (gallery order)
 
