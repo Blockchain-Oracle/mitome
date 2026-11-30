@@ -28,7 +28,7 @@ const OAUTH_REGISTRATIONS_PER_IP_PER_HOUR = 20;
 
 const app = new Hono<AppEnv>();
 
-// The app (app.mitome.io) and this API (api.mitome.io) are the same site.
+// The app (app.mitome.site) and this API (api.mitome.site) are the same site.
 app.use('*', secureHeaders({ crossOriginResourcePolicy: 'same-site' }));
 app.use('/api/*', cors({ origin: env.APP_ORIGINS, credentials: true, maxAge: 600 }));
 const tooLarge = (c: Context) => c.json({ error: 'That request is too large' }, 413);

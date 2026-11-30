@@ -17,4 +17,4 @@ export const GO_TO_WINDOW_MS = 1_000;
 export const QUERY_STALE_MS = 30_000;
 
 /** Mitome's documentation (apps/docs, on its own address); set VITE_DOCS_URL where it lives elsewhere. */
-export const DOCS_URL = (import.meta.env['VITE_DOCS_URL'] as string | undefined) ?? 'https://docs.mitome.84.46.247.92.sslip.io';
+export const DOCS_URL = (import.meta.env['VITE_DOCS_URL'] as string | undefined) ?? 'https://docs.mitome.site';

@@ -75,7 +75,7 @@ async function send(sub: typeof pushSubscription.$inferSelect, message: Message)
   const keys = await vapidKeys();
   try {
     await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(message), {
-      vapidDetails: { subject: APP.startsWith('https://') ? APP : 'mailto:hello@mitome.io', publicKey: keys.publicKey, privateKey: keys.privateKey },
+      vapidDetails: { subject: APP.startsWith('https://') ? APP : 'mailto:hello@mitome.site', publicKey: keys.publicKey, privateKey: keys.privateKey },
       TTL: 6 * 60 * 60,
       urgency: 'normal',
     });

@@ -1,6 +1,7 @@
 // This file is part of Mitome. SPDX-License-Identifier: Apache-2.0
 // Where a person's browser reads Midnight from, by the network a form lives on,
 // and how each network is named and looked up on a public explorer.
+import { API_URL } from './addresses';
 
 export interface MidnightNetwork {
   networkId: string;
@@ -14,7 +15,6 @@ export interface MidnightNetwork {
   explorer?: (contractAddress: string) => string;
 }
 
-const API_URL = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://localhost:8787';
 // Midnight Explorer on both public networks: it is the explorer midnight.network links to,
 // and 1AM's Preprod pages still read the retired Midnight-hosted Preprod indexer.
 const midnightExplorer = (host: string) => (address: string) => `https://${host}/contracts/0x${address}`;

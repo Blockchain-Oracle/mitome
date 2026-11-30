@@ -20,13 +20,19 @@ const Env = z.object({
   APP_ORIGINS: list.default(['http://localhost:5174']),
   /** The public URL of this API (Better Auth's baseURL). */
   BETTER_AUTH_URL: z.url().default('http://localhost:8787'),
+  /**
+   * Earlier public addresses of this API that still answer, comma-separated (the server's own address,
+   * from before Mitome had a domain). Email links return to the address they were asked from, and
+   * agents connected at one keep working.
+   */
+  API_ALIASES: list.pipe(z.array(z.url())).default([]),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   /** Where the API fetches the in-chat form preview (mcp-preview.html) for agents; defaults to the app's origin. */
   MCP_PREVIEW_ORIGIN: z.url().optional(),
-  /** WebAuthn relying party: the app's registrable domain (mitome.io), or localhost. */
+  /** WebAuthn relying party: the app's registrable domain (mitome.site), or localhost. */
   PASSKEY_RP_ID: z.string().default('localhost'),
   RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default('Mitome <hello@mitome.io>'),
+  EMAIL_FROM: z.string().default('Mitome <hello@mitome.site>'),
   MIDNIGHT_NETWORK: z.enum(NETWORKS).default('local'),
   /**
    * Every network this server publishes forms to, comma-separated, for example

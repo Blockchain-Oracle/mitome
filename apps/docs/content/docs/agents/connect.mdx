@@ -6,17 +6,17 @@ icon: Plug
 
 <Shot src="/shots/wide/settings-agents.webp" url="/settings#agents" alt="Settings, scrolled past Verified domain to the ringed AI agents section: Claude (Settings → Connectors → Add custom connector, then paste), Claude Code (claude mcp add --transport http mitome followed by the address, then /mcp to sign in), and Cursor and others (add a remote MCP server with this address), each with a copy button, and No apps connected yet" caption="Settings → AI agents has the address and the steps for each client." />
 
-Mitome's MCP server lives at your Mitome API address plus `/mcp`, for example `https://api.mitome.84.46.247.92.sslip.io/mcp`. **Settings → AI agents** (Settings is in your avatar menu) shows yours with a copy button.
+Mitome's MCP server lives at your Mitome API address plus `/mcp`, for example `https://api.mitome.site/mcp`. **Settings → AI agents** (Settings is in your avatar menu) shows yours with a copy button.
 
 <Tabs items={["Claude", "Claude Code", "Cursor and others"]}>
 <Tab value="Claude">
-[**Add Mitome to Claude in one click**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mitome&connectorUrl=https%3A%2F%2Fapi.mitome.84.46.247.92.sslip.io%2Fmcp): Claude opens with the name and address filled in. Press **Add**, then **Connect**, and Claude opens Mitome to sign in.
+[**Add Mitome to Claude in one click**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mitome&connectorUrl=https%3A%2F%2Fapi.mitome.site%2Fmcp): Claude opens with the name and address filled in. Press **Add**, then **Connect**, and Claude opens Mitome to sign in.
 
 Or do it by hand: **Customize → Connectors → Add custom connector**, name `Mitome`, then paste the address.
 </Tab>
 <Tab value="Claude Code">
 ```bash
-claude mcp add --transport http mitome https://api.mitome.84.46.247.92.sslip.io/mcp
+claude mcp add --transport http mitome https://api.mitome.site/mcp
 ```
 Then run `/mcp` and choose mitome to sign in.
 </Tab>

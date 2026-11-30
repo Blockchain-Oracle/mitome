@@ -5,8 +5,9 @@
 // than inferred from the server, so the browser build never pulls server code.
 import type { CheckKind, FormDocument } from '@mitome/form-schema';
 
-export const API_URL = (import.meta.env['VITE_API_URL'] as string | undefined) ?? 'http://localhost:8787';
-export const CHECKER_URL = (import.meta.env['VITE_CHECKER_URL'] as string | undefined) ?? 'http://127.0.0.1:8788';
+import { API_URL, CHECKER_URL } from './addresses';
+
+export { API_URL, CHECKER_URL };
 
 export class ApiError extends Error {
   constructor(

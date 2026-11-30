@@ -89,8 +89,9 @@ The first runs the whole flow against your local stack: sign in, keys, publish a
 | App | Variable | What |
 |---|---|---|
 | API, checker | `DATABASE_URL` | Postgres (local default `postgres://mitome:mitome@127.0.0.1:5433/mitome`) |
-| API, checker | `APP_ORIGINS` | Where the web app runs |
+| API, checker | `APP_ORIGINS` | Where the web app runs. Comma-separated when it answers on more than one address; the first is the one emails and links use |
 | API | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` | The API's public address (AI agents reach `/mcp` there); the session secret (32+ characters) |
+| API | `API_ALIASES` | Earlier addresses of the API that still answer, comma-separated. A sign-in email goes back to the address it was asked from, and agents connected at one keep working |
 | API | `PASSKEY_RP_ID` | Your domain, for passkeys |
 | API | `MIDNIGHT_NETWORK` | `local`, `preview` or `preprod`: the network when only one is used |
 | API | `MIDNIGHT_NETWORKS` | Several at once, comma-separated, for example `preview,preprod`; the first is the default for new forms |

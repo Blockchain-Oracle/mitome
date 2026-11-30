@@ -21,6 +21,25 @@ const appOrigin = env.APP_ORIGINS[0]!;
  * bound to that address (RFC 8707) and carry the workspace the owner approved.
  */
 export const MCP_RESOURCE = `${new URL(env.BETTER_AUTH_URL).origin}/mcp`;
+/** The same server at its earlier addresses: agents connected there keep working (mcp/route.ts). */
+export const MCP_RESOURCE_ALIASES = env.API_ALIASES.map((url) => `${new URL(url).origin}/mcp`);
+
+/** Every address this API answers on: its own first, then the earlier ones. */
+const apiOrigins = [env.BETTER_AUTH_URL, ...env.API_ALIASES].map((url) => new URL(url));
+
+/**
+ * Better Auth builds email links on the API's main address. Someone who asked from an earlier address
+ * has their session and keys in that browser, under that address, so their link goes back there.
+ */
+export function onRequestedAddress(link: string, request: Request | undefined): string {
+  const host = request?.headers.get('host');
+  const asked = apiOrigins.find((origin) => origin.host === host);
+  if (!asked) return link;
+  const url = new URL(link);
+  url.protocol = asked.protocol;
+  url.host = asked.host;
+  return url.toString();
+}
 /** What an agent may do: read forms and counts, change drafts, publish. Never read answers (they're sealed). */
 export const MCP_SCOPES = ['forms:read', 'forms:write', 'forms:publish'] as const;
 
@@ -52,6 +71,9 @@ export const authPlugins = [
   jwt({ disableSettingJwtHeader: true }),
   mcp({
     resource: MCP_RESOURCE,
+    // Tokens may also be bound to an earlier address, for apps that were connected there.
+    resources: MCP_RESOURCE_ALIASES,
+    clientRegistrationDefaultResources: MCP_RESOURCE_ALIASES,
     // OAuth sign-in happens on Mitome's own pages: passkey, email link or "try as guest", then a consent screen.
     loginPage: `${appOrigin}/oauth/sign-in`,
     consentPage: `${appOrigin}/oauth/consent`,
@@ -67,14 +89,14 @@ export const authPlugins = [
   cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
   magicLink({
     expiresIn: 10 * 60,
-    sendMagicLink: async ({ email, url }) =>
+    sendMagicLink: async ({ email, url }, ctx) =>
       deliver(
         actionEmail({
           to: email,
           subject: 'Sign in to Mitome',
           intro: 'Use this link to sign in to Mitome. It works once and expires in 10 minutes.',
           action: 'Sign in',
-          url,
+          url: onRequestedAddress(url, ctx?.request),
           outro: "If you didn't ask for this, you can ignore this email.",
         }),
       ),

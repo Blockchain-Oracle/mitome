@@ -22,10 +22,14 @@ const clients: Record<keyof typeof CHAINS, PublicClient> = {
   ethereum: createPublicClient({ chain: mainnet, transport: fallback(env.ETHEREUM_RPC_URLS.map((u) => http(u, { timeout: 8_000 }))) }) as PublicClient,
   base: createPublicClient({ chain: base, transport: fallback(env.BASE_RPC_URLS.map((u) => http(u, { timeout: 8_000 }))) }) as PublicClient,
 };
-/** The page the person signs on: wallets compare the message's domain with it. */
-const appUrl = new URL(env.APP_ORIGINS[0]!);
+/**
+ * The page the person signs on: wallets compare the message's domain with it. Mitome answers on more than
+ * one address, so the message names the one the request came from (the first when it names none of them).
+ */
+const appUrls = env.APP_ORIGINS.map((origin) => new URL(origin));
+const appUrlFor = (origin: string | undefined) => appUrls.find((url) => url.origin === origin) ?? appUrls[0]!;
 
-type Pending = { nonce: string; chain: keyof typeof CHAINS; expiresAt: number };
+type Pending = { nonce: string; chain: keyof typeof CHAINS; expiresAt: number; domain?: string };
 
 function walletChecks(f: FormForChecks) {
   const token = f.checks.find((c) => c.kind === 'token');
@@ -35,13 +39,14 @@ function walletChecks(f: FormForChecks) {
 }
 
 /** The message to sign, for the address the person's wallet chose. */
-export async function walletChallenge(session: Session, f: FormForChecks, address: string) {
+export async function walletChallenge(session: Session, f: FormForChecks, address: string, origin?: string) {
   const { token } = walletChecks(f);
+  const appUrl = appUrlFor(origin);
   if (!isAddress(address)) return fail(422, "That isn't a wallet address");
   const chain = token?.chain ?? 'ethereum';
   const nonce = generateSiweNonce();
   const issuedAt = new Date();
-  await setPending(session.id, 'wallet', { nonce, chain, expiresAt: issuedAt.getTime() + CHALLENGE_TTL_MS } satisfies Pending);
+  await setPending(session.id, 'wallet', { nonce, chain, expiresAt: issuedAt.getTime() + CHALLENGE_TTL_MS, domain: appUrl.host } satisfies Pending);
   return {
     chainId: CHAINS[chain].id,
     message: createSiweMessage({
@@ -68,7 +73,7 @@ export async function verifyWallet(session: Session, f: FormForChecks, message: 
   const parsed = parseSiweMessage(message);
   let valid = false;
   try {
-    valid = await client.verifySiweMessage({ message, signature, domain: appUrl.host, nonce: pending.nonce });
+    valid = await client.verifySiweMessage({ message, signature, domain: pending.domain ?? appUrls[0]!.host, nonce: pending.nonce });
   } catch (err) {
     log.warn({ err }, 'wallet signature check failed');
   }

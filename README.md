@@ -233,7 +233,7 @@ The required build: "Build privacy-enhanced applications using Midnight's ZK tec
 | What | Where |
 |---|---|
 | The lottery from the journey, on Preview | Contract [`103a40a6…f978f5`](https://preview.midnightexplorer.com/contracts/0x103a40a636eb815991838833ac072db0cb1202fbc228b7b73187e332a3f978f5) · [public entries page](https://mitome.site/draw) |
-| The demo form on the landing page, on Preview (published 30 November 2026 through Mitome's MCP tools; answer it yourself) | Contract [`6d7e2409…ad1af9`](https://preview.midnightexplorer.com/contracts/0x6d7e2409835fbca8ec239f6c2fb9a2d3e51f32be94f8626c3cd1692876ad1af9) · [the form](https://app.mitome.84.46.247.92.sslip.io/f/vk0jx8g0) |
+| The demo form on the landing page, on Preview (published 30 November 2026 through Mitome's MCP tools; answer it yourself) | Contract [`6d7e2409…ad1af9`](https://preview.midnightexplorer.com/contracts/0x6d7e2409835fbca8ec239f6c2fb9a2d3e51f32be94f8626c3cd1692876ad1af9) · [the form](https://app.mitome.site/f/vk0jx8g0) |
 | A checked form on Preprod (work-email check, answered from a phone-sized browser, "All 1 verified") | Contract `541e9182…055e0`, published in 21 s (block 3,547,819); answer recorded in 28.2 s (block 3,547,846) |
 | Timings and fees, measured | [`packages/contract/MEASUREMENTS.md`](packages/contract/MEASUREMENTS.md): proof in the browser 12.4 s warm; Submit to the thank-you screen 0.15 s when the proof is ready; recorded on Midnight in about 18 to 28 s; a form costs about 5.5 DUST to deploy and an answer 0.36 DUST |
 | Tests (run 30 November 2026) | `npm run test:sim -w @mitome/contract`: 41 passed. `npm test -w @mitome/crypto -w @mitome/form-schema`: 15 and 10 passed. All three run in [CI](.github/workflows/ci.yml) after compiling the contract, then a typecheck and a full build |
@@ -316,7 +316,7 @@ All 20 transactions the hosted app has made, read from Midnight's indexer (`cont
 <details>
 <summary><b>AI agents</b>: build and publish from Claude, ChatGPT or Cursor</summary>
 
-- A remote MCP server behind Mitome's own OAuth sign-in, with tools to list, create, edit, check, preview, publish, duplicate and count forms, and links back into the app ([`mcp/server.ts`](apps/api/src/mcp/server.ts)). It never reads an answer or a claim; the demo form on the landing page was made and published with it. [Add Mitome to Claude in one click](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mitome&connectorUrl=https%3A%2F%2Fapi.mitome.84.46.247.92.sslip.io%2Fmcp) · [AI agents](https://docs.mitome.site/agents)
+- A remote MCP server behind Mitome's own OAuth sign-in, with tools to list, create, edit, check, preview, publish, duplicate and count forms, and links back into the app ([`mcp/server.ts`](apps/api/src/mcp/server.ts)). It never reads an answer or a claim; the demo form on the landing page was made and published with it. [Add Mitome to Claude in one click](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mitome&connectorUrl=https%3A%2F%2Fapi.mitome.site%2Fmcp) · [AI agents](https://docs.mitome.site/agents)
 </details>
 
 ## Under the hood

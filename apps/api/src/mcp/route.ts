@@ -13,7 +13,7 @@ import { createMcpHandler, originValidationResponse } from '@modelcontextprotoco
 import { requireMcpAuth } from '@better-auth/mcp';
 import { oauthProviderAuthServerMetadata, oauthProviderOpenIdConfigMetadata } from '@better-auth/oauth-provider';
 import { auth } from '../auth.js';
-import { MCP_RESOURCE, MCP_SCOPES } from '../auth-plugins.js';
+import { MCP_RESOURCE, MCP_RESOURCE_ALIASES, MCP_SCOPES } from '../auth-plugins.js';
 import { db } from '../db/client.js';
 import { member, oauthConsent } from '../db/schema.js';
 import { env, isProduction } from '../env.js';
@@ -31,8 +31,8 @@ const handler = createMcpHandler(
 
 const deny = (status: number, message: string) => Response.json({ jsonrpc: '2.0', error: { code: -32001, message }, id: null }, { status });
 
-/** Checks the access token, then that its user still belongs to the workspace it was approved for. */
-const serveMcp = requireMcpAuth(
+/** Checks the access token (bound to `resource`), then that its user still belongs to the workspace it was approved for. */
+const serveAt = (resource: string) => requireMcpAuth(
   auth,
   async (request, claims) => {
     const userId = typeof claims.sub === 'string' ? claims.sub : undefined;
@@ -50,18 +50,37 @@ const serveMcp = requireMcpAuth(
       .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.clientId, clientId), eq(oauthConsent.referenceId, organizationId)))
       .limit(1);
     if (!approved) return deny(401, 'This app was disconnected from Mitome. Connect it again to continue.');
-    return handler.fetch(request, { authInfo: { token: '', clientId, scopes: [...scopes], resource: new URL(MCP_RESOURCE), extra: { principal } } });
+    return handler.fetch(request, { authInfo: { token: '', clientId, scopes: [...scopes], resource: new URL(resource), extra: { principal } } });
   },
-  { resource: MCP_RESOURCE, challengeScopes: MCP_SCOPES },
+  { resource, challengeScopes: MCP_SCOPES },
 );
+
+/**
+ * One server, reached at its own address or an earlier one. An agent's token is bound to the address it
+ * connected at, so each address checks tokens for itself.
+ */
+const servers = new Map([MCP_RESOURCE, ...MCP_RESOURCE_ALIASES].map((resource) => [new URL(resource).host, { resource, serve: serveAt(resource) }]));
+const serverFor = (req: Request) => servers.get(req.headers.get('host') ?? '') ?? servers.get(new URL(MCP_RESOURCE).host)!;
+const serveMcp = (req: Request) => serverFor(req).serve(req);
 
 /** Browsers may only call /mcp from Mitome's own pages (DNS-rebinding guard); agents' servers send no Origin. */
 const allowedOrigins = [...env.APP_ORIGINS.map((o) => new URL(o).hostname), ...(isProduction ? [] : ['localhost', '127.0.0.1'])];
 
 const authServerMetadata = oauthProviderAuthServerMetadata(auth);
 const openIdMetadata = oauthProviderOpenIdConfigMetadata(auth);
-/** The mcp plugin answers the protected-resource document itself when Better Auth's handler sees the root path. */
-const protectedResource = (req: Request) => auth.handler(req);
+/**
+ * The mcp plugin answers the protected-resource document itself when Better Auth's handler sees the root path.
+ * It names the main address; at an earlier address the document names that one, as clients check it against
+ * the address they connected to (RFC 9728).
+ */
+async function protectedResource(req: Request) {
+  const res = await auth.handler(req);
+  const { resource } = serverFor(req);
+  if (resource === MCP_RESOURCE || !res.ok || req.method !== 'GET') return res;
+  const headers = new Headers(res.headers);
+  headers.delete('content-length');
+  return Response.json({ ...((await res.json()) as Record<string, unknown>), resource }, { status: res.status, headers });
+}
 
 /**
  * The API's own favicon (Mitome's seal), for apps that show a server by its address's icon. Fetched once from

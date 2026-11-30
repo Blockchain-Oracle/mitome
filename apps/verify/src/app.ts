@@ -93,7 +93,7 @@ const routes = app
   .post('/sessions/:id/wallet/challenge', zValidator('json', z.object({ address: z.string().max(64) })), async (c) => {
     limit(c, 'wallet', 30);
     const { session, form } = await loadSession(c.req.param('id'));
-    return c.json(await walletChallenge(session, form, c.req.valid('json').address));
+    return c.json(await walletChallenge(session, form, c.req.valid('json').address, c.req.header('origin')));
   })
   .post('/sessions/:id/wallet', zValidator('json', z.object({ message: z.string().max(2_000), signature: z.string().regex(/^0x[0-9a-fA-F]+$/).max(4_000) })), async (c) => {
     const { session, form } = await loadSession(c.req.param('id'));

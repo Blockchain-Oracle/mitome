@@ -5,7 +5,7 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/client.js';
 import * as schema from './db/schema.js';
-import { authPlugins, isGuestEmail } from './auth-plugins.js';
+import { authPlugins, isGuestEmail, onRequestedAddress } from './auth-plugins.js';
 import { env, isProduction } from './env.js';
 import { actionEmail, sendEmail } from './lib/email.js';
 import { log } from './lib/log.js';
@@ -94,14 +94,14 @@ export const auth = betterAuth({
   // email only changes once the link sent to it is opened, so nobody can claim an address they don't read.
   user: { changeEmail: { enabled: true } },
   emailVerification: {
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({ user, url }, request) => {
       sendEmail(
         actionEmail({
           to: user.email,
           subject: 'Keep your Mitome workspace',
           intro: 'Someone asked to keep a Mitome guest workspace with this email. If it was you, open this link in the same browser you used, and you can sign in with this email from any device.',
           action: 'Keep my workspace',
-          url,
+          url: onRequestedAddress(url, request),
           outro: "If you didn't ask for this, you can ignore this email.",
         }),
       ).catch((err: unknown) => log.error({ err }, 'email failed'));

@@ -59,7 +59,7 @@ What we built, all live on Midnight Preview and Preprod:
 
 6. A whole form builder around it: 15 question types, logic, themes and covers, templates, version history, embeds, signed webhooks, teams with their own keys, a daily email, reminders, AI agents over MCP (Claude, ChatGPT, Cursor) that build and publish forms without seeing answers, and a guest trial with no email.
 
-7. Shipped: hosted app, docs and landing page on our own server, Preview and Preprod from one API.
+7. Shipped: the landing page at mitome.site, docs at docs.mitome.site and the hosted app, all on our own server; Preview and Preprod from one API.
 
 8. A redesign of every screen: New form on one page, each form's Overview (next steps, its link, what blocks publishing, its contract on Midnight), event pages with a Registration card that says what you prove, a guest workspace in one click, light and dark in Midnight's own colours, and a live demo form on the landing page.
 
@@ -89,11 +89,11 @@ Code and README: https://github.com/Blockchain-Oracle/mitome
 |---|---|---|
 | GitHub repository (public, topic `midnightntwrk`) | https://github.com/Blockchain-Oracle/mitome | Topics `midnightntwrk` and `compact` set; description and website set. **Still private: Abu makes it public** |
 | README | https://github.com/Blockchain-Oracle/mitome#readme | Ready |
-| Live app | https://app.mitome.84.46.247.92.sslip.io | Live |
+| Live app | https://app.mitome.site | Live |
 | Docs | https://docs.mitome.site | Live |
 | Website | https://mitome.site | Live |
 | A live draw on Preview | https://mitome.site/draw | Live |
-| The demo form (answer it) | https://app.mitome.84.46.247.92.sslip.io/f/vk0jx8g0, embedded at https://mitome.site/#demo | Live |
+| The demo form (answer it) | https://app.mitome.site/f/vk0jx8g0, embedded at https://mitome.site/#demo | Live |
 | Docs for AI review | https://docs.mitome.site/llms-full.txt | Live |
 | Slide deck | https://mitome.site/pitch (PDF: https://mitome.site/pitch/mitome-pitch.pdf) | Live |
 | Demo video or video pitch | https://youtu.be/ttS7X4CJdIQ (with chapters: https://mitome.site/demo) | Uploaded; **must be Public or Unlisted** |

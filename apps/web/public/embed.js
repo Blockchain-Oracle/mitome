@@ -7,7 +7,7 @@
  *   Full page:  <div data-mitome-form="SLUG" data-mitome-fullpage></div>
  *   Popup:      <button data-mitome-popup="SLUG">Open the form</button>
  *   Slider:     <button data-mitome-slider="SLUG">Open the form</button>
- *   <script src="https://mitome.io/embed.js" async></script>
+ *   <script src="https://app.mitome.site/embed.js" async></script>
  *
  * Options (attributes on the same element):
  *   data-mitome-hidden="ref=launch,team=growth"  values for the form's hidden fields

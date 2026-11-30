@@ -15,7 +15,7 @@ const Env = z.object({
   /** Reverse proxies in front of the checker (Coolify's Traefik: 1). 0 ignores X-Forwarded-For. */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   /** The service name ZKPassport binds proofs to; the browser uses the same one. */
-  ZKPASSPORT_DOMAIN: z.string().default('mitome.io'),
+  ZKPASSPORT_DOMAIN: z.string().default('app.mitome.site'),
   /** Accept ZKPassport's mock documents (local testing only; never in production). */
   ZKPASSPORT_DEV_MODE: z.stringbool().default(false),
   /** Ethereum RPC for ZKPassport's certificate registry (the SDK has a shared default). */
@@ -26,7 +26,7 @@ const Env = z.object({
   /** Mitome's checker key (a Jubjub scalar, decimal). Its public half is in every form contract. */
   MITOME_CHECKER_SIGNING_KEY: z.string().regex(/^\d+$/, 'MITOME_CHECKER_SIGNING_KEY must be set (run npm run setup:dev -w @mitome/api)'),
   RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default('Mitome <verify@mitome.io>'),
+  EMAIL_FROM: z.string().default('Mitome <verify@mitome.site>'),
   GITHUB_CLIENT_ID: z.string().optional(),
   GITHUB_CLIENT_SECRET: z.string().optional(),
   DISCORD_CLIENT_ID: z.string().optional(),
