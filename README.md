@@ -12,6 +12,8 @@
 <p align="center"><b>Forms that check, without collecting.</b><br/>Private forms, fair spots and tickets, proven on Midnight.</p>
 
 <p align="center">
+  <a href="https://youtu.be/YB6dJf89XMY"><b>Watch the demo (3:33)</b></a>
+  &nbsp;·&nbsp;
   <a href="https://mitome.84.46.247.92.sslip.io/#demo"><b>Answer a live form (1 min)</b></a>
   &nbsp;·&nbsp;
   <a href="https://app.mitome.84.46.247.92.sslip.io/try"><b>Try it free, no sign-up</b></a>
@@ -19,6 +21,8 @@
   <a href="#try-it-in-five-minutes"><b>Judge's walkthrough</b></a>
   &nbsp;·&nbsp;
   <a href="https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries"><b>A live draw on Preview</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://mitome.84.46.247.92.sslip.io/pitch"><b>Pitch</b></a>
   &nbsp;·&nbsp;
   <a href="https://docs.mitome.84.46.247.92.sslip.io"><b>Docs</b></a>
   &nbsp;·&nbsp;
@@ -39,6 +43,7 @@ Built for the **Midnight Buildathon, Wave 3** · track **Build Privacy-First App
 |---|---|
 | **What it is** | A form builder (events, sign-ups, surveys) where people prove facts with zero-knowledge proofs instead of typing them, and each form is its own Compact contract on Midnight |
 | **Who it's for** | Anyone handing out something scarce or restricted: event hosts, drops, grants, beta programs, communities |
+| **Watch it** | [The demo, 3:33](https://youtu.be/YB6dJf89XMY) (also [with chapters](https://mitome.84.46.247.92.sslip.io/demo)) and [the pitch deck](https://mitome.84.46.247.92.sslip.io/pitch) |
 | **Try it** | [Answer the live demo form](https://mitome.84.46.247.92.sslip.io/#demo) on the landing page in a minute, or [start a workspace](https://app.mitome.84.46.247.92.sslip.io/try) with no email or wallet |
 | **On Midnight** | One contract per form ([`form.compact`](packages/contract/contract/form.compact)); proofs made in the browser ([`engine.worker.ts`](apps/web/src/features/respond/engine.worker.ts)); one entry per person by nullifier; DUST fees sponsored ([`walletless.ts`](packages/contract/src/walletless.ts)); a draw seeded by a future block and sealed with `recordDraw` ([`draw.ts`](packages/contract/src/draw.ts)) |
 | **Privacy** | Answers sealed in the browser to the team's keys; checks share only "passed"; Mitome stores sealed answers it can't open ([who sees what](#who-sees-what)) |
@@ -131,12 +136,15 @@ To keep the workspace, press **Keep it** in the strip under the top bar and add 
 ## Demo
 
 <p align="center">
-  <a href="https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries">
-    <img src=".github/assets/demo-cover.png" width="860" alt="Live on Midnight Preview: a draw anyone can rerun. The lottery from the journey above, 3 people entered, Midnight block #252,859 picked 2 winners; Open the live draw" />
+  <a href="https://youtu.be/YB6dJf89XMY">
+    <img src=".github/assets/demo-video-cover.jpg" width="860" alt="Watch the Mitome demo (3:33): prove you're 18+, no ID photo. An upload-your-ID form crossed out, and Mitome's real check, Confirm you are 18 or older, stamped YES" />
   </a>
 </p>
+<p align="center"><a href="https://youtu.be/YB6dJf89XMY"><b>Watch the demo (3:33)</b></a> · <a href="https://mitome.84.46.247.92.sslip.io/demo">with chapters on the site</a> · <a href="https://mitome.84.46.247.92.sslip.io/pitch">the pitch deck</a></p>
 
-The cover opens the lottery from the journey above, live on Preview: press **Run the check** to rerun its draw against Midnight from your own browser. A recorded demo video isn't published yet; the [live demo form](https://mitome.84.46.247.92.sslip.io/#demo) is the quickest way to see an answer proven and recorded.
+The film follows one form from start to finish, recorded live on Midnight Preview on 30 November 2026: an over-18 launch party built in a guest workspace, the age check and what the form learns, one real person for a fair giveaway, publishing its contract, a guest reaching the passport scan (the ZKPassport step is drawn, since no passport was scanned on camera), a draw anyone can rerun, the winners' tickets, and Claude building a form through Mitome's MCP server.
+
+To see it for yourself: answer the [live demo form](https://mitome.84.46.247.92.sslip.io/#demo), or open the [lottery from the journey above](https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries) and press **Run the check** to rerun its draw against Midnight from your own browser.
 
 ## How it works
 
