@@ -13,7 +13,7 @@ RUN npm run build --workspace @mitome/site
 
 FROM nginx:1.27.5-alpine
 # Where old /docs links go (the docs' own address).
-ARG NEXT_PUBLIC_DOCS_URL=https://docs.mitome.84.46.247.92.sslip.io
+ARG NEXT_PUBLIC_DOCS_URL=https://docs.mitome.site
 COPY apps/site/nginx.conf /etc/nginx/conf.d/default.conf
 RUN sed -i "s#__DOCS_URL__#${NEXT_PUBLIC_DOCS_URL}#g" /etc/nginx/conf.d/default.conf
 COPY --from=build /repo/apps/site/out /usr/share/nginx/html

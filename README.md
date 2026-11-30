@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://mitome.84.46.247.92.sslip.io">
+  <a href="https://mitome.site">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png" />
       <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.png" />
@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://youtu.be/YB6dJf89XMY"><b>Watch the demo (3:33)</b></a>
   &nbsp;·&nbsp;
-  <a href="https://mitome.84.46.247.92.sslip.io/#demo"><b>Answer a live form (1 min)</b></a>
+  <a href="https://mitome.site/#demo"><b>Answer a live form (1 min)</b></a>
   &nbsp;·&nbsp;
   <a href="https://app.mitome.84.46.247.92.sslip.io/try"><b>Try it free, no sign-up</b></a>
   &nbsp;·&nbsp;
@@ -22,11 +22,11 @@
   &nbsp;·&nbsp;
   <a href="https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries"><b>A live draw on Preview</b></a>
   &nbsp;·&nbsp;
-  <a href="https://mitome.84.46.247.92.sslip.io/pitch"><b>Pitch</b></a>
+  <a href="https://mitome.site/pitch"><b>Pitch</b></a>
   &nbsp;·&nbsp;
-  <a href="https://docs.mitome.84.46.247.92.sslip.io"><b>Docs</b></a>
+  <a href="https://docs.mitome.site"><b>Docs</b></a>
   &nbsp;·&nbsp;
-  <a href="https://mitome.84.46.247.92.sslip.io"><b>Website</b></a>
+  <a href="https://mitome.site"><b>Website</b></a>
 </p>
 
 People prove facts instead of handing over their data, with a zero-knowledge proof made in their own browser; only your team reads the answers. Mitome is a form builder with that built in: sign-ups and surveys that check age, country, a real person, a work email, an account or a token; fair spots handed out first come or by a draw anyone can rerun; tickets checked at the door; and AI agents that build forms but never read the answers. Every form gets its own contract on Midnight, which takes one entry per person (one per browser on a form with no check) and records every entry with a receipt. Nobody needs a wallet to answer: Mitome pays the fees. While someone answers, the page shows the proof being made on their device, and their receipt names the contract on Midnight that checked it.
@@ -43,15 +43,15 @@ Built for the **Midnight Buildathon, Wave 3** · track **Build Privacy-First App
 |---|---|
 | **What it is** | A form builder (events, sign-ups, surveys) where people prove facts with zero-knowledge proofs instead of typing them, and each form is its own Compact contract on Midnight |
 | **Who it's for** | Anyone handing out something scarce or restricted: event hosts, drops, grants, beta programs, communities |
-| **Watch it** | [The demo, 3:33](https://youtu.be/YB6dJf89XMY) (also [with chapters](https://mitome.84.46.247.92.sslip.io/demo)) and [the pitch deck](https://mitome.84.46.247.92.sslip.io/pitch) |
-| **Try it** | [Answer the live demo form](https://mitome.84.46.247.92.sslip.io/#demo) on the landing page in a minute, or [start a workspace](https://app.mitome.84.46.247.92.sslip.io/try) with no email or wallet |
+| **Watch it** | [The demo, 3:33](https://youtu.be/YB6dJf89XMY) (also [with chapters](https://mitome.site/demo)) and [the pitch deck](https://mitome.site/pitch) |
+| **Try it** | [Answer the live demo form](https://mitome.site/#demo) on the landing page in a minute, or [start a workspace](https://app.mitome.84.46.247.92.sslip.io/try) with no email or wallet |
 | **On Midnight** | One contract per form ([`form.compact`](packages/contract/contract/form.compact)); proofs made in the browser ([`engine.worker.ts`](apps/web/src/features/respond/engine.worker.ts)); one entry per person by nullifier; DUST fees sponsored ([`walletless.ts`](packages/contract/src/walletless.ts)); a draw seeded by a future block and sealed with `recordDraw` ([`draw.ts`](packages/contract/src/draw.ts)) |
 | **Privacy** | Answers sealed in the browser to the team's keys; checks share only "passed"; Mitome stores sealed answers it can't open ([who sees what](#who-sees-what)) |
 | **Proof it's live** | A lottery drawn by Preview block #252,859 that anyone can [rerun](https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries); the demo form's contract [`6d7e2409…ad1af9`](https://preview.midnightexplorer.com/contracts/0x6d7e2409835fbca8ec239f6c2fb9a2d3e51f32be94f8626c3cd1692876ad1af9) ([all proof](#proof)) |
 | **AI agents** | A remote MCP server: Claude, ChatGPT or Cursor build and publish forms, never read answers ([`apps/api/src/mcp`](apps/api/src/mcp)) |
 | **Networks** | Midnight Preview and Preprod, live from one server |
 
-**Reviewing with an AI?** Read this README and [`llms-full.txt`](https://docs.mitome.84.46.247.92.sslip.io/llms-full.txt) (the whole docs as one file); the [repository layout](#repository-layout) says where each part lives.
+**Reviewing with an AI?** Read this README and [`llms-full.txt`](https://docs.mitome.site/llms-full.txt) (the whole docs as one file); the [repository layout](#repository-layout) says where each part lives.
 
 ## The problem
 
@@ -82,7 +82,7 @@ With Mitome the organiser makes a form on one page (or picks a template), publis
   &nbsp;
   <img src=".github/assets/live/receipt-card.png" width="380" alt="A recorded answer's receipt on Midnight Preview: Recorded on Midnight; Proof, made on this device in 8.6 s; Checked by, this form's contract on Midnight Preview; Fee, paid by Mitome, so you need no wallet" />
 </p>
-<p align="center"><sub>Both from the live app on Midnight Preview, 30 November 2026: an event form, and the receipt after answering the <a href="https://mitome.84.46.247.92.sslip.io/#demo">demo form</a>.</sub></p>
+<p align="center"><sub>Both from the live app on Midnight Preview, 30 November 2026: an event form, and the receipt after answering the <a href="https://mitome.site/#demo">demo form</a>.</sub></p>
 
 ### One lottery, start to finish (on Preview, 24 November 2026)
 
@@ -111,14 +111,14 @@ A fresh guest workspace on the hosted app, following the [judge's walkthrough](#
 |---|---|---|---|---|
 | **The person** | Yes, their own | Yes | Yes, their own | Yes, their receipt |
 | **The form's team** | Yes, opened with their own keys | No, unless a question asks | No, only "passed" | Yes |
-| **Mitome's servers** | No, stored sealed | [See the docs](https://docs.mitome.84.46.247.92.sslip.io/answering/who-sees-what) | [See the docs](https://docs.mitome.84.46.247.92.sslip.io/answering/who-sees-what) | Yes |
+| **Mitome's servers** | No, stored sealed | [See the docs](https://docs.mitome.site/answering/who-sees-what) | [See the docs](https://docs.mitome.site/answering/who-sees-what) | Yes |
 | **Everyone on Midnight** | No | No | No | Yes: which form, when, how many |
 
 ## Try it in five minutes
 
 Everything below runs on the hosted app, on Midnight's Preview network. No email, no wallet, no install.
 
-**One minute:** answer the [live demo form](https://mitome.84.46.247.92.sslip.io/#demo) on the landing page. Watch the pill at the bottom-left while you answer, then read your receipt: where the proof was made, the contract that checked it, the fee. (The first proof on a device waits about a minute while the prover downloads its files.)
+**One minute:** answer the [live demo form](https://mitome.site/#demo) on the landing page. Watch the pill at the bottom-left while you answer, then read your receipt: where the proof was made, the contract that checked it, the fee. (The first proof on a device waits about a minute while the prover downloads its files.)
 
 **The whole loop, as an organiser** (about 15 minutes, in a desktop browser):
 
@@ -131,7 +131,7 @@ Everything below runs on the hosted app, on Midnight's Preview network. No email
 7. **Wait for the close.** A minute or two later, open **Responses** in the browser you published from (a guest workspace's keys live in that browser until you keep it): the **Draw** panel shows the block that picked the winners and seals the result on Midnight.
 8. **Check it yourself:** press **Public entries**, then, under **Check it yourself**, **Run the check**. Your browser rereads Midnight and reruns the draw. A winner's receipt shows **You won** with **Claim my spot**; the others show **Not this time**.
 
-To keep the workspace, press **Keep it** in the strip under the top bar and add a passkey or an email. More in the [guide](https://docs.mitome.84.46.247.92.sslip.io/guide/try-it).
+To keep the workspace, press **Keep it** in the strip under the top bar and add a passkey or an email. More in the [guide](https://docs.mitome.site/guide/try-it).
 
 ## Demo
 
@@ -140,16 +140,16 @@ To keep the workspace, press **Keep it** in the strip under the top bar and add 
     <img src=".github/assets/demo-video-cover.jpg" width="860" alt="Watch the Mitome demo (3:33): prove you're 18+, no ID photo. An upload-your-ID form crossed out, and Mitome's real check, Confirm you are 18 or older, stamped YES" />
   </a>
 </p>
-<p align="center"><a href="https://youtu.be/YB6dJf89XMY"><b>Watch the demo (3:33)</b></a> · <a href="https://mitome.84.46.247.92.sslip.io/demo">with chapters on the site</a> · <a href="https://mitome.84.46.247.92.sslip.io/pitch">the pitch deck</a></p>
+<p align="center"><a href="https://youtu.be/YB6dJf89XMY"><b>Watch the demo (3:33)</b></a> · <a href="https://mitome.site/demo">with chapters on the site</a> · <a href="https://mitome.site/pitch">the pitch deck</a></p>
 
 The film follows one form from start to finish, recorded live on Midnight Preview on 30 November 2026: an over-18 launch party built in a guest workspace, the age check and what the form learns, one real person for a fair giveaway, publishing its contract, a guest reaching the passport scan (the ZKPassport step is drawn, since no passport was scanned on camera), a draw anyone can rerun, the winners' tickets, and Claude building a form through Mitome's MCP server.
 
-To see it for yourself: answer the [live demo form](https://mitome.84.46.247.92.sslip.io/#demo), or open the [lottery from the journey above](https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries) and press **Run the check** to rerun its draw against Midnight from your own browser.
+To see it for yourself: answer the [live demo form](https://mitome.site/#demo), or open the [lottery from the journey above](https://app.mitome.84.46.247.92.sslip.io/f/ze7w9mw1/entries) and press **Run the check** to rerun its draw against Midnight from your own browser.
 
 ## How it works
 
 <p align="center">
-  <a href="https://docs.mitome.84.46.247.92.sslip.io/build">
+  <a href="https://docs.mitome.site/build">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/system-dark.png" />
       <source media="(prefers-color-scheme: light)" srcset=".github/assets/system-light.png" />
@@ -157,12 +157,12 @@ To see it for yourself: answer the [live demo form](https://mitome.84.46.247.92.
     </picture>
   </a>
 </p>
-<p align="center"><a href="https://docs.mitome.84.46.247.92.sslip.io/build">Open the detailed map</a> · <a href=".github/diagrams/readme-system.mmd">Edit the Mermaid source</a></p>
+<p align="center"><a href="https://docs.mitome.site/build">Open the detailed map</a> · <a href=".github/diagrams/readme-system.mmd">Edit the Mermaid source</a></p>
 
 **The draw**, the journey above as a sequence:
 
 <p align="center">
-  <a href="https://docs.mitome.84.46.247.92.sslip.io/midnight/fair-draw">
+  <a href="https://docs.mitome.site/midnight/fair-draw">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/draw-dark.png" />
       <source media="(prefers-color-scheme: light)" srcset=".github/assets/draw-light.png" />
@@ -170,12 +170,12 @@ To see it for yourself: answer the [live demo form](https://mitome.84.46.247.92.
     </picture>
   </a>
 </p>
-<p align="center"><a href="https://docs.mitome.84.46.247.92.sslip.io/midnight/fair-draw">Open the fair draw in the docs</a> · <a href=".github/diagrams/readme-draw.mmd">Edit the Mermaid source</a></p>
+<p align="center"><a href="https://docs.mitome.site/midnight/fair-draw">Open the fair draw in the docs</a> · <a href=".github/diagrams/readme-draw.mmd">Edit the Mermaid source</a></p>
 
 **One checked answer**, from the person's browser to the owner's results:
 
 <p align="center">
-  <a href="https://docs.mitome.84.46.247.92.sslip.io/midnight/one-answer">
+  <a href="https://docs.mitome.site/midnight/one-answer">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/answer-dark.png" />
       <source media="(prefers-color-scheme: light)" srcset=".github/assets/answer-light.png" />
@@ -183,7 +183,7 @@ To see it for yourself: answer the [live demo form](https://mitome.84.46.247.92.
     </picture>
   </a>
 </p>
-<p align="center"><a href="https://docs.mitome.84.46.247.92.sslip.io/midnight/one-answer">Open one answer in the docs</a> · <a href=".github/diagrams/readme-answer.mmd">Edit the Mermaid source</a></p>
+<p align="center"><a href="https://docs.mitome.site/midnight/one-answer">Open one answer in the docs</a> · <a href=".github/diagrams/readme-answer.mmd">Edit the Mermaid source</a></p>
 
 ### Built on Midnight
 
@@ -218,13 +218,13 @@ The required build: "Build privacy-enhanced applications using Midnight's ZK tec
 | Requirement or criterion | How Mitome meets it | Check it |
 |---|---|---|
 | "at least one Compact contract that compiles successfully" | The form contract, compiled in CI on every push with Compact 0.36.1 | [`form.compact`](packages/contract/contract/form.compact) · [CI](.github/workflows/ci.yml) |
-| "meaningful Midnight-related functionality" | Each form is a contract; entries are zero-knowledge proofs made in the browser; one per person by nullifier; owner actions and the draw are signed and checked in-circuit; fees sponsored in DUST | [Midnight in the docs](https://docs.mitome.84.46.247.92.sslip.io/midnight) |
+| "meaningful Midnight-related functionality" | Each form is a contract; entries are zero-knowledge proofs made in the browser; one per person by nullifier; owner actions and the draw are signed and checked in-circuit; fees sponsored in DUST | [Midnight in the docs](https://docs.mitome.site/midnight) |
 | Engineering & Implementation (40) | The contract compiles in CI; private state stays in witnesses (`secretKey`, `pass`) while the public ledger holds only receipts, counts, keys and the draw ([private state and the two ledgers](#private-state-and-midnights-two-ledgers)); a typed monorepo (contract, crypto, form schema, API, checker, web); proofs in a worker; stale proofs rebuilt and resent by themselves | [`form.compact`](packages/contract/contract/form.compact) · [measurements](packages/contract/MEASUREMENTS.md) |
 | Quality Assurance & Reliability (15) | 66 tests pass in CI on every push to `main`: 41 contract simulator tests, 15 encryption and ticket tests, 10 form-schema tests; a devnet suite and an end-to-end run against a local Midnight network (`npm run test:local -w @mitome/contract`, `npm run e2e -w @mitome/api`); live on Preview and Preprod; the owner's browser checks every stored answer against its receipt on Midnight ("All N verified") | [`packages/contract/src/test`](packages/contract/src/test) · [CI](.github/workflows/ci.yml) |
-| Product & Vision (15) | A whole form builder (15 question types, logic, themes, embeds, webhooks, teams) with privacy as its core: checks, sealed answers, fair spots, tickets | [Guide](https://docs.mitome.84.46.247.92.sslip.io/guide) |
+| Product & Vision (15) | A whole form builder (15 question types, logic, themes, embeds, webhooks, teams) with privacy as its core: checks, sealed answers, fair spots, tickets | [Guide](https://docs.mitome.site/guide) |
 | User Experience & Design (15) | Answering looks like any form (no wallet, no extension, keyboard or tap), and the proof is visible while it's made; event forms open on an event page with a Registration card that says what you prove; a guest workspace in one click; New form on one page; light and dark | [Try it](#try-it-in-five-minutes) |
-| Communication (10) | This README, the docs at their own address, diagrams, and a public entries page anyone can check | [Docs](https://docs.mitome.84.46.247.92.sslip.io) |
-| Business Development & Viability (5) | Built for the people who hand out scarce things: event hosts, drops, grants, beta programs, communities. The first buyers are hosts of oversubscribed events (meetups, launch parties, workshops), who today pick winners in a spreadsheet and check screenshots at the door; the path in is a free guest workspace and a template, then a kept workspace for the team. AI agents can set forms up from Claude, ChatGPT or Cursor | [Events and spots](https://docs.mitome.84.46.247.92.sslip.io/events) |
+| Communication (10) | This README, the docs at their own address, diagrams, and a public entries page anyone can check | [Docs](https://docs.mitome.site) |
+| Business Development & Viability (5) | Built for the people who hand out scarce things: event hosts, drops, grants, beta programs, communities. The first buyers are hosts of oversubscribed events (meetups, launch parties, workshops), who today pick winners in a spreadsheet and check screenshots at the door; the path in is a free guest workspace and a template, then a kept workspace for the team. AI agents can set forms up from Claude, ChatGPT or Cursor | [Events and spots](https://docs.mitome.site/events) |
 | Apache-2.0 for the Midnight code | All of Mitome's code, the contract included; code copied in from Midnight's examples keeps its notices | [`LICENSE`](LICENSE) · [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) |
 | New work in this Wave | Every commit in this repository was made during Wave 3 (from 2026-11-20) | `git log` |
 
@@ -316,7 +316,7 @@ All 20 transactions the hosted app has made, read from Midnight's indexer (`cont
 <details>
 <summary><b>AI agents</b>: build and publish from Claude, ChatGPT or Cursor</summary>
 
-- A remote MCP server behind Mitome's own OAuth sign-in, with tools to list, create, edit, check, preview, publish, duplicate and count forms, and links back into the app ([`mcp/server.ts`](apps/api/src/mcp/server.ts)). It never reads an answer or a claim; the demo form on the landing page was made and published with it. [Add Mitome to Claude in one click](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mitome&connectorUrl=https%3A%2F%2Fapi.mitome.84.46.247.92.sslip.io%2Fmcp) · [AI agents](https://docs.mitome.84.46.247.92.sslip.io/agents)
+- A remote MCP server behind Mitome's own OAuth sign-in, with tools to list, create, edit, check, preview, publish, duplicate and count forms, and links back into the app ([`mcp/server.ts`](apps/api/src/mcp/server.ts)). It never reads an answer or a claim; the demo form on the landing page was made and published with it. [Add Mitome to Claude in one click](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Mitome&connectorUrl=https%3A%2F%2Fapi.mitome.84.46.247.92.sslip.io%2Fmcp) · [AI agents](https://docs.mitome.site/agents)
 </details>
 
 ## Under the hood
@@ -379,7 +379,7 @@ Without anything else it runs on the local Midnight network. Optional settings f
 | `RESEND_API_KEY`, `EMAIL_FROM` | Real email for sign-in links, codes and the daily email (otherwise written to `.mail/`) |
 | `CHECKER_VERIFYING_KEY` | The checker's public key, when the checker runs elsewhere |
 | `MCP_PREVIEW_ORIGIN` | The live form preview inside AI chats |
-| `GUEST_*`, `SPONSOR_PER_*` | Limits for guest workspaces and sponsored fees | Without an email key, sign-in links and codes are written to `.mail/`. Details, Preview and Preprod: [Self-host](https://docs.mitome.84.46.247.92.sslip.io/build/self-host).
+| `GUEST_*`, `SPONSOR_PER_*` | Limits for guest workspaces and sponsored fees | Without an email key, sign-in links and codes are written to `.mail/`. Details, Preview and Preprod: [Self-host](https://docs.mitome.site/build/self-host).
 
 ## Repository layout
 
@@ -400,7 +400,7 @@ Without anything else it runs on the local Midnight network. Optional settings f
 
 - **Test networks only.** Mitome runs on Midnight's Preview and Preprod, on one self-hosted server, at the server's own addresses until it has a domain.
 - **The first proof on a device is slow to start.** The prover downloads its files once (about a minute on the hosted app); after that a proof takes 5 to 12 seconds and is usually ready before Submit.
-- **The checker is trusted.** It verifies emails, accounts and wallets, so it sees them while checking, and it signs the passes the contract accepts. It can't read answers. [Security](https://docs.mitome.84.46.247.92.sslip.io/build/security)
+- **The checker is trusted.** It verifies emails, accounts and wallets, so it sees them while checking, and it signs the passes the contract accepts. It can't read answers. [Security](https://docs.mitome.site/build/security)
 - **Without checks, one entry means one per browser.** A Real person or Identity check makes it one per person.
 - **Account checks need keys.** The hosted checker has no GitHub, Discord or X app keys yet, so account checks work only when self-hosted with your own. Wallet checks need a wallet in the browser (no WalletConnect yet).
 - **The response limit and the door's record of a used ticket are kept by Mitome**, not on chain; the contract keeps the entries, the times and the draw.

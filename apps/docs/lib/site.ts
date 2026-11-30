@@ -13,9 +13,9 @@ export const SITE = {
     "People prove facts instead of handing over their data, with a zero-knowledge proof made in their own browser; only your team reads the answers.",
   // Mitome runs on its server's own addresses until it has a domain of its own.
   /** These docs. */
-  url: process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.mitome.84.46.247.92.sslip.io",
+  url: process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.mitome.site",
   /** The landing page. */
-  home: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mitome.84.46.247.92.sslip.io",
+  home: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mitome.site",
   app: process.env.NEXT_PUBLIC_APP_URL ?? "https://app.mitome.84.46.247.92.sslip.io",
   repo: "https://github.com/Blockchain-Oracle/mitome",
   midnight: "https://midnight.network",
