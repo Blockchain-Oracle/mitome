@@ -25,7 +25,7 @@
   <a href="https://mitome.84.46.247.92.sslip.io"><b>Website</b></a>
 </p>
 
-People prove facts instead of handing over their data, with a zero-knowledge proof made in their own browser; only your team reads the answers. Mitome is a form builder with that built in: sign-ups and surveys that check age, country, a real person, a work email, an account or a token; fair spots handed out first come or by a draw anyone can rerun; tickets checked at the door; and AI agents that build forms but never read them. Every form gets its own contract on Midnight, which takes one entry per person and records every entry with a receipt. Nobody needs a wallet to answer: Mitome pays the fees. While someone answers, the page shows the proof being made on their device, and their receipt names the contract on Midnight that checked it.
+People prove facts instead of handing over their data, with a zero-knowledge proof made in their own browser; only your team reads the answers. Mitome is a form builder with that built in: sign-ups and surveys that check age, country, a real person, a work email, an account or a token; fair spots handed out first come or by a draw anyone can rerun; tickets checked at the door; and AI agents that build forms but never read the answers. Every form gets its own contract on Midnight, which takes one entry per person (one per browser on a form with no check) and records every entry with a receipt. Nobody needs a wallet to answer: Mitome pays the fees. While someone answers, the page shows the proof being made on their device, and their receipt names the contract on Midnight that checked it.
 
 This project is built on the Midnight Network.
 
@@ -115,14 +115,14 @@ Everything below runs on the hosted app, on Midnight's Preview network. No email
 
 **One minute:** answer the [live demo form](https://mitome.84.46.247.92.sslip.io/#demo) on the landing page. Watch the pill at the bottom-left while you answer, then read your receipt: where the proof was made, the contract that checked it, the fee. (The first proof on a device waits about a minute while the prover downloads its files.)
 
-**The whole loop, as an organiser:**
+**The whole loop, as an organiser** (about 15 minutes, in a desktop browser):
 
 1. **Open** [app.mitome…/try](https://app.mitome.84.46.247.92.sslip.io/try) (or **Try it free** on the landing page). You get a real guest workspace with its own keys.
 2. **Pick Ticket lottery** under "Your workspace is ready". The form opens on its **Overview**.
 3. **Remove the passport step** so you can enter without the ZKPassport app: in **Questions**, hover **Confirm you're one real person** in the list on the left, open its **⋯** menu, **Delete**. (Keep it if you have a passport and the [ZKPassport](https://zkpassport.id) app.)
 4. **Settings:** under **Spots**, set **Winners** to 2; under **Event and tickets**, set **Place** to "Online"; under **When it's open**, set **Closes** to about 10 minutes from now. **Overview** now says "Ready to publish".
 5. **Publish → Publish.** About 20 to 50 seconds later the form has its own contract on Preview ("Your form is live"); **Overview** shows it under **On Midnight Preview** with a link to Midnight Explorer.
-6. **Enter it** from two or three browsers: your phone, another browser, or another browser profile. Copy the link from **Overview**, press **Enter the draw**, type a name. Each one ends on "Recorded on Midnight" with its receipt. Try again from the same browser: "You've already answered this form".
+6. **Enter it** from three browsers, so one of them loses: your phone, another browser, or another browser profile. Copy the link from **Overview**, press **Enter the draw**, type a name and pick how you heard about it. Each one ends on "Recorded on Midnight" with its receipt. Try again from the same browser: "You've already answered this form".
 7. **Wait for the close.** A minute or two later, open **Responses** in the browser you published from (a guest workspace's keys live in that browser until you keep it): the **Draw** panel shows the block that picked the winners and seals the result on Midnight.
 8. **Check it yourself:** press **Public entries**, then, under **Check it yourself**, **Run the check**. Your browser rereads Midnight and reruns the draw. A winner's receipt shows **You won** with **Claim my spot**; the others show **Not this time**.
 
@@ -212,12 +212,12 @@ The required build: "Build privacy-enhanced applications using Midnight's ZK tec
 | "at least one Compact contract that compiles successfully" | The form contract, compiled in CI on every push with Compact 0.36.1 | [`form.compact`](packages/contract/contract/form.compact) · [CI](.github/workflows/ci.yml) |
 | "meaningful Midnight-related functionality" | Each form is a contract; entries are zero-knowledge proofs made in the browser; one per person by nullifier; owner actions and the draw are signed and checked in-circuit; fees sponsored in DUST | [Midnight in the docs](https://docs.mitome.84.46.247.92.sslip.io/midnight) |
 | Engineering & Implementation (40) | The contract compiles in CI; private state stays in witnesses (`secretKey`, `pass`) while the public ledger holds only receipts, counts, keys and the draw ([private state and the two ledgers](#private-state-and-midnights-two-ledgers)); a typed monorepo (contract, crypto, form schema, API, checker, web); proofs in a worker; stale proofs rebuilt and resent by themselves | [`form.compact`](packages/contract/contract/form.compact) · [measurements](packages/contract/MEASUREMENTS.md) |
-| Quality Assurance & Reliability (15) | 66 tests pass in CI on every push: 41 contract simulator tests, 15 encryption and ticket tests, 10 form-schema tests; a devnet suite against a local Midnight network (`npm run test:local`); live on Preview and Preprod; the owner's browser checks every stored answer against its receipt on Midnight ("All N verified") | [`packages/contract/src/test`](packages/contract/src/test) · [CI](.github/workflows/ci.yml) |
+| Quality Assurance & Reliability (15) | 66 tests pass in CI on every push to `main`: 41 contract simulator tests, 15 encryption and ticket tests, 10 form-schema tests; a devnet suite and an end-to-end run against a local Midnight network (`npm run test:local -w @mitome/contract`, `npm run e2e -w @mitome/api`); live on Preview and Preprod; the owner's browser checks every stored answer against its receipt on Midnight ("All N verified") | [`packages/contract/src/test`](packages/contract/src/test) · [CI](.github/workflows/ci.yml) |
 | Product & Vision (15) | A whole form builder (15 question types, logic, themes, embeds, webhooks, teams) with privacy as its core: checks, sealed answers, fair spots, tickets | [Guide](https://docs.mitome.84.46.247.92.sslip.io/guide) |
 | User Experience & Design (15) | Answering looks like any form (no wallet, no extension, keyboard or tap), and the proof is visible while it's made; event forms open on an event page with a Registration card that says what you prove; a guest workspace in one click; New form on one page; light and dark | [Try it](#try-it-in-five-minutes) |
 | Communication (10) | This README, the docs at their own address, diagrams, and a public entries page anyone can check | [Docs](https://docs.mitome.84.46.247.92.sslip.io) |
-| Business Development & Viability (5) | Built for the people who hand out scarce things: event hosts, drops, grants, beta programs, communities; AI agents can set forms up from Claude, ChatGPT or Cursor | [Events and spots](https://docs.mitome.84.46.247.92.sslip.io/events) |
-| Apache-2.0 for the Midnight code | The whole repository | [`LICENSE`](LICENSE) |
+| Business Development & Viability (5) | Built for the people who hand out scarce things: event hosts, drops, grants, beta programs, communities. The first buyers are hosts of oversubscribed events (meetups, launch parties, workshops), who today pick winners in a spreadsheet and check screenshots at the door; the path in is a free guest workspace and a template, then a kept workspace for the team. AI agents can set forms up from Claude, ChatGPT or Cursor | [Events and spots](https://docs.mitome.84.46.247.92.sslip.io/events) |
+| Apache-2.0 for the Midnight code | All of Mitome's code, the contract included; code copied in from Midnight's examples keeps its notices | [`LICENSE`](LICENSE) · [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) |
 | New work in this Wave | Every commit in this repository was made during Wave 3 (from 2026-11-20) | `git log` |
 
 ## Proof
@@ -229,6 +229,39 @@ The required build: "Build privacy-enhanced applications using Midnight's ZK tec
 | A checked form on Preprod (work-email check, answered from a phone-sized browser, "All 1 verified") | Contract `541e9182…055e0`, published in 21 s (block 3,547,819); answer recorded in 28.2 s (block 3,547,846) |
 | Timings and fees, measured | [`packages/contract/MEASUREMENTS.md`](packages/contract/MEASUREMENTS.md): proof in the browser 12.4 s warm; Submit to the thank-you screen 0.15 s when the proof is ready; recorded on Midnight in about 18 to 28 s; a form costs about 5.5 DUST to deploy and an answer 0.36 DUST |
 | Tests (run 30 November 2026) | `npm run test:sim -w @mitome/contract`: 41 passed. `npm test -w @mitome/crypto -w @mitome/form-schema`: 15 and 10 passed. All three run in [CI](.github/workflows/ci.yml) after compiling the contract, then a typecheck and a full build |
+
+### Every transaction on Midnight
+
+All 20 transactions the hosted app has made, read from Midnight's indexer (`contractActions`) on 30 November 2026, each linked to Midnight Explorer. Mitome paid every fee in DUST; nobody who answered needed a wallet.
+
+| When | What | Transaction | Block |
+|---|---|---|---|
+| **Anonymous team feedback (work-email check)** · Preview | | [`2a9c4593…41c877`](https://preview.midnightexplorer.com/contracts/0x2a9c4593496cd15add056d842b77c910bfff472ca1fcac392c27ce37c441c877) | |
+| 23 Nov 15:31 UTC | Contract deployed | [`f177a98d47…`](https://preview.midnightexplorer.com/transactions/0xf177a98d47b59c4ec3a5c86d2cdd8a41e4e34cc0d658beb669304f011b07b5d1) | #238,603 |
+| 23 Nov 15:33 UTC | Checked entry (`submitChecked`) | [`876cc67b3a…`](https://preview.midnightexplorer.com/transactions/0x876cc67b3aeb390a9c5746fac4e4050d67832be9fb7bfd1bf6dcdab3b94104e0) | #238,621 |
+| **Anonymous team feedback (work-email check)** · Preprod | | [`541e9182…3055e0`](https://preprod.midnightexplorer.com/contracts/0x541e9182d671e682e5f5c41116646d9c1c27960f324976607376534e223055e0) | |
+| 23 Nov 18:57 UTC | Contract deployed | [`786b96390f…`](https://preprod.midnightexplorer.com/transactions/0x786b96390f6c54b1a00400572cd6165a4c787165bc0cea41f6a0a4da80540360) | #3,547,819 |
+| 23 Nov 19:00 UTC | Checked entry (`submitChecked`) | [`8dc7a3bf74…`](https://preprod.midnightexplorer.com/transactions/0x8dc7a3bf748f5a051fdc5825d6800f4b1025c295fce1de565a94d3cc3c2260c6) | #3,547,846 |
+| 23 Nov 19:11 UTC | Checked entry (`submitChecked`) | [`64de3dba31…`](https://preprod.midnightexplorer.com/transactions/0x64de3dba31f2d3672725358ffdb17b97365e7fa20fe235ac2ad83b0eea4ab9b1) | #3,547,961 |
+| **Win a ticket (a rehearsal)** · Preview | | [`7eae19c4…74895a`](https://preview.midnightexplorer.com/contracts/0x7eae19c4181e1124c18d663d51a9a6550ae3c65b0dabadd6ada47865ad74895a) | |
+| 24 Nov 14:46 UTC | Contract deployed | [`16ffecb013…`](https://preview.midnightexplorer.com/transactions/0x16ffecb01380303a065f6a480fbc1f3c45e8628df4e653d622959d335753927e) | #252,524 |
+| 24 Nov 14:48 UTC | Entry (`submitOpen`) | [`9c83f134e2…`](https://preview.midnightexplorer.com/transactions/0x9c83f134e2fb2ff5c72475bcb9f567026bbe22c747d580c8a251f1d82e5162f3) | #252,541 |
+| 24 Nov 14:48 UTC | Entry (`submitOpen`) | [`3ced2aad1a…`](https://preview.midnightexplorer.com/transactions/0x3ced2aad1a6996702d8a51b575f2f3429863e3cd30070d3feb90bf2c58f41337) | #252,546 |
+| 24 Nov 14:49 UTC | Entry (`submitOpen`) | [`7601eecd1f…`](https://preview.midnightexplorer.com/transactions/0x7601eecd1f95bb4d83fabe094bf259f38866590d695cba5503302e967c073da4) | #252,551 |
+| **Win a ticket (the journey's lottery)** · Preview | | [`103a40a6…f978f5`](https://preview.midnightexplorer.com/contracts/0x103a40a636eb815991838833ac072db0cb1202fbc228b7b73187e332a3f978f5) | |
+| 24 Nov 15:11 UTC | Contract deployed | [`7ad00b909b…`](https://preview.midnightexplorer.com/transactions/0x7ad00b909b29f0c98c119cb0e22e94bc04abe2bea7461aeb4a8357c240185d92) | #252,775 |
+| 24 Nov 15:14 UTC | Entry (`submitOpen`) | [`b6aed67b3c…`](https://preview.midnightexplorer.com/transactions/0xb6aed67b3cbdece89121eb425a27ad9fead741560c1aad014078434e00c78432) | #252,799 |
+| 24 Nov 15:14 UTC | Entry (`submitOpen`) | [`51afe2449e…`](https://preview.midnightexplorer.com/transactions/0x51afe2449ecab960aa1dfee6a58c20e3db3a9d71163879338d707e32cb835258) | #252,808 |
+| 24 Nov 15:15 UTC | Entry (`submitOpen`) | [`6c5df6f85e…`](https://preview.midnightexplorer.com/transactions/0x6c5df6f85e7899b2da1722e6319d4e6361c0b1a70cb1aeaadfc7a9e246376ed7) | #252,816 |
+| 24 Nov 15:20 UTC | Draw sealed (`recordDraw`) | [`d933fb7fe9…`](https://preview.midnightexplorer.com/transactions/0xd933fb7fe9d7ad6036a4b4c679d25374f56a0f2ef34701445234e7706efe8398) | #252,867 |
+| **Workshop seats (an event)** · Preview | | [`329f7bf6…2cd069`](https://preview.midnightexplorer.com/contracts/0x329f7bf63d517c34573dc71af8b7cf60510f7b501275732ea9e4fe2b232cd069) | |
+| 30 Nov 01:04 UTC | Contract deployed | [`389e6210ab…`](https://preview.midnightexplorer.com/transactions/0x389e6210ab07378fec0f893fd4008be49175647f3715d64c5f2f4c283663ad74) | #330,359 |
+| 30 Nov 01:06 UTC | Entry (`submitOpen`) | [`f5d46c351d…`](https://preview.midnightexplorer.com/transactions/0xf5d46c351d6c6b419f27cba2a254f62b1c40d9c45d656d3200192f3781273aa3) | #330,381 |
+| 30 Nov 01:08 UTC | Entry (`submitOpen`) | [`b4464591ab…`](https://preview.midnightexplorer.com/transactions/0xb4464591abb03f41b2755c0145311a52ed260482edb9a70f14d9b62b0cf99a29) | #330,404 |
+| **Try Mitome in one minute (the demo form)** · Preview | | [`6d7e2409…ad1af9`](https://preview.midnightexplorer.com/contracts/0x6d7e2409835fbca8ec239f6c2fb9a2d3e51f32be94f8626c3cd1692876ad1af9) | |
+| 30 Nov 01:16 UTC | Contract deployed | [`ccf084b72d…`](https://preview.midnightexplorer.com/transactions/0xccf084b72d5f19da0102087bed6dd7aaa431b2038bd572369420613e8eafe6f7) | #330,481 |
+| 30 Nov 01:21 UTC | Entry (`submitOpen`) | [`05b5cc6d12…`](https://preview.midnightexplorer.com/transactions/0x05b5cc6d121428dd706c488fad01b997828724e55675566559cdc0d2a2aa5cb0) | #330,533 |
+| 30 Nov 01:26 UTC | Entry (`submitOpen`) | [`bbf4040101…`](https://preview.midnightexplorer.com/transactions/0xbbf40401010a74854e95e0fe898d44346139a50795b926e3038acd4293b34876) | #330,583 |
 
 ## Everything Mitome does
 
@@ -305,7 +338,7 @@ Pausing, closing, adding or removing a team key and sealing a draw are Jubjub Sc
 </details>
 
 <details>
-<summary><b>A draw nobody can rig</b></summary>
+<summary><b>A draw anyone can rerun</b></summary>
 
 A minute after `closesAt`, the first new Midnight block's hash seeds the draw; each entry's ticket is a SHA-256 of the seed and its receipt, lowest wins; the fingerprint is sealed once with `recordDraw`. The same code reruns in anyone's browser on the public entries page ([`draw.ts`](packages/contract/src/draw.ts), [`entries-page.tsx`](apps/web/src/features/draw/entries-page.tsx)).
 </details>
@@ -363,6 +396,13 @@ Without anything else it runs on the local Midnight network. Optional settings f
 - **Without checks, one entry means one per browser.** A Real person or Identity check makes it one per person.
 - **Account checks need keys.** The hosted checker has no GitHub, Discord or X app keys yet, so account checks work only when self-hosted with your own. Wallet checks need a wallet in the browser (no WalletConnect yet).
 - **The response limit and the door's record of a used ticket are kept by Mitome**, not on chain; the contract keeps the entries, the times and the draw.
+
+## What's next
+
+- A domain of Mitome's own, and Midnight mainnet when it opens to applications.
+- WalletConnect, so token and wallet checks work from a phone's wallet.
+- A second, independent checker, so no single checker vouches for every pass.
+- Paid tickets, paid in tNIGHT from the person's Midnight wallet.
 
 ## Credits and licence
 
