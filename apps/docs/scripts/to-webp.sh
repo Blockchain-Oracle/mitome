@@ -26,4 +26,6 @@ for dest in "$ROOT/apps/docs/public/shots/wide" "$ROOT/apps/site/public/shots/wi
   alias announcement-posted results-draw
   alias editor-published form-overview
 done
+# The landing hero: the Overview without the empty page below it.
+for s in light dark; do [ -f "$SRC/hero-$s.png" ] && magick "$SRC/hero-$s.png" -crop 2880x1500+0+0 +repage -resize 1600x -quality 82 "$ROOT/apps/site/public/shots/wide/hero-$s.webp"; done
 echo "converted $(ls "$SRC"/*.png | wc -l | tr -d ' ') captures"
