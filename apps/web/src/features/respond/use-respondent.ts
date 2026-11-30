@@ -579,7 +579,9 @@ export function useRespondent(form: PublicForm, mode: Mode = 'live', { wakeOnSta
     setProblem,
     checks: { passed, markPassed, ensureSession, passError, retryPass, needsEngine: getEngine },
     proofStage,
-    sending,
+    // `sending` keeps the step Submit was pressed at. While the proof is still being made the overlay
+    // follows it live instead, so a first visit (the prover loading, then proving) is seen to move.
+    sending: sending && !sending.error && sending.stage !== 'sending' ? { ...sending, stage: proofStage } : sending,
     retrySend: () => {
       submitting.current = false;
       setSending(null);

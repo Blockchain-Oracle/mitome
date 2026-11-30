@@ -110,7 +110,7 @@ export function FormPage({ form, mode = 'live', embedded = false }: Props) {
             </div>
           </div>
         )}
-        <AnimatePresence>{sealing && <SealingMoment r={r} onRetry={() => (r.retrySend(), single ? r.submitAll() : r.next())} />}</AnimatePresence>
+        <AnimatePresence>{sealing && <SealingMoment r={r} proofMs={clock.running} onRetry={() => (r.retrySend(), single ? r.submitAll() : r.next())} />}</AnimatePresence>
       </div>
     </LazyMotion>
   );
@@ -681,10 +681,39 @@ const SEAL_STEPS: { key: string; label: string; stages: string[] }[] = [
   { key: 'send', label: 'Encrypting it for the form’s team and sending it to Midnight', stages: ['sending'] },
 ];
 
-function SealingMoment({ r, onRetry }: { r: Respondent; onRetry: () => void }) {
+/** How long one step may run before the overlay offers a way out. The first is a download on a first visit. */
+const SLOW_STEP_MS: Record<string, number> = { ready: 75_000, check: 45_000, proof: 90_000, seal: 45_000, send: 45_000 };
+
+/** Milliseconds since `key` last changed, counted twice a second. */
+function useElapsed(key: unknown) {
+  const [ms, setMs] = useState(0);
+  useEffect(() => {
+    const from = performance.now();
+    setMs(0);
+    const t = setInterval(() => setMs(performance.now() - from), 500);
+    return () => clearInterval(t);
+  }, [key]);
+  return ms;
+}
+
+function SealingMoment({ r, proofMs, onRetry }: { r: Respondent; proofMs: number | null; onRetry: () => void }) {
   const stage = r.sending?.stage ?? 'loading';
   const at = SEAL_STEPS.findIndex((s) => s.stages.includes(stage));
   const error = r.sending?.error;
+  const step = SEAL_STEPS[at]?.key ?? 'ready';
+  const waited = useElapsed(error ? 'error' : step);
+  // What the running step is doing, in the person's words, with a clock so a slow phone is seen to work.
+  const detail = error
+    ? null
+    : step === 'ready'
+      ? waited > 2_000
+        ? `Loading the prover that runs on your device. The first time takes about a minute · ${Math.round(waited / 1000)} s`
+        : null
+      : step === 'proof' && proofMs !== null
+        ? `On your device · ${seconds(proofMs)}`
+        : null;
+  const slow = !error && waited > (SLOW_STEP_MS[step] ?? 45_000);
+  const hasFiles = Object.values(r.files).some(Boolean);
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -708,7 +737,7 @@ function SealingMoment({ r, onRetry }: { r: Respondent; onRetry: () => void }) {
             const done = i < at;
             const active = i === at;
             return (
-              <li key={s.key} className={cn('flex items-center gap-3 text-sm transition-opacity', !done && !active && 'opacity-40')}>
+              <li key={s.key} className={cn('flex items-start gap-3 text-sm transition-opacity', !done && !active && 'opacity-40')}>
                 <span className="flex size-5 shrink-0 items-center justify-center">
                   {done ? (
                     <CheckIcon className="size-4 text-[var(--form-midnight)]" strokeWidth={2.5} />
@@ -720,11 +749,24 @@ function SealingMoment({ r, onRetry }: { r: Respondent; onRetry: () => void }) {
                     <span className="size-1.5 rounded-full bg-current" />
                   )}
                 </span>
-                <span className={cn(active && 'font-medium')}>{s.label}</span>
+                <span className="min-w-0">
+                  <span className={cn('block', active && 'font-medium')}>{s.label}</span>
+                  {active && detail && <span className="block text-xs opacity-60 tabular-nums">{detail}</span>}
+                </span>
               </li>
             );
           })}
         </ol>
+        {slow && (
+          <div className="space-y-3 border-t border-current/10 pt-4">
+            <p className="text-sm opacity-70">
+              This is taking longer than usual. Your answers are kept in this browser, so you can reload and carry on{hasFiles ? ' (files need choosing again)' : ''}.
+            </p>
+            <FormButton variant="outline" onClick={() => window.location.reload()}>
+              Reload and continue
+            </FormButton>
+          </div>
+        )}
         {error && (
           <div className="flex gap-2">
             <FormButton onClick={onRetry}>Try again</FormButton>
