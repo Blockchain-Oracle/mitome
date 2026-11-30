@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- The README's demo cover, 1720x960: the live lottery's public entries page on Midnight Preview after
+     "Run the check" (live/entries-light.png). Render at a 1720x960 viewport to demo-cover.png. -->
+<html lang="en"><head><meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=block" rel="stylesheet" />
+<style>
+  html, body { width: 1720px; height: 960px; margin: 0; overflow: hidden; background: #f5f5f5; font-family: Inter, system-ui, sans-serif; color: #0a0a0a; }
+  .left { position: absolute; left: 110px; top: 190px; width: 640px; }
+  .tag { display: inline-flex; align-items: center; gap: 12px; padding: 10px 20px; border-radius: 999px; background: #fff; border: 2px solid #e6e6e6; font-size: 24px; font-weight: 500; }
+  .tag i { width: 12px; height: 12px; border-radius: 50%; background: #15803d; display: block; }
+  h1 { margin: 40px 0 0; font-size: 76px; line-height: 1.02; letter-spacing: -0.04em; font-weight: 600; }
+  p { margin: 30px 0 0; font-size: 30px; line-height: 1.35; color: #5c5c5c; }
+  .go { margin-top: 48px; display: inline-flex; align-items: center; gap: 16px; padding: 22px 34px; border-radius: 18px; background: #0a0a0a; color: #fff; font-size: 30px; font-weight: 600; }
+  .window { position: absolute; right: 90px; top: 80px; width: 760px; height: 880px; border-radius: 24px 24px 0 0; overflow: hidden; border: 2px solid #e6e6e6; border-bottom: 0; background: #fff; box-shadow: 0 40px 100px rgba(0,0,0,.14); }
+  .bar { height: 46px; display: flex; gap: 10px; align-items: center; padding: 0 20px; border-bottom: 2px solid #e6e6e6; }
+  .bar i { width: 14px; height: 14px; border-radius: 50%; background: #e6e6e6; display: block; }
+  .window img { display: block; width: 100%; }
+</style></head>
+<body>
+  <div class="left">
+    <span class="tag"><i></i>Live on Midnight Preview</span>
+    <h1>A draw anyone can rerun.</h1>
+    <p>3 people entered; Midnight block #252,859 picked 2 winners. Open the page and press Run the check: your browser rereads Midnight and gets the same winners.</p>
+    <span class="go">Open the live draw &nbsp;→</span>
+  </div>
+  <div class="window"><div class="bar"><i></i><i></i><i></i></div><img src="live/entries-light.png" alt="" /></div>
+</body></html>

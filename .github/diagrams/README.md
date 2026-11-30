@@ -25,7 +25,13 @@ After rendering, update the sizes in `apps/docs/components/diagram.tsx` and `app
 
 ## The banner
 
-`assets/banner.html` is the README banner's source: real screens from `apps/docs/public/shots`, the seal and
+`assets/banner.html` is the README banner's source: real screens of the live app from `assets/live` (an event form and a recorded receipt), the seal and
 Midnight's mark. Render it at 2560x1280 in both themes with any headless browser, for example with Playwright:
 open `banner.html?theme=light` and `banner.html?theme=dark` at a 2560x1280 viewport and screenshot each to
 `assets/banner-light.png` and `assets/banner-dark.png`.
+
+## The demo cover
+
+`assets/demo-cover.html` is the source of `assets/demo-cover.png`: the live lottery's public entries page after
+**Run the check** (`assets/live/entries-light.png`). Open it at a 1720x960 viewport and screenshot it.
+The pictures in `assets/live` are captured from the hosted app on Midnight Preview (re-shot 2026-11-30).
