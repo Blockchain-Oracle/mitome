@@ -656,7 +656,7 @@ function ProofPill({ stage, clock }: { stage: Respondent['proofStage']; clock: R
             <span className="opacity-60 tabular-nums"> · {seconds(clock.running!)}</span>
           </>
         ) : (
-          <span className="opacity-70">Starting the private prover</span>
+          <span className="opacity-70">Getting the private prover ready · the first time takes about a minute</span>
         )}
       </span>
     </p>
